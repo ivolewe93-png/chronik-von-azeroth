@@ -120,19 +120,10 @@ export async function handle(request, env, opts = {}) {
     return json({ ok: true, user: u });
   }
 
-  // Ab hier nur freigeschaltete Konten
   if (!user) return err(403, "Bitte zuerst registrieren.");
-  if (!isDM && user.status !== "active") return err(403, user.status === "blocked" ? "Konto gesperrt." : "Dein Konto wartet auf Freigabe durch die Spielleitung.");
+  if (!isDM && user.status === "blocked") return err(403, "Konto gesperrt.");
 
-  if (path === "entries" && method === "GET") {
-    const list = isDM && url.searchParams.get("as") ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
-    return json({ entries: list.map(forPlayer) });
-  }
-  if (seg[0] === "entries" && seg[1] && method === "GET") {
-    const list = await visibleEntries(db, email);
-    const e = list.find(x => x.id === seg[1]);
-    return e ? json({ entry: forPlayer(e) }) : err(404, "Nicht gefunden.");
-  }
+  // Den eigenen Charakter dürfen auch Konten pflegen, die noch auf Freigabe warten
   if (path === "char" && method === "GET") {
     const c = await db.prepare("SELECT data, notes, updated FROM chars WHERE email = ?1").bind(email).first();
     return json({ char: c ? { data: JSON.parse(c.data || "{}"), notes: c.notes, updated: c.updated } : null });
@@ -146,6 +137,18 @@ export async function handle(request, env, opts = {}) {
     return json({ ok: true });
   }
 
+  // Ab hier nur freigeschaltete Konten
+  if (!isDM && user.status !== "active") return err(403, user.status === "blocked" ? "Konto gesperrt." : "Dein Konto wartet auf Freigabe durch die Spielleitung.");
+
+  if (path === "entries" && method === "GET") {
+    const list = isDM && url.searchParams.get("as") ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
+    return json({ entries: list.map(forPlayer) });
+  }
+  if (seg[0] === "entries" && seg[1] && method === "GET") {
+    const list = await visibleEntries(db, email);
+    const e = list.find(x => x.id === seg[1]);
+    return e ? json({ entry: forPlayer(e) }) : err(404, "Nicht gefunden.");
+  }
   /* ----- nur Spielleitung ----- */
   if (seg[0] !== "dm") return err(404, "Unbekannte Adresse.");
   if (!isDM) return err(403, "Nur für die Spielleitung.");

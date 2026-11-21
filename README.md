@@ -7,9 +7,16 @@ Läuft kostenlos bei Cloudflare: **Pages** (Website), **D1** (Datenbank) und **A
 
 **Für Spielende**
 - Anmeldung mit der eigenen E-Mail-Adresse und einem Einmal-Code, ohne Passwort
-- Konto anlegen (Name, Banner). Danach wartet man auf die Freigabe durch die Spielleitung.
+- Einstieg in drei Schritten:
+  1. „Willkommen in Azeroth“
+  2. die Geschichte der Welt und beider Bündnisse, am Ende die Wahl zwischen Horde und Allianz
+  3. das Spielerprofil mit Name, Volk, Klasse und Stufe als Pflichtangaben, dazu der optionale Charakter-Helfer mit Werten, Hintergrund, Sprachen und Geschichte
+
+  Danach wartet man auf die Freigabe durch die Spielleitung.
 - Wiki mit allen freigegebenen Einträgen, Suche und Kategorien
-- „Mein Charakter“: Eckdaten, Hintergrundgeschichte, eigene Notizen; alles druckbar
+- „Mein Charakter“: Stufe und alle Angaben ändern, Zusammenfassung für den Papierbogen, eigene Notizen; alles druckbar
+- „Azeroth“: die Geschichte der Welt jederzeit nachlesen
+- Auf dem Handy ein aufklappbares Menü
 
 **Für die Spielleitung (DM)**
 - **Übersicht:** wartende Konten, aktive Spielende, Kampagnenfortschritt, zuletzt bearbeitete Einträge
@@ -95,7 +102,8 @@ node test/dev-server.mjs    # Testserver auf http://localhost:8788 (Anmeldung ü
 
 ## Aufbau
 ```
-public/                 Website (index.html, app.js, style.css)
+public/                 Website (index.html, app.js, char.js, style.css)
+public/data/            Texte und Regeldaten (Story, Völker, Klassen, Stufen)
 functions/api/[[path]].js   leitet /api/... an die Server-API weiter
 src/api.js              Server-API: Konten, Einträge, Kapitel, Sichtbarkeit
 src/auth.js             prüft das Anmelde-Token von Cloudflare Access

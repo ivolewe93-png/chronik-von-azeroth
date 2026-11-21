@@ -50,6 +50,9 @@ test("Registrierung, Freigabe und Sichtbarkeit", async () => {
   assert.equal(r.data.user.status, "pending");
   await call(env, B, "POST", "register", { name: "Ben", faction: "alli" });
   r = await call(env, A, "GET", "entries"); assert.equal(r.status, 403);
+  // Charakter darf schon vor der Freigabe gespeichert werden
+  r = await call(env, A, "PUT", "char", { data: { race: "orc", cls: "schamane", level: 1 } }); assert.equal(r.status, 200);
+  r = await call(env, A, "GET", "char"); assert.equal(r.data.char.data.cls, "schamane");
 
   // Spielende kommen nicht in den DM-Bereich
   r = await call(env, A, "GET", "dm/overview"); assert.equal(r.status, 403);
@@ -106,6 +109,7 @@ test("Registrierung, Freigabe und Sichtbarkeit", async () => {
   // Sperren
   await call(env, DM, "PATCH", "dm/users/" + encodeURIComponent(B), { status: "blocked" });
   r = await call(env, B, "GET", "entries"); assert.equal(r.status, 403);
+  r = await call(env, B, "PUT", "char", { data: {} }); assert.equal(r.status, 403);
 });
 
 test("Charakterbereich und DM-Notizen", async () => {

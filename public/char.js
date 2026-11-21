@@ -1,0 +1,114 @@
+/* Charakter-Helfer: Pflichtangaben (Volk, Klasse, Stufe) und optionaler ausführlicher Helfer.
+   Braucht data/levels.js, data/rules.js, data/names.js. */
+"use strict";
+
+const AB = [["str","STÄ"],["dex","GES"],["con","KON"],["int","INT"],["wis","WEI"],["cha","CHA"]];
+const STD = [15,14,13,12,10,8];
+const PB = {8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
+const ALIGN = ["","Rechtschaffen gut","Neutral gut","Chaotisch gut","Rechtschaffen neutral","Neutral","Chaotisch neutral","Rechtschaffen böse","Neutral böse","Chaotisch böse"];
+const raceName = id => (RACES.find(r=>r[0]===id)||[,""])[1];
+const className = id => (CLASS_LIST.find(k=>k[0]===id)||[,""])[1];
+
+function blankChar(){ return { name:"", level:1, race:"", raceOpt:"", cls:"", spec:"", background:"", alignment:"", faction:"",
+  method:"std", base:{str:15,dex:14,con:13,int:12,wis:10,cha:8}, bonus:{str:0,dex:0,con:0,int:0,wis:0,cha:0}, lang1:"", lang2:"", look:"", pers:"", story:"" }; }
+function normChar(d){ const b=blankChar(); d=d||{}; return {...b,...d, base:{...b.base,...(d.base||{})}, bonus:{...b.bonus,...(d.bonus||{})}}; }
+const mod = n => { const m=Math.floor((n-10)/2); return (m>=0?"+":"")+m; };
+
+function charLine(d){
+  if(!d) return "";
+  d = normChar(d);
+  return [d.name, raceName(d.race), className(d.cls)&&(className(d.cls)+(d.level?" "+d.level:"")), specName(d)].filter(Boolean).join(" · ");
+}
+function specName(d){ const c=CLASSES[d.cls]; return c&&d.spec!==""&&c.specs[+d.spec] ? c.specs[+d.spec][0] : ""; }
+function factionOf(d, fallback){
+  const f = d.faction || fallback || "";
+  if(f==="horde"||f==="Horde") return "Horde"; if(f==="alli"||f==="Allianz") return "Allianz";
+  const fx = FACTION_OF[d.race]; return fx && fx!=="wahl" ? fx : "";
+}
+function calc(d){
+  const sp=SPECIES[d.race], c=CLASSES[d.cls], spec=c&&d.spec!==""?c.specs[+d.spec]:null, b=c?BASE[c.base]:null, lvl=Math.max(1,Math.min(20,+d.level||1));
+  const tot={}; AB.forEach(([k])=>tot[k]=(+d.base[k]||8)+(+d.bonus[k]||0));
+  const prof=2+Math.floor((lvl-1)/4);
+  let hp=null; if(b){ const hd=+b.hd.slice(1), cm=Math.floor((tot.con-10)/2); hp=hd+cm+(lvl-1)*(hd/2+1+cm); }
+  const feats=c?(LEVELS[d.cls]||[]).filter(r=>r[0]<=lvl):[];
+  return {sp,c,spec,b,lvl,tot,prof,hp,feats};
+}
+
+/* ---------- Formular ---------- */
+function opt(v,label,sel){ return `<option value="${esc(v)}" ${String(v)===String(sel)?"selected":""}>${esc(label)}</option>`; }
+function charForm(d, {withHelper=true, open=false}={}){
+  d = normChar(d);
+  const c = CLASSES[d.cls], sp = SPECIES[d.race];
+  const ropts = sp ? sp.options.flatMap(o=>o.includes(":")&&o.includes(",")&&!o.includes("(")?o.split(":")[1].split(",").map(x=>x.trim()):[o]) : [];
+  return `<div class="cgrid">
+   <div><label for="c-name">Name des Charakters <span class="sub">(optional)</span></label><input type="text" id="c-name" data-k="name" value="${esc(d.name)}" maxlength="80"></div>
+   <div><label for="c-level">Stufe *</label><input type="number" id="c-level" data-k="level" min="1" max="20" value="${esc(d.level||1)}" required></div>
+   <div><label for="c-race">Volk *</label><select id="c-race" data-k="race" required>${opt("","– Volk wählen –",d.race)}${RACES.map(r=>opt(r[0],r[1],d.race)).join("")}</select></div>
+   <div><label for="c-cls">Klasse *</label><select id="c-cls" data-k="cls" required>${opt("","– Klasse wählen –",d.cls)}${CLASS_LIST.map(k=>opt(k[0],k[1],d.cls)).join("")}</select></div>
+   <div><label for="c-spec">Spezialisierung</label><select id="c-spec" data-k="spec">${opt("","– offen –",d.spec)}${c?c.specs.map((s,i)=>opt(i,s[0],d.spec)).join(""):""}</select></div>
+   ${ropts.length?`<div><label for="c-ropt">Linie / Herkunft</label><select id="c-ropt" data-k="raceOpt">${opt("","– offen –",d.raceOpt)}${ropts.map(o=>opt(o,o,d.raceOpt)).join("")}</select></div>`:"<div></div>"}
+  </div>
+  ${c&&c.hero&&(+d.level||1)<3?`<p class="hint warn">${esc(className(d.cls))} ist eine Heldenklasse und startet normalerweise erst ab Stufe 3. Sprich das mit der Spielleitung ab.</p>`:""}
+  ${c&&c.restrict?`<p class="hint">${c.restrict}</p>`:""}
+  ${withHelper?`<details class="drop" id="helper" ${open?"open":""}><summary><span class="dt">Ausführlicher Charakter-Helfer</span><span class="sub">optional · Werte, Hintergrund, Sprachen, Geschichte</span><span class="chev" aria-hidden="true"></span></summary>
+   <div class="drop-in"><div class="builder"><div class="stack">
+    <fieldset><legend>Hintergrund</legend><div class="cgrid">
+      <div><label for="c-bg">Hintergrund (Player's Handbook)</label><input type="text" id="c-bg" data-k="background" value="${esc(d.background)}" placeholder="z. B. Soldat, Gelehrter"></div>
+      <div><label for="c-al">Gesinnung</label><select id="c-al" data-k="alignment">${ALIGN.map(a=>opt(a,a||"– offen –",d.alignment)).join("")}</select></div></div></fieldset>
+    <fieldset><legend>Attributswerte</legend>
+      <label for="c-method">Methode</label><select id="c-method" data-k="method">${[["std","Standardreihe (15, 14, 13, 12, 10, 8)"],["pb","Punktekauf (27 Punkte)"],["roll","Gewürfelt / frei eintragen"]].map(m=>opt(m[0],m[1],d.method)).join("")}</select>
+      <div class="stats">${AB.map(([k,l])=>`<div class="stat"><b>${l}</b>${
+        d.method==="std"?`<select data-base="${k}" aria-label="${l} Grundwert">${STD.map(n=>opt(n,n,d.base[k])).join("")}</select>`:
+        d.method==="pb"?`<select data-base="${k}" aria-label="${l} Grundwert">${Object.keys(PB).map(n=>opt(n,n,d.base[k])).join("")}</select>`:
+        `<input type="number" min="3" max="20" data-base="${k}" value="${esc(d.base[k])}" aria-label="${l} Grundwert">`}
+        <select data-bonus="${k}" aria-label="${l} Bonus aus dem Hintergrund">${[0,1,2].map(n=>opt(n,"+"+n,d.bonus[k])).join("")}</select></div>`).join("")}</div>
+      <p class="sub" id="statmsg"></p><p class="sub">Bonus aus dem Hintergrund: +2 und +1 oder dreimal +1.</p></fieldset>
+    <fieldset><legend>Sprachen</legend><div class="cgrid">${["lang1","lang2"].map((n,i)=>{ const f=factionOf(d); const L=LANGS[f]||[...new Set([...LANGS.Allianz,...LANGS.Horde])];
+      return `<div><label for="c-${n}">Zusätzliche Sprache ${i+1}</label><select id="c-${n}" data-k="${n}">${opt("","– wählen –",d[n])}${L.map(x=>opt(x,x,d[n])).join("")}</select></div>`;}).join("")}</div></fieldset>
+    <fieldset><legend>Persönlichkeit</legend>
+      <label for="c-look">Aussehen</label><textarea id="c-look" data-k="look" rows="2">${esc(d.look)}</textarea>
+      <label for="c-pers">Persönlichkeit, Ideale, Bindungen, Makel</label><textarea id="c-pers" data-k="pers" rows="3">${esc(d.pers)}</textarea>
+      <label for="c-story">Hintergrundgeschichte</label><textarea id="c-story" data-k="story" rows="6">${esc(d.story)}</textarea></fieldset>
+   </div><aside class="summary" id="summary" aria-live="polite"></aside></div></div></details>`:""}`;
+}
+function summaryHTML(d, fallbackFaction){
+  d = normChar(d); const x = calc(d); const fac = factionOf(d, fallbackFaction);
+  let msg="";
+  if(d.method==="std"){ const used=AB.map(([k])=>+d.base[k]).sort((a,b)=>b-a).join(); if(used!==STD.join()) msg="Jeder Wert der Standardreihe nur einmal."; }
+  if(d.method==="pb"){ const cost=AB.reduce((s,[k])=>s+(PB[d.base[k]]??0),0); msg=`Punktekauf: ${cost} von 27${cost>27?" – zu viele!":""}`; }
+  if(AB.reduce((s,[k])=>s+(+d.bonus[k]||0),0)>3) msg+=" Hintergrund-Bonus: höchstens +3.";
+  return {msg, html:`<h3>Für deinen Bogen</h3>
+   <dl class="kv"><dt>Volk</dt><dd>${esc(raceName(d.race))||"–"}${d.raceOpt?" · "+esc(d.raceOpt):""}</dd>
+   <dt>Klasse</dt><dd>${x.c?esc(className(d.cls))+" "+x.lvl:"–"}${x.spec?" · "+esc(x.spec[0]):""}</dd>
+   ${x.c?`<dt>Im PHB</dt><dd>${BASE_DE[x.c.base]}${x.spec?(x.lvl>=3?" · ":" · ab Stufe 3: ")+esc(x.spec[1]):""}</dd>`:""}
+   <dt>Fraktion</dt><dd>${fac||"–"}</dd></dl>
+   <div class="abil">${AB.map(([k,l])=>`<div><span>${l}</span><b>${x.tot[k]}</b><i>${mod(x.tot[k])}</i></div>`).join("")}</div>
+   <dl class="kv">${x.b?`<dt>Trefferpunkte</dt><dd>${x.hp} <span class="sub">(Ø)</span></dd><dt>Trefferwürfel</dt><dd>${x.lvl}${x.b.hd}</dd><dt>Rettungswürfe</dt><dd>${x.b.saves}</dd><dt>Rüstung</dt><dd>${x.b.armor}</dd>`:""}
+   <dt>Übungsbonus</dt><dd>+${x.prof}</dd>${x.sp?`<dt>Größe</dt><dd>${x.sp.size}</dd><dt>Bewegung</dt><dd>${x.sp.speed}</dd><dt>Start-Ruf</dt><dd>${x.sp.renown}</dd>`:""}
+   ${x.c&&x.c.renown?`<dt>Ruf-Bonus</dt><dd>${x.c.renown}</dd>`:""}
+   <dt>Sprachen</dt><dd>${fac==="Horde"?"Orcisch":fac==="Allianz"?"Gemeinsprache":"Grundsprache"}${d.lang1?", "+esc(d.lang1):""}${d.lang2?", "+esc(d.lang2):""}</dd></dl>
+   ${x.sp?`<h4>Volksmerkmale</h4><ul class="tight">${x.sp.traits.map(t=>`<li><b>${t[0]}</b>: ${t[1]}</li>`).join("")}</ul>`:""}
+   ${x.spec?`<h4>Empfehlung ${esc(x.spec[0])}</h4><p class="sub">${x.spec[2]}${x.spec[3]?"<br>"+x.spec[3]:""}<br>Talente: ${x.spec[4]}</p>`:""}
+   ${x.feats.length?`<h4>Klassenmerkmale bis Stufe ${x.lvl}</h4><ul class="tight">${x.feats.map(r=>`<li>${r[0]}: ${r[1]}${x.c.notes[r[1]]||r[2]?' <span class="pill wow">WoW</span>':""}</li>`).join("")}</ul>`:""}
+   <p class="sub">Regeltexte: WoW-Buch Kap. 1–2 und Player's Handbook.</p>`};
+}
+/* Formular verdrahten: hält d aktuell und zeichnet bei Bedarf neu */
+function bindCharForm(root, d, fallbackFaction, onChange){
+  d = normChar(d);
+  const redraw = () => { const open = root.querySelector("#helper")?.open; root.innerHTML = charForm(d, {open}); fill(); };
+  const fill = () => { const s=root.querySelector("#summary"); if(s){ const r=summaryHTML(d, fallbackFaction); s.innerHTML=r.html; const m=root.querySelector("#statmsg"); if(m) m.textContent=r.msg; } };
+  root.addEventListener("input", ev => {
+    const t = ev.target;
+    if(t.dataset.k){ d[t.dataset.k] = t.dataset.k==="level" ? Math.max(1,Math.min(20,parseInt(t.value)||1)) : t.value; }
+    if(t.dataset.base){ d.base[t.dataset.base] = parseInt(t.value)||8; }
+    if(t.dataset.bonus){ d.bonus[t.dataset.bonus] = parseInt(t.value)||0; }
+    if(t.dataset.k==="cls") d.spec="";
+    if(t.dataset.k==="race") d.raceOpt="";
+    if(t.dataset.k==="method") d.base = d.method==="pb" ? {str:8,dex:8,con:8,int:8,wis:8,cha:8} : d.method==="std" ? {str:15,dex:14,con:13,int:12,wis:10,cha:8} : d.base;
+    if(["race","cls","method"].includes(t.dataset.k) || (t.dataset.k==="level" && CLASSES[d.cls]?.hero)) { const f=document.activeElement?.id; redraw(); if(f) root.querySelector("#"+f)?.focus(); }
+    else fill();
+    onChange && onChange(d);
+  });
+  root.innerHTML = charForm(d); fill();
+  return { get: () => d };
+}

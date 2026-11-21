@@ -43,12 +43,14 @@ function setNav(){
   const h = location.hash || "#/";
   const items = [];
   if(S.me?.user?.status==="active" || S.me?.isDM){
-    items.push(["#/",S.me?.isDM?"Spieleransicht":"Start"],["#/wiki","Wiki"]);
+    items.push(["#/",S.me?.isDM?"Spieleransicht":"Start"],["#/wiki","Wiki"],["#/azeroth","Azeroth"]);
     if(!S.me?.isDM) items.push(["#/charakter","Mein Charakter"]);
   }
   if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"]); }
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
+  document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
+  $("#menubtn").hidden = !items.length;
   $("#who").innerHTML = S.me ? `<span>${S.me.isDM?"Spielleitung":esc(S.me.user?.name||S.me.email)}</span><a href="/cdn-cgi/access/logout">Abmelden</a>` : "";
 }
 
@@ -63,25 +65,92 @@ async function boot(){
   if(S.me.isDM && (!location.hash || location.hash==="#/")) { location.hash="#/dm"; return; }
   route();
 }
-function viewRegister(){
-  let f = S.me.user?.faction || "";
-  main.innerHTML = `<section class="hero"><p class="kicker">Chronik von Azeroth</p><h1>Wer wirst du sein?</h1><p>Lege dein Konto an. Die Spielleitung schaltet es frei, danach öffnet sich die Chronik.</p></section>
-   <form class="card regbox" id="reg"><label for="r-name">Dein Name als Spielerin oder Spieler</label><input type="text" id="r-name" maxlength="60" required value="${esc(S.me.user?.name||"")}" autocomplete="given-name">
-   <label>Unter welchem Banner willst du stehen? <span class="sub">(kannst du später ändern)</span></label>
-   <div class="choose"><button type="button" class="fbtn horde" data-f="horde" aria-pressed="${f==="horde"}">Für die Horde</button><button type="button" class="fbtn alli" data-f="alli" aria-pressed="${f==="alli"}">Für die Allianz</button></div>
-   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" type="submit">Konto anlegen</button></div>
-   <p class="sub">Angemeldet als ${esc(S.me.email)}</p></form>`;
-  main.querySelectorAll(".fbtn").forEach(b=>b.onclick=()=>{ f = f===b.dataset.f ? "" : b.dataset.f; main.querySelectorAll(".fbtn").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.f===f))); });
-  $("#reg").onsubmit = async ev => { ev.preventDefault();
-    try { const r = await api("register","POST",{name:$("#r-name").value, faction:f}); S.me.user = r.user; toast("Konto angelegt."); route(); }
-    catch(e){ toast(e.message); } };
+/* ---------- Einstieg: Willkommen → Story → Banner → Charakter ---------- */
+const OB = { stage: "welcome", faction: "" };
+try { const o = JSON.parse(sessionStorage.getItem("ob")||"null"); if(o) Object.assign(OB,o); } catch(e) {}
+function obSave(){ try{ sessionStorage.setItem("ob", JSON.stringify(OB)); }catch(e){} }
+function obGo(stage){ OB.stage = stage; obSave(); viewOnboarding(); window.scrollTo(0,0); }
+const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX"];
+function storyHTML(){
+  return `<div class="story">${LAND.sections.map((x,i)=>`<section class="lsec"><span class="ln">${ROMAN[i]}</span><div><h2>${x[0]}</h2><p>${x[1]}</p></div></section>`).join("")}</div>`;
 }
-function viewWaiting(){
+function factionsHTML(withChoice){
+  const f = k => { const x=LAND.factions[k]; return `<section class="fsec ${k}"><h2>${x.name}</h2><p class="ftag">${x.tag}</p><p>${x.text}</p>
+    <p class="facts"><b>Völker:</b> ${x.peoples}.<br><b>Kernlande:</b> ${x.lands}.<br><b>Spielgefühl:</b> ${x.feel}.</p></section>`; };
+  return `<div class="story"><p class="kicker center">Zwei Banner, eine Welt</p>
+   ${LAND.overview.slice(1).map(o=>`<section class="lsec plain"><div><h2>${o[0]}</h2><p>${o[1]}</p></div></section>`).join("")}
+   <div class="fpair">${f("alli")}${f("horde")}</div>
+   <section class="lsec plain"><div><h2>${LAND.choice[0]}</h2><p>${LAND.choice[1]}</p></div></section></div>
+   ${withChoice?`<div class="choose-end"><p class="kicker">Deine Entscheidung</p><h2>Wem gehört deine Treue?</h2>
+     <div class="choose"><button type="button" class="fbtn horde" data-f="horde" aria-pressed="${OB.faction==="horde"}">Für die Horde</button><button type="button" class="fbtn alli" data-f="alli" aria-pressed="${OB.faction==="alli"}">Für die Allianz</button></div></div>`:""}`;
+}
+function viewOnboarding(){
+  document.body.classList.add("onboarding");
+  const st = OB.stage;
+  if(st==="welcome"){
+    main.innerHTML = `<section class="hero tall"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1 class="big">Azeroth</h1>
+      <p>Eine Welt, geformt von Titanen, gezeichnet vom Krieg</p><button type="button" class="bigbtn" id="go">Willkommen in Azeroth</button></div></section>`;
+    $("#go").onclick = () => obGo("story"); drawStars(); return;
+  }
+  if(st==="story"){
+    main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Die Geschichte der Welt</p><h1>Höre, was man an den Feuern erzählt</h1>
+      <p>Lies, was man in ganz Azeroth über die Welt und ihre beiden großen Bündnisse weiß. Am Ende musst du wählen.</p></div></section>
+      ${storyHTML()}${factionsHTML(true)}`;
+    main.querySelectorAll(".fbtn").forEach(b => b.onclick = () => { OB.faction = b.dataset.f; obGo("char"); });
+    drawStars(); return;
+  }
+  // Charakter
+  if(!OB.faction){ return obGo("story"); }
+  const F = LAND[OB.faction];
+  const draft = (()=>{ try{ return JSON.parse(localStorage.getItem("char-draft")||"null"); }catch(e){ return null; } })() || {};
+  main.innerHTML = `<section class="hero ${OB.faction}"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${F.kicker}</p><h1>${F.greet}</h1><p>${F.cta}</p></div></section>
+   <form id="reg" class="card regform" novalidate>
+    <h2>Dein Spielerprofil</h2>
+    <label for="r-name">Dein Name als Spielerin oder Spieler *</label><input type="text" id="r-name" maxlength="60" required value="${esc(S.me.user?.name||draft._player||"")}" autocomplete="given-name">
+    <h2>Dein Charakter</h2><p class="sub">Volk, Klasse und Stufe brauchen wir mindestens. Alles andere kannst du jetzt im Helfer oder später unter „Mein Charakter“ ergänzen. Gespielt wird mit eurem Papierbogen.</p>
+    <div id="cform"></div>
+    <p class="err" id="r-err" role="alert"></p>
+    <div class="spread"><button type="button" class="btn ghost" id="back">Zurück zur Wahl</button><button class="btn big" type="submit">Konto anlegen</button></div>
+    <p class="sub">Angemeldet als ${esc(S.me.email)} · Banner: ${OB.faction==="horde"?"Horde":"Allianz"}</p>
+   </form>`;
+  drawStars();
+  const cf = bindCharForm($("#cform"), {...draft, faction: OB.faction==="horde"?"Horde":"Allianz"}, OB.faction, d => { try{ localStorage.setItem("char-draft", JSON.stringify({...d,_player:$("#r-name").value})); }catch(e){} });
+  $("#back").onclick = () => obGo("story");
+  $("#reg").onsubmit = async ev => { ev.preventDefault();
+    const d = cf.get(), name = $("#r-name").value.trim(), e = [];
+    if(!name) e.push("deinen Namen"); if(!d.race) e.push("ein Volk"); if(!d.cls) e.push("eine Klasse");
+    if(e.length){ $("#r-err").textContent = "Bitte gib noch "+e.join(", ").replace(/, ([^,]*)$/," und $1")+" an."; return; }
+    $("#r-err").textContent = "";
+    try {
+      const r = await api("register","POST",{name, faction:OB.faction}); S.me.user = r.user;
+      await api("char","PUT",{ data: d, notes: "" });
+      try{ localStorage.removeItem("char-draft"); sessionStorage.removeItem("ob"); }catch(x){}
+      toast("Konto angelegt."); document.body.classList.remove("onboarding"); location.hash = "#/"; route();
+    } catch(err){ $("#r-err").textContent = err.message; }
+  };
+}
+function drawStars(){
+  const c=$("#stars"); if(!c) return; const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  c.width=r.width*dpr; c.height=r.height*dpr; const g=c.getContext("2d"); g.scale(dpr,dpr);
+  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  for(let i=0;i<Math.round(r.width*r.height/1800);i++){ g.globalAlpha=.25+rnd()*.6; g.fillStyle="#f3e7c8"; g.beginPath(); g.arc(rnd()*r.width,rnd()*r.height,rnd()*1.3+.2,0,7); g.fill(); }
+  g.globalAlpha=1; const cx=r.width*.5, R=Math.max(r.width,500)*.75, cy=r.height+R*.72;
+  const grd=g.createRadialGradient(cx,cy-R*.2,R*.6,cx,cy,R); grd.addColorStop(0,"rgba(40,70,110,0)"); grd.addColorStop(.92,"rgba(90,140,190,.28)"); grd.addColorStop(1,"rgba(200,220,255,0)");
+  g.fillStyle=grd; g.beginPath(); g.arc(cx,cy,R,0,7); g.fill();
+}
+async function viewWaiting(){
   const blocked = S.me.user.status==="blocked";
-  main.innerHTML = `<section class="hero"><p class="kicker">${blocked?"Zugang gesperrt":"Fast geschafft"}</p><h1>${blocked?"Die Tore bleiben verschlossen":"Willkommen, "+esc(S.me.user.name)}</h1>
-   <p>${blocked?"Die Spielleitung hat dein Konto gesperrt. Sprich sie direkt an.":"Dein Konto wartet auf Freigabe durch die Spielleitung. Sobald sie dich freischaltet, siehst du hier alles, was für dich bestimmt ist."}</p></section>
-   ${blocked?"":`<div class="row" style="justify-content:center"><button class="btn ghost" id="again">Erneut prüfen</button><button class="btn ghost" id="edit">Name oder Banner ändern</button></div>`}`;
-  if(!blocked){ $("#again").onclick=async()=>{ S.me=await api("me"); route(); }; $("#edit").onclick=viewRegister; }
+  let line=""; if(!blocked){ try{ const {char}=await api("char"); line=charLine(char?.data); }catch(e){} }
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${blocked?"Zugang gesperrt":"Fast geschafft"}</p><h1>${blocked?"Die Tore bleiben verschlossen":"Willkommen, "+esc(S.me.user.name)}</h1>
+   <p>${blocked?"Die Spielleitung hat dein Konto gesperrt. Sprich sie direkt an.":"Dein Konto wartet auf Freigabe durch die Spielleitung. Sobald sie dich freischaltet, siehst du hier alles, was für dich bestimmt ist."}</p></div></section>
+   ${blocked?"":`${line?`<div class="card center"><p class="sub">Dein Charakter</p><p><b>${esc(line)}</b></p></div>`:""}
+   <div class="row center" style="margin-top:14px"><button class="btn ghost" id="again">Erneut prüfen</button><a class="btn ghost" href="#/charakter">Charakter bearbeiten</a><a class="btn ghost" href="#/azeroth">Die Geschichte lesen</a></div>`}`;
+  drawStars();
+  if(!blocked) $("#again").onclick=async()=>{ S.me=await api("me"); route(); };
+}
+function viewAzeroth(){
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1>Die Geschichte der Welt</h1><p>Was man an den Feuern und in den Hallen Azeroths erzählt.</p></div></section>${storyHTML()}${factionsHTML(false)}`;
+  drawStars();
 }
 
 /* ---------- Spieleransicht ---------- */
@@ -116,17 +185,18 @@ async function viewEntry(id, asEmail){
    <div class="row noprint" style="margin:4px 0 16px"><button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
    <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p>`;
 }
-const CHAR_FIELDS = [["name","Charaktername"],["race","Volk"],["cls","Klasse und Spezialisierung"],["level","Stufe"],["background","Hintergrund"],["faction","Fraktion"],["look","Aussehen","area"],["story","Hintergrundgeschichte","area"]];
 async function viewChar(){
   const { char } = await api("char");
-  const d = char?.data || {};
-  main.innerHTML = `<p class="crumb">Mein Bereich</p><h1>Mein Charakter</h1><p class="lead">Gespielt wird mit eurem Papierbogen. Hier hältst du fest, was die Spielleitung über deinen Charakter wissen soll, und deine eigenen Notizen.</p>
-   <form id="cf" class="cols wide"><div class="card">${CHAR_FIELDS.map(f=>`<label for="c-${f[0]}">${f[1]}</label>${f[2]?`<textarea id="c-${f[0]}" rows="${f[0]==="story"?7:3}">${esc(d[f[0]]||"")}</textarea>`:`<input type="text" id="c-${f[0]}" value="${esc(d[f[0]]||"")}">`}`).join("")}</div>
-   <div class="stack"><div class="card"><label for="c-notes">Meine Notizen <span class="sub">(siehst nur du und die Spielleitung)</span></label><textarea id="c-notes" rows="14">${esc(char?.notes||"")}</textarea></div>
-   <div class="row noprint"><button class="btn" type="submit">Speichern</button><button class="btn ghost" type="button" onclick="print()">Drucken</button></div><p class="sub">${char?.updated?"Gespeichert: "+when(char.updated):"Noch nicht gespeichert."}</p></div></form>`;
-  $("#cf").onsubmit = async ev => { ev.preventDefault();
-    const data = Object.fromEntries(CHAR_FIELDS.map(f=>[f[0], $("#c-"+f[0]).value]));
-    try { await api("char","PUT",{data, notes:$("#c-notes").value}); toast("Gespeichert."); } catch(e){ toast(e.message); } };
+  main.innerHTML = `<p class="crumb">Mein Bereich</p><h1>Mein Charakter</h1><p class="lead">Gespielt wird mit eurem Papierbogen. Hier hältst du fest, was die Spielleitung über deinen Charakter wissen soll. Die Stufe änderst du einfach hier.</p>
+   <form id="cf"><div class="card" id="cform"></div>
+    <div class="card" style="margin-top:14px"><label for="c-notes">Meine Notizen <span class="sub">(siehst nur du und die Spielleitung)</span></label><textarea id="c-notes" rows="8">${esc(char?.notes||"")}</textarea></div>
+    <div class="row noprint" style="margin-top:14px"><button class="btn" type="submit">Speichern</button><button class="btn ghost" type="button" id="pr">Drucken</button><span class="sub">${char?.updated?"Gespeichert: "+when(char.updated):"Noch nicht gespeichert."}</span></div>
+    <p class="err" id="c-err" role="alert"></p></form>`;
+  const cf = bindCharForm($("#cform"), char?.data || {}, S.me.user?.faction);
+  $("#pr").onclick = () => { const h=$("#helper"); if(h) h.open=true; print(); };
+  $("#cf").onsubmit = async ev => { ev.preventDefault(); const d=cf.get();
+    if(!d.race||!d.cls){ $("#c-err").textContent="Bitte wähle mindestens Volk und Klasse."; return; } $("#c-err").textContent="";
+    try { await api("char","PUT",{data:d, notes:$("#c-notes").value}); toast("Gespeichert."); } catch(e){ toast(e.message); } };
 }
 
 /* ---------- DM: Übersicht ---------- */
@@ -267,7 +337,7 @@ async function viewDmPlayers(){
    ${list.length?`<div class="tbl"><table><thead><tr><th>Name</th><th>Status</th><th>Banner</th><th>Charakter</th><th>Zuletzt da</th><th class="noprint"></th></tr></thead><tbody>
    ${list.map(u=>`<tr><td><a href="#/dm/spieler/${encodeURIComponent(u.email)}">${esc(u.name)}</a><br><span class="sub">${esc(u.email)}</span></td><td>${statusPill(u.status)}</td>
      <td>${u.faction?`<span class="pill ${u.faction}">${u.faction==="horde"?"Horde":"Allianz"}</span>`:'<span class="sub">–</span>'}</td>
-     <td>${u.char&&(u.char.name||u.char.race||u.char.cls)?esc([u.char.name,u.char.race,u.char.cls,u.char.level?"Stufe "+u.char.level:""].filter(Boolean).join(" · ")):'<span class="sub">noch leer</span>'}</td>
+     <td>${u.char&&charLine(u.char)?esc(charLine(u.char)):'<span class="sub">noch leer</span>'}</td>
      <td class="num">${when(u.last_seen)}</td>
      <td class="noprint">${u.status==="pending"?`<button class="btn small" data-approve="${esc(u.email)}">Freigeben</button>`:""}</td></tr>`).join("")}</tbody></table></div>`
    :`<div class="card"><p>Noch niemand hat sich angemeldet. Schicke deinen Spielenden den Link zur Seite. Sie melden sich mit ihrer E-Mail-Adresse an und legen ihr Konto an.</p></div>`}`;
@@ -282,7 +352,8 @@ async function viewDmPlayer(email){
    <div class="row">${statusPill(u.status)}<a class="btn ghost small" href="#/dm/vorschau/${encodeURIComponent(u.email)}">Als ${esc(u.name)} ansehen</a></div></div>
    <div class="row confirm" id="stbox" style="margin:8px 0 6px">${u.status!=="active"?`<button class="btn small" data-st="active">Freigeben</button>`:""}${u.status!=="blocked"?`<button class="btn ghost small" data-st="blocked">Sperren</button>`:""}${u.status==="blocked"?`<button class="btn ghost small" data-st="pending">Sperre aufheben</button>`:""}<button class="btn danger small" id="rm">Konto löschen</button></div>
    <div class="cols">
-    <section><h2>Charakter</h2><div class="card">${CHAR_FIELDS.some(f=>d[f[0]])?`<table><tbody>${CHAR_FIELDS.filter(f=>d[f[0]]).map(f=>`<tr><th scope="row" style="width:38%">${f[1]}</th><td>${f[2]?md(d[f[0]]):esc(d[f[0]])}</td></tr>`).join("")}</tbody></table>`:'<p class="sub">Noch nichts eingetragen.</p>'}</div>
+    <section><h2>Charakter</h2><div class="card">${r.char?.data&&(d.race||d.cls)?`<p><b>${esc(charLine(d))}</b></p><div class="summary flat">${summaryHTML(d,u.faction).html}</div>
+       ${d.look?`<h4>Aussehen</h4>${md(d.look)}`:""}${d.pers?`<h4>Persönlichkeit</h4>${md(d.pers)}`:""}${d.story?`<h4>Hintergrundgeschichte</h4>${md(d.story)}`:""}`:'<p class="sub">Noch nichts eingetragen.</p>'}</div>
      <h2>Notizen der Person</h2><div class="card prose">${r.char?.notes?md(r.char.notes):'<p class="sub">Keine.</p>'}</div></section>
     <section><h2>Deine Notizen zu ${esc(u.name)}</h2><div class="card"><textarea id="dmn" rows="10" aria-label="DM-Notizen">${esc(r.dmnote.text||"")}</textarea>
       <div class="spread" style="margin-top:8px"><span class="sub">Sieht nur die Spielleitung.${r.dmnote.updated?" Gespeichert "+when(r.dmnote.updated):""}</span><button class="btn small" id="dmn-save">Speichern</button></div></div>
@@ -306,8 +377,10 @@ async function route(){
   const p = pathPart.split("/").filter(Boolean).map(decodeURIComponent);
   window.scrollTo(0,0);
   try{
-    if(!S.me.isDM && !S.me.user) return viewRegister();
-    if(!S.me.isDM && S.me.user.status!=="active") return viewWaiting();
+    document.body.classList.remove("onboarding");
+    if(!S.me.isDM && !S.me.user) return viewOnboarding();
+    if(p[0]==="azeroth") return viewAzeroth();
+    if(!S.me.isDM && S.me.user.status!=="active") return p[0]==="charakter"&&S.me.user.status==="pending" ? await viewChar() : await viewWaiting();
     if(p[0]==="dm"){
       if(!S.me.isDM) { location.hash="#/"; return; }
       if(!p[1]) return await viewDmHome();
@@ -325,4 +398,5 @@ async function route(){
   }catch(e){ main.innerHTML=`<div class="banner warn"><b>Das hat nicht geklappt.</b><br>${esc(e.message)}</div>`; }
   finally{ main.focus({preventScroll:true}); }
 }
+$("#menubtn").onclick = () => { const o=document.body.classList.toggle("navopen"); $("#menubtn").setAttribute("aria-expanded", String(o)); };
 boot();
