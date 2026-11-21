@@ -21,6 +21,8 @@ Läuft kostenlos bei Cloudflare: **Pages** (Website), **D1** (Datenbank) und **A
 **Für die Spielleitung (DM)**
 - **Übersicht:** wartende Konten, aktive Spielende, Kampagnenfortschritt, zuletzt bearbeitete Einträge
 - **Einträge:** Editor mit Live-Vorschau, geheimer DM-Notiz und Sichtbarkeit
+  - **Bilder:** Hochladen per Auswahl, Ziehen oder Einfügen aus der Zwischenablage. Große Bilder werden automatisch verkleinert. Jedes Bild kann in den Text gesetzt oder als Titelbild gewählt werden. Spielende sehen ein Bild nur, wenn sie den Eintrag sehen dürfen.
+  - **Vorlagen** für Persönlichkeiten, Orte, Gegenstände, Geschichte, Fraktionen und Sessions
   - Nur DM (Entwurf)
   - Für alle Spielenden
   - Mit einem Kapitel freischalten
@@ -91,7 +93,7 @@ Danach unter **Bereitstellungen** die letzte Bereitstellung **erneut ausführen*
 - **Programm-Änderungen** landen im GitHub-Repository. Cloudflare veröffentlicht jede Änderung am Hauptzweig automatisch innerhalb von etwa einer Minute.
 
 ## Sicherung
-DM-Übersicht → **Sicherung herunterladen** speichert alle Daten als JSON-Datei.
+DM-Übersicht → **Sicherung herunterladen** speichert alle Texte und Einstellungen als JSON-Datei. Die Bilder selbst sind darin nur aufgelistet. Eine vollständige Sicherung mit Bildern liefert die Adresse `/api/dm/export?images=1`.
 
 ## Lokal testen (für Entwicklung)
 Node.js 22 oder neuer:

@@ -20,19 +20,28 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS chars (
      email TEXT PRIMARY KEY, data TEXT DEFAULT '{}', notes TEXT DEFAULT '', updated INTEGER)`,
   `CREATE TABLE IF NOT EXISTS dmnotes (
-     email TEXT PRIMARY KEY, text TEXT DEFAULT '', updated INTEGER)`
+     email TEXT PRIMARY KEY, text TEXT DEFAULT '', updated INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS images (
+     id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL,
+     name TEXT DEFAULT '', w INTEGER, h INTEGER, size INTEGER, created INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS images_entry ON images(entry_id)`
 ];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
   await db.batch(SCHEMA.map(s => db.prepare(s)));
+  // Spätere Ergänzungen an bestehenden Tabellen
+  const { results: cols } = await db.prepare("PRAGMA table_info(entries)").all();
+  if (!cols.some(c => c.name === "cover")) await db.prepare("ALTER TABLE entries ADD COLUMN cover TEXT").run();
   schemaReady = true;
 }
 export function _resetSchemaFlag() { schemaReady = false; } // nur für Tests
 
 const CATS = ["kampagne", "npc", "ort", "fraktion", "gegenstand", "lore", "regeln", "sonstiges"];
 const VIS = ["dm", "all", "chapter", "players"];
-const LIMIT = { title: 200, body: 100000, note: 50000, name: 60 };
+const LIMIT = { title: 200, body: 100000, note: 50000, name: 60, image: 1900000 };
+const IMAGE_TYPES = ["image/webp", "image/jpeg", "image/png", "image/gif"];
+function b64ToBytes(b64) { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
 
 /* ---------- Hilfen ---------- */
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -48,7 +57,7 @@ function dmEmails(env) {
 
 /* Eintrag für Spielende: DM-Notiz und Rechteinfos entfernen */
 function forPlayer(e) {
-  return { id: e.id, cat: e.cat, title: e.title, body: e.body, updated: e.updated };
+  return { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated };
 }
 
 /* Alle Einträge, die eine bestimmte Person sehen darf */
@@ -140,6 +149,19 @@ export async function handle(request, env, opts = {}) {
   // Ab hier nur freigeschaltete Konten
   if (!isDM && user.status !== "active") return err(403, user.status === "blocked" ? "Konto gesperrt." : "Dein Konto wartet auf Freigabe durch die Spielleitung.");
 
+  // Bilder: Spielende sehen nur Bilder von Einträgen, die sie sehen dürfen
+  if (seg[0] === "images" && seg[1] && method === "GET") {
+    const img = await db.prepare("SELECT id, entry_id, mime, data FROM images WHERE id = ?1").bind(seg[1]).first();
+    if (!img) return err(404, "Nicht gefunden.");
+    if (!isDM) {
+      const list = await visibleEntries(db, email);
+      if (!list.some(x => x.id === img.entry_id)) return err(404, "Nicht gefunden.");
+    }
+    return new Response(b64ToBytes(img.data), { headers: {
+      "content-type": img.mime, "cache-control": "private, max-age=86400",
+      "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" } });
+  }
+
   if (path === "entries" && method === "GET") {
     const list = isDM && url.searchParams.get("as") ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
     return json({ entries: list.map(forPlayer) });
@@ -159,7 +181,7 @@ export async function handle(request, env, opts = {}) {
     const [users, chapters, entries, grants] = await db.batch([
       db.prepare("SELECT u.email,u.name,u.faction,u.status,u.created,u.last_seen, c.data AS char FROM users u LEFT JOIN chars c ON c.email=u.email ORDER BY u.created"),
       db.prepare("SELECT * FROM chapters ORDER BY sort, title"),
-      db.prepare("SELECT id,cat,title,vis,chapter_id,sort,updated, length(body) AS len, (dm_note <> '') AS has_note FROM entries ORDER BY updated DESC"),
+      db.prepare("SELECT id,cat,title,vis,chapter_id,sort,updated,cover, length(body) AS len, (dm_note <> '') AS has_note FROM entries ORDER BY updated DESC"),
       db.prepare("SELECT entry_id,email FROM entry_players")
     ]);
     return json({
@@ -186,12 +208,14 @@ export async function handle(request, env, opts = {}) {
       let chapter = body.chapter_id ? String(body.chapter_id) : null;
       if (chapter) { const c = await db.prepare("SELECT id FROM chapters WHERE id=?1").bind(chapter).first(); if (!c) chapter = null; }
       if (vis === "chapter" && !chapter) return err(400, "Bitte ein Kapitel wählen.");
+      let cover = body.cover ? String(body.cover) : null;
+      if (cover) { const im = await db.prepare("SELECT id FROM images WHERE id=?1 AND entry_id=?2").bind(cover, id).first(); if (!im) cover = null; }
       const players = Array.isArray(body.players) ? [...new Set(body.players.map(p => String(p).toLowerCase()))].slice(0, 200) : [];
       const stmts = [
-        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)
           ON CONFLICT(id) DO UPDATE SET cat=excluded.cat,title=excluded.title,body=excluded.body,dm_note=excluded.dm_note,
-          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated`)
-          .bind(id, cat, title, str(body.body, LIMIT.body), str(body.dm_note, LIMIT.note), vis, chapter, Number(body.sort) || 0, now()),
+          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover`)
+          .bind(id, cat, title, str(body.body, LIMIT.body), str(body.dm_note, LIMIT.note), vis, chapter, Number(body.sort) || 0, now(), cover),
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(id),
         ...players.map(p => db.prepare("INSERT INTO entry_players (entry_id,email) VALUES (?1,?2)").bind(id, p))
       ];
@@ -210,7 +234,38 @@ export async function handle(request, env, opts = {}) {
     if (method === "DELETE" && r[1]) {
       await db.batch([
         db.prepare("DELETE FROM entries WHERE id = ?1").bind(r[1]),
-        db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(r[1])
+        db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(r[1]),
+        db.prepare("DELETE FROM images WHERE entry_id = ?1").bind(r[1])
+      ]);
+      return json({ ok: true });
+    }
+  }
+
+  // Bilder verwalten
+  if (r[0] === "images") {
+    if (method === "GET" && !r[1]) {
+      const entry = url.searchParams.get("entry") || "";
+      const { results } = await db.prepare("SELECT id, entry_id, mime, name, w, h, size, created FROM images WHERE entry_id = ?1 ORDER BY created").bind(entry).all();
+      return json({ images: results });
+    }
+    if (method === "POST" && !r[1]) {
+      const entry = String(body.entry_id || "");
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(entry)) return err(400, "Ungültiger Eintrag.");
+      const mime = IMAGE_TYPES.includes(body.mime) ? body.mime : null;
+      if (!mime) return err(400, "Nur WebP, JPEG, PNG oder GIF.");
+      const data = String(body.data || "").replace(/^data:[^,]*,/, "");
+      if (!data || !/^[A-Za-z0-9+/=]+$/.test(data)) return err(400, "Bilddaten fehlen.");
+      if (data.length > LIMIT.image) return err(413, "Das Bild ist zu groß (höchstens etwa 1,4 MB).");
+      const id = "i" + now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const size = Math.floor(data.length * 3 / 4);
+      await db.prepare("INSERT INTO images (id,entry_id,mime,data,name,w,h,size,created) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)")
+        .bind(id, entry, mime, data, str(body.name, 120), Number(body.w) || null, Number(body.h) || null, size, now()).run();
+      return json({ ok: true, id, size });
+    }
+    if (method === "DELETE" && r[1]) {
+      await db.batch([
+        db.prepare("UPDATE entries SET cover = NULL WHERE cover = ?1").bind(r[1]),
+        db.prepare("DELETE FROM images WHERE id = ?1").bind(r[1])
       ]);
       return json({ ok: true });
     }
@@ -282,8 +337,9 @@ export async function handle(request, env, opts = {}) {
   // Sicherung: alles als JSON
   if (r[0] === "export" && method === "GET") {
     const tables = ["users", "chapters", "entries", "entry_players", "chars", "dmnotes"];
-    const res = await db.batch(tables.map(t => db.prepare(`SELECT * FROM ${t}`)));
-    return json(Object.fromEntries(tables.map((t, i) => [t, res[i].results])));
+    const res = await db.batch([...tables.map(t => db.prepare(`SELECT * FROM ${t}`)),
+      db.prepare(url.searchParams.get("images") === "1" ? "SELECT * FROM images" : "SELECT id,entry_id,mime,name,w,h,size,created FROM images")]);
+    return json({ ...Object.fromEntries(tables.map((t, i) => [t, res[i].results])), images: res[tables.length].results });
   }
 
   return err(404, "Unbekannte Adresse.");

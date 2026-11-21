@@ -167,3 +167,41 @@ test("Access-Token wird kryptografisch geprüft", async () => {
   const viaCookie = new Request("https://x/api/me", { headers: { cookie: "foo=1; CF_Authorization=" + sign(good) } });
   assert.equal(await verifyAccessJwt(viaCookie, env), "Anna@Example.com");
 });
+
+test("Bilder: Hochladen, Rechte, Titelbild, Löschen", async () => {
+  _resetSchemaFlag();
+  const env = ENV(); const DM = "dm@example.com", A = "anna@example.com";
+  await call(env, A, "POST", "register", { name: "Anna" });
+  await call(env, DM, "PATCH", "dm/users/" + encodeURIComponent(A), { status: "active" });
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").toString("base64");
+  // Eintrag zuerst nur für DM
+  await call(env, DM, "PUT", "dm/entries/npc1", { title: "Varok", cat: "npc", vis: "dm", body: "" });
+  let r = await call(env, DM, "POST", "dm/images", { entry_id: "npc1", mime: "image/png", data: png, name: "varok.png", w: 10, h: 10 });
+  assert.equal(r.status, 200); const img = r.data.id;
+  // falsche Typen und zu große Dateien werden abgelehnt
+  r = await call(env, DM, "POST", "dm/images", { entry_id: "npc1", mime: "text/html", data: png }); assert.equal(r.status, 400);
+  r = await call(env, DM, "POST", "dm/images", { entry_id: "npc1", mime: "image/png", data: "A".repeat(1900004) }); assert.equal(r.status, 413);
+  // Spielende kommen nicht an Bildverwaltung
+  r = await call(env, A, "POST", "dm/images", { entry_id: "npc1", mime: "image/png", data: png }); assert.equal(r.status, 403);
+  // Bild eines verborgenen Eintrags: nicht abrufbar
+  let res = await handle(req("GET", "images/" + img), env, asUser(A)); assert.equal(res.status, 404);
+  res = await handle(req("GET", "images/" + img), env, asUser(DM)); assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "image/png");
+  assert.equal(Buffer.from(await res.arrayBuffer()).toString("hex"), "89504e470d0a1a0a0000000d49484452");
+  // Freigeben mit Titelbild
+  await call(env, DM, "PUT", "dm/entries/npc1", { title: "Varok", cat: "npc", vis: "all", body: "![Varok](bild:" + img + ")", cover: img });
+  r = await call(env, A, "GET", "entries/npc1"); assert.equal(r.data.entry.cover, img);
+  res = await handle(req("GET", "images/" + img), env, asUser(A)); assert.equal(res.status, 200);
+  // fremdes Bild als Titelbild wird verworfen
+  await call(env, DM, "PUT", "dm/entries/ort1", { title: "Orgrimmar", cat: "ort", vis: "all", cover: img });
+  r = await call(env, A, "GET", "entries/ort1"); assert.equal(r.data.entry.cover, null);
+  // Liste für DM
+  r = await call(env, DM, "GET", "dm/images?entry=npc1"); assert.equal(r.data.images.length, 1); assert.ok(!("data" in r.data.images[0]));
+  // Bild löschen entfernt auch das Titelbild
+  await call(env, DM, "DELETE", "dm/images/" + img);
+  r = await call(env, A, "GET", "entries/npc1"); assert.equal(r.data.entry.cover, null);
+  // Eintrag löschen entfernt seine Bilder
+  r = await call(env, DM, "POST", "dm/images", { entry_id: "npc1", mime: "image/png", data: png });
+  await call(env, DM, "DELETE", "dm/entries/npc1");
+  res = await handle(req("GET", "images/" + r.data.id), env, asUser(DM)); assert.equal(res.status, 404);
+});

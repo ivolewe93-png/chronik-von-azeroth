@@ -23,14 +23,24 @@ async function api(path, method="GET", body){
 function md(src){ // kleiner, sicherer Markdown-Leser: zuerst alles maskieren
   const inline = t => t.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g,"$1<i>$2</i>")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" rel="noopener noreferrer" target="_blank">$1</a>');
-  return esc(src||"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
-    const L=b.split("\n");
-    if(/^###\s/.test(L[0])) return `<h3>${inline(L[0].slice(4))}</h3>`+(L.length>1?`<p>${inline(L.slice(1).join("<br>"))}</p>`:"");
-    if(/^##\s/.test(L[0])) return `<h2>${inline(L[0].slice(3))}</h2>`+(L.length>1?`<p>${inline(L.slice(1).join("<br>"))}</p>`:"");
-    if(L.every(l=>/^\s*-\s/.test(l))) return "<ul>"+L.map(l=>`<li>${inline(l.replace(/^\s*-\s/,""))}</li>`).join("")+"</ul>";
-    if(L.every(l=>/^&gt;\s?/.test(l))) return `<blockquote>${inline(L.map(l=>l.replace(/^&gt;\s?/,"")).join("<br>"))}</blockquote>`;
-    return `<p>${inline(L.join("<br>"))}</p>`;
-  }).join("");
+  const IMG = /!\[([^\]]*)\]\(bild:([A-Za-z0-9_-]{1,64})\)/g, IMGLINE = /^!\[[^\]]*\]\(bild:[A-Za-z0-9_-]{1,64}\)\s*$/;
+  const imgTag = (alt,id) => `<img src="/api/images/${id}" alt="${alt}" loading="lazy">`;
+  const block = b => {
+    const L = b.split("\n").filter((l,i,a)=>l.trim()!==""||(i>0&&i<a.length-1));
+    if(!L.length) return "";
+    const h = L[0].match(/^(#{2,3})\s+(.*)$/);
+    if(h) return `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`+(L.length>1?block(L.slice(1).join("\n")):"");
+    if(L.every(l=>IMGLINE.test(l))) return L.map(l=>l.replace(IMG,(m,alt,id)=>`<figure class="img">${imgTag(alt,id)}${alt?`<figcaption>${alt}</figcaption>`:""}</figure>`)).join("");
+    const withImg = t => inline(t.replace(IMG,(m,alt,id)=>imgTag(alt,id)));
+    if(L.every(l=>/^\s*-\s/.test(l))) return "<ul>"+L.map(l=>`<li>${withImg(l.replace(/^\s*-\s/,""))}</li>`).join("")+"</ul>";
+    if(L.every(l=>/^&gt;\s?/.test(l))) return `<blockquote>${withImg(L.map(l=>l.replace(/^&gt;\s?/,"")).join("<br>"))}</blockquote>`;
+    // gemischte Blöcke: Liste, Bild und Text nacheinander
+    const i = L.findIndex(l=>/^\s*-\s/.test(l)||IMGLINE.test(l)||/^#{2,3}\s/.test(l));
+    if(i>0) return block(L.slice(0,i).join("\n"))+block(L.slice(i).join("\n"));
+    if(i===0){ const j=L.findIndex((l,k)=>k>0&&!(IMGLINE.test(L[0])?IMGLINE.test(l):/^\s*-\s/.test(l))); if(j>0) return block(L.slice(0,j).join("\n"))+block(L.slice(j).join("\n")); }
+    return `<p>${withImg(L.join("<br>"))}</p>`;
+  };
+  return esc(src||"").replace(/\r/g,"").split(/\n\s*\n/).map(block).join("");
 }
 function visPill(e, chapters){
   if(e.vis==="all") return `<span class="pill all">Für alle</span>`;
@@ -162,8 +172,11 @@ async function viewPlayerHome(asEmail){
   const pre = asEmail ? `<div class="banner preview noprint"><b>Vorschau:</b> So sieht ${esc(asEmail)} die Chronik. <a href="#/dm/spieler/${encodeURIComponent(asEmail)}">Zurück zum Spielerprofil</a></div>` : "";
   main.innerHTML = pre+`<section class="hero"><p class="kicker">${S.me.user?.faction==="horde"&&!asEmail?"Am Feuer der Ältesten":S.me.user?.faction==="alli"&&!asEmail?"Aus den Archiven der Chronisten":"Chronik von Azeroth"}</p>
     <h1>${asEmail?"Spieleransicht":"Willkommen, "+esc(S.me.user?.name||"")}</h1><p>${entries.length?`Hier steht alles, was die Spielleitung für ${asEmail?"diese Person":"dich"} freigegeben hat.`:"Noch ist die Chronik leer. Die Spielleitung schaltet nach und nach frei, was ihr erfahrt."}</p></section>
-    ${recent.length?`<h2>Zuletzt freigegeben</h2><div class="cards">${recent.map(e=>`<a class="card" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${esc(e.title)}</b><span>${catName(e.cat)}</span></a>`).join("")}</div>`:""}
+    ${recent.length?`<h2>Zuletzt freigegeben</h2><div class="cards">${recent.map(e=>entryCard(e,asEmail)).join("")}</div>`:""}
     ${counts.length?`<h2>Kategorien</h2><div class="cards">${counts.map(([c,n])=>`<a class="card" href="#/wiki/${c[0]}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${c[1]}</b><span>${n} ${n===1?"Eintrag":"Einträge"}</span></a>`).join("")}</div>`:""}`;
+}
+function entryCard(e, asEmail){
+  return `<a class="card ${e.cover?"has-img":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}<b>${esc(e.title)}</b><span>${catName(e.cat)}</span></a>`;
 }
 async function viewWiki(cat, asEmail){
   const { entries } = await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries");
@@ -174,7 +187,7 @@ async function viewWiki(cat, asEmail){
    <div class="cards" id="list"></div>`;
   const draw = () => { const t=$("#q").value.toLowerCase(), c=$("#c").value;
     const l = entries.filter(e=>(!c||e.cat===c)&&(!t||(e.title+" "+e.body).toLowerCase().includes(t)));
-    $("#list").innerHTML = l.length ? l.map(e=>`<a class="card" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${esc(e.title)}</b><span>${catName(e.cat)}</span></a>`).join("") : `<p class="sub">Nichts gefunden.</p>`; };
+    $("#list").innerHTML = l.length ? l.map(e=>entryCard(e,asEmail)).join("") : `<p class="sub">Nichts gefunden.</p>`; };
   $("#q").oninput=draw; $("#c").onchange=draw; draw();
 }
 async function viewEntry(id, asEmail){
@@ -183,6 +196,7 @@ async function viewEntry(id, asEmail){
   else { try { e=(await api("entries/"+encodeURIComponent(id))).entry; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
   main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">${catName(e.cat)}</p><h1>${esc(e.title)}</h1>
    <div class="row noprint" style="margin:4px 0 16px"><button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
+   ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p>`;
 }
 async function viewChar(){
@@ -255,24 +269,60 @@ async function viewDmEntries(){
    <div class="tbl"><table><thead><tr><th>Eintrag</th><th>Kategorie</th><th>Sichtbar für</th><th>Geändert</th><th class="noprint">Schnell</th></tr></thead><tbody id="rows"></tbody></table></div>`;
   const draw=()=>{ const t=$("#q").value.toLowerCase(), c=$("#c").value, v=$("#v").value;
     const l=ov.entries.filter(e=>(!c||e.cat===c)&&(!v||e.vis===v)&&(!t||e.title.toLowerCase().includes(t)));
-    $("#rows").innerHTML = l.length ? l.map(e=>`<tr><td><a href="#/dm/eintrag/${e.id}">${esc(e.title)}</a>${e.has_note?' <span class="sub" title="hat DM-Notiz">· Notiz</span>':""}</td><td>${catName(e.cat)}</td><td>${visPill(e,ov.chapters)}${grantCount(e)}</td><td class="num">${when(e.updated)}</td>
+    $("#rows").innerHTML = l.length ? l.map(e=>`<tr><td><a href="#/dm/eintrag/${e.id}">${esc(e.title)}</a>${e.cover?' <span class="sub" title="hat Titelbild">· Bild</span>':""}${e.has_note?' <span class="sub" title="hat DM-Notiz">· Notiz</span>':""}</td><td>${catName(e.cat)}</td><td>${visPill(e,ov.chapters)}${grantCount(e)}</td><td class="num">${when(e.updated)}</td>
       <td class="noprint">${e.vis==="all"?`<button class="btn ghost small" data-q="${e.id}" data-vis="dm">Verbergen</button>`:`<button class="btn ghost small" data-q="${e.id}" data-vis="all">Für alle freigeben</button>`}</td></tr>`).join("")
       : `<tr><td colspan="5" class="sub">${ov.entries.length?"Keine Treffer.":"Noch keine Einträge."}</td></tr>`;
     $("#rows").querySelectorAll("[data-q]").forEach(b=>b.onclick=async()=>{ await api("dm/entries/"+b.dataset.q,"PATCH",{vis:b.dataset.vis}); const e=ov.entries.find(x=>x.id===b.dataset.q); e.vis=b.dataset.vis; toast(b.dataset.vis==="all"?"Für alle freigegeben.":"Verborgen."); draw(); });
   };
   $("#q").oninput=draw; $("#c").onchange=draw; $("#v").onchange=draw; draw();
 }
+const TEMPLATES = {
+  npc: "## Auf einen Blick\n- **Rolle:** \n- **Volk:** \n- **Zugehörigkeit:** \n- **Anzutreffen:** \n\n## Erscheinung\n\n\n## Was die Gruppe über sie oder ihn weiß\n",
+  ort: "## Auf einen Blick\n- **Region:** \n- **Kontrolle:** \n- **Bekannt für:** \n\n## Beschreibung\n\n\n## Wichtige Personen\n- \n",
+  gegenstand: "## Auf einen Blick\n- **Art:** \n- **Seltenheit:** \n- **Einstimmung:** \n\n## Beschreibung\n\n\n## Eigenschaften\n- \n",
+  lore: "## Überblick\n\n\n## Was man erzählt\n> \n\n## Was die Gruppe herausgefunden hat\n",
+  kampagne: "## Was geschah\n\n\n## Wichtige Begegnungen\n- \n\n## Offene Fragen\n- \n",
+  fraktion: "## Auf einen Blick\n- **Anführung:** \n- **Sitz:** \n- **Ziele:** \n\n## Beschreibung\n"
+};
+/* Bild im Browser verkleinern: längste Seite höchstens 1600 px, WebP oder JPEG */
+async function shrinkImage(file){
+  if(file.type==="image/gif" && file.size < 1300000) return { mime:"image/gif", data: await fileToB64(file), w:null, h:null };
+  const bmp = await createImageBitmap(file);
+  let max = 1600, q = 0.85, out = null;
+  for(let i=0;i<6;i++){
+    const s = Math.min(1, max/Math.max(bmp.width,bmp.height)), w=Math.round(bmp.width*s), h=Math.round(bmp.height*s);
+    const cv = document.createElement("canvas"); cv.width=w; cv.height=h; cv.getContext("2d").drawImage(bmp,0,0,w,h);
+    let blob = await new Promise(r=>cv.toBlob(r,"image/webp",q));
+    if(!blob || blob.type!=="image/webp") blob = await new Promise(r=>cv.toBlob(r,"image/jpeg",q));
+    out = { blob, w, h };
+    if(blob.size < 1350000) break;
+    max = Math.round(max*0.8); q = Math.max(0.6, q-0.08);
+  }
+  return { mime: out.blob.type, data: await fileToB64(out.blob), w: out.w, h: out.h };
+}
+function fileToB64(blob){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]); fr.onerror=rej; fr.readAsDataURL(blob); }); }
+function newEntryId(){ return "e"+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+
 async function viewDmEditor(id){
   const ov = S.ov || await loadOv();
-  let e = { id:null, title:"", cat:"kampagne", body:"", dm_note:"", vis:"dm", chapter_id:"", sort:0 }, players=[];
-  if(id!=="neu"){ try{ const r=await api("dm/entries/"+encodeURIComponent(id)); e=r.entry; players=r.players; } catch(err){ main.innerHTML=`<div class="banner warn">Eintrag nicht gefunden.</div>`; return; } }
+  const isNew = id==="neu";
+  let e = { id:newEntryId(), title:"", cat:"kampagne", body:"", dm_note:"", vis:"dm", chapter_id:"", sort:0, cover:null }, players=[];
+  if(!isNew){ try{ const r=await api("dm/entries/"+encodeURIComponent(id)); e=r.entry; players=r.players; } catch(err){ main.innerHTML=`<div class="banner warn">Eintrag nicht gefunden.</div>`; return; } }
+  let images = isNew ? [] : (await api("dm/images?entry="+encodeURIComponent(e.id))).images;
+  let cover = e.cover || null;
   const people = ov.users.filter(u=>u.status!=="blocked");
-  main.innerHTML = `<p class="crumb"><a href="#/dm/eintraege">Einträge</a></p><h1>${e.id?"Eintrag bearbeiten":"Neuer Eintrag"}</h1>
+  main.innerHTML = `<p class="crumb"><a href="#/dm/eintraege">Einträge</a></p><h1>${isNew?"Neuer Eintrag":"Eintrag bearbeiten"}</h1>
   <form id="ef">
    <div class="cols wide"><div><label for="e-title">Titel</label><input type="text" id="e-title" maxlength="200" required value="${esc(e.title)}"></div>
    <div><label for="e-cat">Kategorie</label><select id="e-cat">${CATS.map(c=>`<option value="${c[0]}" ${c[0]===e.cat?"selected":""}>${c[1]}</option>`).join("")}</select></div></div>
-   <div class="editor"><div><label for="e-body">Text für Spielende</label><textarea id="e-body" rows="16">${esc(e.body)}</textarea>
-     <p class="sub">Leerzeile = Absatz · <code>## Überschrift</code> · <code>- Liste</code> · <code>**fett**</code> · <code>*kursiv*</code> · <code>&gt; Zitat</code> · <code>[Text](https://…)</code></p></div>
+   <fieldset><legend>Bilder</legend>
+    <div class="drop-zone" id="dz"><input type="file" id="e-files" accept="image/*" multiple hidden>
+     <p><b>Bilder hierher ziehen</b> oder <button type="button" class="btn ghost small" id="pick">Bilder auswählen</button></p>
+     <p class="sub">Porträts, Karten, Gegenstände. Große Bilder werden automatisch verkleinert. Ein Bild aus der Zwischenablage kannst du auch direkt in den Text einfügen (Strg+V).</p></div>
+    <div class="thumbs" id="thumbs"></div>
+   </fieldset>
+   <div class="editor"><div><div class="spread"><label for="e-body">Text für Spielende</label><button type="button" class="btn ghost small" id="tpl">Vorlage einfügen</button></div><textarea id="e-body" rows="18">${esc(e.body)}</textarea>
+     <p class="sub">Leerzeile = Absatz · <code>## Überschrift</code> · <code>- Liste</code> · <code>**fett**</code> · <code>*kursiv*</code> · <code>&gt; Zitat</code> · <code>[Text](https://…)</code> · Bilder über „In Text“</p></div>
      <div><label>Vorschau</label><div class="preview prose" id="e-prev"></div></div></div>
    <fieldset class="secret"><legend>Nur für dich: DM-Notiz</legend><textarea id="e-note" rows="5" aria-label="DM-Notiz">${esc(e.dm_note)}</textarea><p class="sub">Geheimnisse, Werte, Pläne. Wird niemals an Spielende gesendet.</p></fieldset>
    <fieldset><legend>Wer sieht den Eintrag?</legend>
@@ -284,20 +334,57 @@ async function viewDmEditor(id){
     <h3 id="pl-h">${e.vis==="players"?"Wer darf ihn sehen?":"Zusätzlich vorab sehen dürfen"}</h3>
     <div class="checks">${people.length?people.map(u=>`<label class="opt"><input type="checkbox" value="${esc(u.email)}" ${players.includes(u.email)?"checked":""}><span>${esc(u.name)} ${u.status==="pending"?'<small>wartet auf Freigabe</small>':""}</span></label>`).join(""):'<p class="sub">Noch keine Spielenden registriert.</p>'}</div>
    </fieldset>
-   <div class="spread"><div class="row"><button class="btn" type="submit">Speichern</button><a class="btn ghost" href="#/dm/eintraege">Abbrechen</a>${e.id?`<a class="btn ghost" href="#/eintrag/${e.id}">Als Spieler ansehen</a>`:""}</div>
-    ${e.id?`<div class="confirm" id="delbox"><button type="button" class="btn danger" id="del">Löschen</button></div>`:""}</div>
+   <div class="spread"><div class="row"><button class="btn" type="submit">Speichern</button><a class="btn ghost" href="#/dm/eintraege">Abbrechen</a>${!isNew?`<a class="btn ghost" href="#/eintrag/${e.id}">Als Spieler ansehen</a>`:""}</div>
+    ${!isNew?`<div class="confirm" id="delbox"><button type="button" class="btn danger" id="del">Löschen</button></div>`:""}</div>
   </form>`;
-  const prev=()=>{$("#e-prev").innerHTML=md($("#e-body").value)||'<p class="sub">Noch kein Text.</p>';}; $("#e-body").oninput=prev; prev();
+  const body = $("#e-body");
+  const prev=()=>{$("#e-prev").innerHTML=(cover?`<figure class="img cover"><img src="/api/images/${cover}" alt=""></figure>`:"")+(md(body.value)||'<p class="sub">Noch kein Text.</p>');};
+  body.oninput=prev;
+  const insertAt = text => { const s=body.selectionStart??body.value.length, en=body.selectionEnd??s; const before=body.value.slice(0,s), after=body.value.slice(en);
+    const pre = before && !before.endsWith("\n\n") ? (before.endsWith("\n")?"\n":"\n\n") : ""; const post = after && !after.startsWith("\n") ? "\n\n" : "";
+    body.value = before+pre+text+post+after; const pos=(before+pre+text).length; body.focus(); body.setSelectionRange(pos,pos); prev(); };
+  const drawThumbs = () => {
+    $("#thumbs").innerHTML = images.length ? images.map(im=>`<div class="thumb ${im.id===cover?"is-cover":""}"><img src="/api/images/${im.id}" alt="${esc(im.name||"")}" loading="lazy">
+      <div class="thumb-act"><button type="button" class="btn small" data-ins="${im.id}">In Text</button><button type="button" class="btn ghost small" data-cov="${im.id}">${im.id===cover?"Titelbild ✓":"Als Titelbild"}</button>
+      <span class="confirm" data-box="${im.id}"><button type="button" class="btn danger small" data-del="${im.id}" aria-label="Bild löschen">Löschen</button></span></div></div>`).join("")
+      : '<p class="sub">Noch keine Bilder.</p>';
+    $("#thumbs").querySelectorAll("[data-ins]").forEach(b=>b.onclick=()=>{ const im=images.find(x=>x.id===b.dataset.ins); insertAt(`![${(im.name||"Bild").replace(/\.[a-z0-9]+$/i,"").replace(/[\[\]]/g,"")}](bild:${im.id})`); });
+    $("#thumbs").querySelectorAll("[data-cov]").forEach(b=>b.onclick=()=>{ cover = cover===b.dataset.cov ? null : b.dataset.cov; drawThumbs(); prev(); });
+    $("#thumbs").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>confirmInline($("#thumbs").querySelector(`[data-box="${b.dataset.del}"]`),"Löschen?",async()=>{
+      await api("dm/images/"+b.dataset.del,"DELETE"); images=images.filter(x=>x.id!==b.dataset.del); if(cover===b.dataset.del) cover=null;
+      body.value = body.value.replace(new RegExp("\\n?!\\[[^\\]]*\\]\\(bild:"+b.dataset.del+"\\)\\n?","g"),"\n"); drawThumbs(); prev(); toast("Bild gelöscht."); }));
+  };
+  const upload = async (files, insert) => {
+    for(const f of files){
+      if(!f.type.startsWith("image/")) { toast(f.name+" ist kein Bild."); continue; }
+      toast("Lade "+(f.name||"Bild")+" hoch …");
+      try{
+        const sm = await shrinkImage(f);
+        const r = await api("dm/images","POST",{ entry_id:e.id, mime:sm.mime, data:sm.data, name:f.name||"Bild", w:sm.w, h:sm.h });
+        images.push({ id:r.id, name:f.name||"Bild", size:r.size }); if(!cover && images.length===1 && ["npc","ort","gegenstand"].includes($("#e-cat").value)) cover=r.id;
+        if(insert) insertAt(`![${(f.name||"Bild").replace(/\.[a-z0-9]+$/i,"")}](bild:${r.id})`);
+      }catch(err){ toast(err.message); }
+    }
+    drawThumbs(); prev(); toast(isNew?"Bild hochgeladen. Speichere den Eintrag, damit es erhalten bleibt.":"Bild hochgeladen.");
+  };
+  $("#pick").onclick=()=>$("#e-files").click();
+  $("#e-files").onchange=ev=>{ upload([...ev.target.files], false); ev.target.value=""; };
+  const dz=$("#dz");
+  dz.ondragover=ev=>{ ev.preventDefault(); dz.classList.add("over"); }; dz.ondragleave=()=>dz.classList.remove("over");
+  dz.ondrop=ev=>{ ev.preventDefault(); dz.classList.remove("over"); upload([...ev.dataTransfer.files], false); };
+  body.addEventListener("paste", ev=>{ const fs=[...(ev.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/")); if(fs.length){ ev.preventDefault(); upload(fs, true); } });
+  $("#tpl").onclick=()=>{ const t=TEMPLATES[$("#e-cat").value]; if(!t){ toast("Für diese Kategorie gibt es keine Vorlage."); return; } if(!body.value.trim()) { body.value=t; prev(); body.focus(); } else insertAt(t); };
+  drawThumbs(); prev();
   main.querySelectorAll("input[name=vis]").forEach(r=>r.onchange=()=>{ $("#pl-h").textContent = r.value==="players"?"Wer darf ihn sehen?":"Zusätzlich vorab sehen dürfen"; });
   $("#e-ch").onchange=()=>{ if($("#e-ch").value) main.querySelector("input[name=vis][value=chapter]").checked=true; };
   $("#ef").onsubmit=async ev=>{ ev.preventDefault();
     const vis=main.querySelector("input[name=vis]:checked").value;
-    const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:$("#e-body").value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0,
+    const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
       players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value) };
     if(vis==="players"&&!payload.players.length){ toast("Bitte mindestens eine Person auswählen."); return; }
-    try{ const r = e.id ? await api("dm/entries/"+e.id,"PUT",payload) : await api("dm/entries","POST",payload); S.ov=null; toast("Gespeichert."); location.hash="#/dm/eintrag/"+r.id; if(e.id) viewDmEditor(r.id); }
+    try{ await api("dm/entries/"+e.id,"PUT",payload); S.ov=null; toast("Gespeichert."); if(isNew) location.hash="#/dm/eintrag/"+e.id; else viewDmEditor(e.id); }
     catch(err){ toast(err.message); } };
-  const del=$("#del"); if(del) del.onclick=()=>confirmInline($("#delbox"),"Endgültig löschen?",async()=>{ await api("dm/entries/"+e.id,"DELETE"); S.ov=null; toast("Gelöscht."); location.hash="#/dm/eintraege"; });
+  const del=$("#del"); if(del) del.onclick=()=>confirmInline($("#delbox"),"Eintrag und seine Bilder endgültig löschen?",async()=>{ await api("dm/entries/"+e.id,"DELETE"); S.ov=null; toast("Gelöscht."); location.hash="#/dm/eintraege"; });
 }
 
 /* ---------- DM: Kapitel ---------- */
