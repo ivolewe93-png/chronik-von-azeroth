@@ -1,0 +1,1 @@
+{"type":"module","private":true,"name":"chronik-von-azeroth","scripts":{"test":"node --test test/*.test.mjs"}}

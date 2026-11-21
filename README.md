@@ -1,0 +1,103 @@
+# Chronik von Azeroth
+
+Privates Kampagnen-Wiki für unsere World-of-Warcraft-D&D-Runde, mit DM-Dashboard.
+Läuft kostenlos bei Cloudflare: **Pages** (Website), **D1** (Datenbank) und **Access** (Anmeldung per E-Mail-Code).
+
+## Was die Seite kann
+
+**Für Spielende**
+- Anmeldung mit der eigenen E-Mail-Adresse und einem Einmal-Code, ohne Passwort
+- Konto anlegen (Name, Banner). Danach wartet man auf die Freigabe durch die Spielleitung.
+- Wiki mit allen freigegebenen Einträgen, Suche und Kategorien
+- „Mein Charakter“: Eckdaten, Hintergrundgeschichte, eigene Notizen; alles druckbar
+
+**Für die Spielleitung (DM)**
+- **Übersicht:** wartende Konten, aktive Spielende, Kampagnenfortschritt, zuletzt bearbeitete Einträge
+- **Einträge:** Editor mit Live-Vorschau, geheimer DM-Notiz und Sichtbarkeit
+  - Nur DM (Entwurf)
+  - Für alle Spielenden
+  - Mit einem Kapitel freischalten
+  - Nur ausgewählte Spielende, oder einzelne Personen zusätzlich vorab
+- **Kapitel:** den Kampagnenablauf anlegen und Kapitel freischalten. Alle verknüpften Einträge werden dann auf einen Schlag sichtbar.
+- **Spielende:** Konten freigeben oder sperren, Charakter und Notizen ansehen, private DM-Notizen pro Person, Einträge nur für eine Person freigeben
+- **Vorschau:** die Chronik genau so sehen, wie eine bestimmte Person sie sieht
+- **Sicherung:** alle Daten als JSON-Datei herunterladen
+
+**Sicherheit:** Was Spielende sehen dürfen, entscheidet der Server, nicht der Browser. DM-Notizen und verborgene Einträge verlassen die Datenbank nur, wenn die Spielleitung sie abruft. Jede Anfrage braucht ein gültiges, von Cloudflare signiertes Anmelde-Token.
+
+---
+
+## Einrichtung (einmalig, ca. 30–45 Minuten)
+
+### 1. Code auf GitHub
+1. Lege auf github.com ein **privates** Repository an, z. B. `chronik-von-azeroth` (leer, ohne README).
+2. Lade den Inhalt dieses Ordners hoch: entweder lässt du das Claude erledigen (GitHub in claude.ai unter Einstellungen → Konnektoren verbinden) oder du nutzt auf GitHub „Add file → Upload files“.
+
+### 2. Website bei Cloudflare Pages
+1. Kostenloses Konto auf cloudflare.com anlegen.
+2. **Workers & Pages → Erstellen → Pages → Mit Git verbinden** (engl. *Create → Pages → Connect to Git*) und das Repository auswählen.
+3. Build-Einstellungen:
+   - Framework-Voreinstellung: **Keine**
+   - Build-Befehl: *leer lassen*
+   - Ausgabeverzeichnis: **`public`**
+4. **Speichern und bereitstellen.** Die Adresse sieht dann so aus: `https://chronik-von-azeroth.pages.dev`.
+
+### 3. Datenbank (D1)
+1. **Speicher & Datenbanken → D1 → Datenbank erstellen** (engl. *Storage & Databases → D1 → Create*), Name z. B. `azeroth`.
+2. Im Pages-Projekt: **Einstellungen → Bindungen → Hinzufügen → D1-Datenbank** (engl. *Settings → Bindings → Add → D1 database*)
+   - Variablenname: **`DB`**
+   - Datenbank: `azeroth`
+
+   Die Tabellen legt die Seite beim ersten Aufruf selbst an.
+
+### 4. Anmeldung (Cloudflare Access)
+1. Im Cloudflare-Dashboard **Zero Trust** öffnen, einen Teamnamen wählen (z. B. `ivo-azeroth`) und den **Free-Plan** nehmen.
+2. **Einstellungen → Authentifizierung → Anmeldemethoden → Hinzufügen → One-time PIN** (engl. *Settings → Authentication → Login methods*).
+3. **Access → Anwendungen → Anwendung hinzufügen → Self-hosted** (engl. *Access → Applications → Add an application*):
+   - Name: `Chronik von Azeroth`
+   - Domain: `chronik-von-azeroth.pages.dev`. Füge eine zweite Domain `*.chronik-von-azeroth.pages.dev` hinzu, damit auch Vorschau-Versionen geschützt sind.
+   - Richtlinie: **Zulassen**, Einschließen: **Jeder** (Everyone). Jede E-Mail-Adresse kann so einen Code anfordern und ein Konto anlegen; sehen kann sie erst etwas, wenn du sie freigibst.
+
+     Strenger geht es mit „Einschließen: E-Mails“ und den Adressen deiner Spielenden.
+4. Nach dem Speichern zeigt die Anwendung unter **Übersicht** das **Application Audience (AUD) Tag**. Kopiere es.
+
+### 5. Einstellungen der Seite
+Im Pages-Projekt unter **Einstellungen → Variablen und Geheimnisse** (engl. *Settings → Variables and Secrets*, Produktion) eintragen:
+
+| Name | Wert |
+|---|---|
+| `DM_EMAIL` | deine E-Mail-Adresse (mehrere durch Komma getrennt) |
+| `ACCESS_TEAM_DOMAIN` | dein Teamname, z. B. `ivo-azeroth` |
+| `ACCESS_AUD` | das AUD-Tag aus Schritt 4 |
+| `AUTO_APPROVE` | *optional:* `1`, wenn neue Konten ohne Freigabe sofort aktiv sein sollen |
+
+Danach unter **Bereitstellungen** die letzte Bereitstellung **erneut ausführen**, damit die Einstellungen greifen.
+
+### 6. Testen
+1. Öffne die Adresse, gib deine E-Mail ein und dann den Code aus dem Postfach. Du landest in der **DM-Übersicht**.
+2. Öffne die Seite in einem privaten Fenster mit einer zweiten E-Mail-Adresse, lege ein Konto an und gib es in der Übersicht frei.
+
+---
+
+## Updates
+- **Inhalte** (Einträge, Kapitel, Freigaben) änderst du im DM-Dashboard. Sie sind sofort live.
+- **Programm-Änderungen** landen im GitHub-Repository. Cloudflare veröffentlicht jede Änderung am Hauptzweig automatisch innerhalb von etwa einer Minute.
+
+## Sicherung
+DM-Übersicht → **Sicherung herunterladen** speichert alle Daten als JSON-Datei.
+
+## Lokal testen (für Entwicklung)
+Node.js 22 oder neuer:
+```
+npm test                    # Rechte- und Logiktests
+node test/dev-server.mjs    # Testserver auf http://localhost:8788 (Anmeldung über Cookie test_email)
+```
+
+## Aufbau
+```
+public/                 Website (index.html, app.js, style.css)
+functions/api/[[path]].js   leitet /api/... an die Server-API weiter
+src/api.js              Server-API: Konten, Einträge, Kapitel, Sichtbarkeit
+src/auth.js             prüft das Anmelde-Token von Cloudflare Access
+test/                   automatische Tests und lokaler Testserver
+```

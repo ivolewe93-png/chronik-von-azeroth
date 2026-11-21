@@ -1,0 +1,328 @@
+/* Chronik von Azeroth – Oberfläche für Spielleitung und Spielende */
+"use strict";
+
+const CATS = [
+  ["kampagne","Kampagne & Sessions"],["npc","Persönlichkeiten"],["ort","Orte"],["fraktion","Fraktionen"],
+  ["gegenstand","Gegenstände"],["lore","Geschichte & Lore"],["regeln","Regeln"],["sonstiges","Sonstiges"]
+];
+const catName = c => (CATS.find(x => x[0] === c) || [c, c])[1];
+const $ = s => document.querySelector(s);
+const main = $("#main");
+const S = { me: null, ov: null };
+
+/* ---------- Hilfen ---------- */
+function esc(s){return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function toast(msg){const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("on"),3800);}
+function when(ts){ if(!ts) return "–"; const d=new Date(ts); return d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+", "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}); }
+async function api(path, method="GET", body){
+  const res = await fetch("/api/"+path, { method, headers: body!==undefined ? {"content-type":"application/json"} : {}, body: body!==undefined ? JSON.stringify(body) : undefined, credentials:"same-origin" });
+  let data = {}; try { data = await res.json(); } catch(e) {}
+  if(!res.ok){ const e = new Error(data.error || ("Fehler "+res.status)); e.status=res.status; throw e; }
+  return data;
+}
+function md(src){ // kleiner, sicherer Markdown-Leser: zuerst alles maskieren
+  const inline = t => t.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g,"$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" rel="noopener noreferrer" target="_blank">$1</a>');
+  return esc(src||"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
+    const L=b.split("\n");
+    if(/^###\s/.test(L[0])) return `<h3>${inline(L[0].slice(4))}</h3>`+(L.length>1?`<p>${inline(L.slice(1).join("<br>"))}</p>`:"");
+    if(/^##\s/.test(L[0])) return `<h2>${inline(L[0].slice(3))}</h2>`+(L.length>1?`<p>${inline(L.slice(1).join("<br>"))}</p>`:"");
+    if(L.every(l=>/^\s*-\s/.test(l))) return "<ul>"+L.map(l=>`<li>${inline(l.replace(/^\s*-\s/,""))}</li>`).join("")+"</ul>";
+    if(L.every(l=>/^&gt;\s?/.test(l))) return `<blockquote>${inline(L.map(l=>l.replace(/^&gt;\s?/,"")).join("<br>"))}</blockquote>`;
+    return `<p>${inline(L.join("<br>"))}</p>`;
+  }).join("");
+}
+function visPill(e, chapters){
+  if(e.vis==="all") return `<span class="pill all">Für alle</span>`;
+  if(e.vis==="chapter"){ const c=(chapters||[]).find(x=>x.id===e.chapter_id); return c&&c.unlocked?`<span class="pill ch-on">${esc(c.title)} · frei</span>`:`<span class="pill ch-off">${esc(c?c.title:"Kapitel")} · gesperrt</span>`; }
+  if(e.vis==="players") return `<span class="pill pl">Ausgewählte</span>`;
+  return `<span class="pill dm">Nur DM</span>`;
+}
+const statusPill = s => `<span class="pill ${s}">${({pending:"wartet",active:"aktiv",blocked:"gesperrt"})[s]||s}</span>`;
+function setNav(){
+  const h = location.hash || "#/";
+  const items = [];
+  if(S.me?.user?.status==="active" || S.me?.isDM){
+    items.push(["#/",S.me?.isDM?"Spieleransicht":"Start"],["#/wiki","Wiki"]);
+    if(!S.me?.isDM) items.push(["#/charakter","Mein Charakter"]);
+  }
+  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"]); }
+  $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
+    `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
+  $("#who").innerHTML = S.me ? `<span>${S.me.isDM?"Spielleitung":esc(S.me.user?.name||S.me.email)}</span><a href="/cdn-cgi/access/logout">Abmelden</a>` : "";
+}
+
+/* ---------- Start & Registrierung ---------- */
+async function boot(){
+  try { S.me = await api("me"); }
+  catch(e){
+    main.innerHTML = `<div class="banner warn"><b>Die Chronik ist nicht erreichbar.</b><br>${esc(e.message)}${e.status===401?"<br>Bitte melde dich über den Anmeldelink an.":""}</div>`;
+    return;
+  }
+  window.addEventListener("hashchange", route);
+  if(S.me.isDM && (!location.hash || location.hash==="#/")) { location.hash="#/dm"; return; }
+  route();
+}
+function viewRegister(){
+  let f = S.me.user?.faction || "";
+  main.innerHTML = `<section class="hero"><p class="kicker">Chronik von Azeroth</p><h1>Wer wirst du sein?</h1><p>Lege dein Konto an. Die Spielleitung schaltet es frei, danach öffnet sich die Chronik.</p></section>
+   <form class="card regbox" id="reg"><label for="r-name">Dein Name als Spielerin oder Spieler</label><input type="text" id="r-name" maxlength="60" required value="${esc(S.me.user?.name||"")}" autocomplete="given-name">
+   <label>Unter welchem Banner willst du stehen? <span class="sub">(kannst du später ändern)</span></label>
+   <div class="choose"><button type="button" class="fbtn horde" data-f="horde" aria-pressed="${f==="horde"}">Für die Horde</button><button type="button" class="fbtn alli" data-f="alli" aria-pressed="${f==="alli"}">Für die Allianz</button></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" type="submit">Konto anlegen</button></div>
+   <p class="sub">Angemeldet als ${esc(S.me.email)}</p></form>`;
+  main.querySelectorAll(".fbtn").forEach(b=>b.onclick=()=>{ f = f===b.dataset.f ? "" : b.dataset.f; main.querySelectorAll(".fbtn").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.f===f))); });
+  $("#reg").onsubmit = async ev => { ev.preventDefault();
+    try { const r = await api("register","POST",{name:$("#r-name").value, faction:f}); S.me.user = r.user; toast("Konto angelegt."); route(); }
+    catch(e){ toast(e.message); } };
+}
+function viewWaiting(){
+  const blocked = S.me.user.status==="blocked";
+  main.innerHTML = `<section class="hero"><p class="kicker">${blocked?"Zugang gesperrt":"Fast geschafft"}</p><h1>${blocked?"Die Tore bleiben verschlossen":"Willkommen, "+esc(S.me.user.name)}</h1>
+   <p>${blocked?"Die Spielleitung hat dein Konto gesperrt. Sprich sie direkt an.":"Dein Konto wartet auf Freigabe durch die Spielleitung. Sobald sie dich freischaltet, siehst du hier alles, was für dich bestimmt ist."}</p></section>
+   ${blocked?"":`<div class="row" style="justify-content:center"><button class="btn ghost" id="again">Erneut prüfen</button><button class="btn ghost" id="edit">Name oder Banner ändern</button></div>`}`;
+  if(!blocked){ $("#again").onclick=async()=>{ S.me=await api("me"); route(); }; $("#edit").onclick=viewRegister; }
+}
+
+/* ---------- Spieleransicht ---------- */
+async function viewPlayerHome(asEmail){
+  const q = asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries";
+  const { entries } = await api(q);
+  const recent = [...entries].sort((a,b)=>b.updated-a.updated).slice(0,6);
+  const counts = CATS.map(c=>[c, entries.filter(e=>e.cat===c[0]).length]).filter(x=>x[1]);
+  const pre = asEmail ? `<div class="banner preview noprint"><b>Vorschau:</b> So sieht ${esc(asEmail)} die Chronik. <a href="#/dm/spieler/${encodeURIComponent(asEmail)}">Zurück zum Spielerprofil</a></div>` : "";
+  main.innerHTML = pre+`<section class="hero"><p class="kicker">${S.me.user?.faction==="horde"&&!asEmail?"Am Feuer der Ältesten":S.me.user?.faction==="alli"&&!asEmail?"Aus den Archiven der Chronisten":"Chronik von Azeroth"}</p>
+    <h1>${asEmail?"Spieleransicht":"Willkommen, "+esc(S.me.user?.name||"")}</h1><p>${entries.length?`Hier steht alles, was die Spielleitung für ${asEmail?"diese Person":"dich"} freigegeben hat.`:"Noch ist die Chronik leer. Die Spielleitung schaltet nach und nach frei, was ihr erfahrt."}</p></section>
+    ${recent.length?`<h2>Zuletzt freigegeben</h2><div class="cards">${recent.map(e=>`<a class="card" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${esc(e.title)}</b><span>${catName(e.cat)}</span></a>`).join("")}</div>`:""}
+    ${counts.length?`<h2>Kategorien</h2><div class="cards">${counts.map(([c,n])=>`<a class="card" href="#/wiki/${c[0]}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${c[1]}</b><span>${n} ${n===1?"Eintrag":"Einträge"}</span></a>`).join("")}</div>`:""}`;
+}
+async function viewWiki(cat, asEmail){
+  const { entries } = await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries");
+  const list = cat ? entries.filter(e=>e.cat===cat) : entries;
+  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">Wiki</p><h1>${cat?catName(cat):"Alle Einträge"}</h1>
+   <div class="filters noprint"><input type="search" id="q" placeholder="Durchsuchen …" aria-label="Wiki durchsuchen">
+   <select id="c" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATS.map(c=>`<option value="${c[0]}" ${c[0]===cat?"selected":""}>${c[1]}</option>`).join("")}</select></div>
+   <div class="cards" id="list"></div>`;
+  const draw = () => { const t=$("#q").value.toLowerCase(), c=$("#c").value;
+    const l = entries.filter(e=>(!c||e.cat===c)&&(!t||(e.title+" "+e.body).toLowerCase().includes(t)));
+    $("#list").innerHTML = l.length ? l.map(e=>`<a class="card" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${esc(e.title)}</b><span>${catName(e.cat)}</span></a>`).join("") : `<p class="sub">Nichts gefunden.</p>`; };
+  $("#q").oninput=draw; $("#c").onchange=draw; draw();
+}
+async function viewEntry(id, asEmail){
+  let e;
+  if(asEmail){ const {entries}=await api("entries?as="+encodeURIComponent(asEmail)); e=entries.find(x=>x.id===id); if(!e){ main.innerHTML=`<div class="banner warn">Diesen Eintrag sieht ${esc(asEmail)} nicht.</div>`; return; } }
+  else { try { e=(await api("entries/"+encodeURIComponent(id))).entry; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
+  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">${catName(e.cat)}</p><h1>${esc(e.title)}</h1>
+   <div class="row noprint" style="margin:4px 0 16px"><button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
+   <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p>`;
+}
+const CHAR_FIELDS = [["name","Charaktername"],["race","Volk"],["cls","Klasse und Spezialisierung"],["level","Stufe"],["background","Hintergrund"],["faction","Fraktion"],["look","Aussehen","area"],["story","Hintergrundgeschichte","area"]];
+async function viewChar(){
+  const { char } = await api("char");
+  const d = char?.data || {};
+  main.innerHTML = `<p class="crumb">Mein Bereich</p><h1>Mein Charakter</h1><p class="lead">Gespielt wird mit eurem Papierbogen. Hier hältst du fest, was die Spielleitung über deinen Charakter wissen soll, und deine eigenen Notizen.</p>
+   <form id="cf" class="cols wide"><div class="card">${CHAR_FIELDS.map(f=>`<label for="c-${f[0]}">${f[1]}</label>${f[2]?`<textarea id="c-${f[0]}" rows="${f[0]==="story"?7:3}">${esc(d[f[0]]||"")}</textarea>`:`<input type="text" id="c-${f[0]}" value="${esc(d[f[0]]||"")}">`}`).join("")}</div>
+   <div class="stack"><div class="card"><label for="c-notes">Meine Notizen <span class="sub">(siehst nur du und die Spielleitung)</span></label><textarea id="c-notes" rows="14">${esc(char?.notes||"")}</textarea></div>
+   <div class="row noprint"><button class="btn" type="submit">Speichern</button><button class="btn ghost" type="button" onclick="print()">Drucken</button></div><p class="sub">${char?.updated?"Gespeichert: "+when(char.updated):"Noch nicht gespeichert."}</p></div></form>`;
+  $("#cf").onsubmit = async ev => { ev.preventDefault();
+    const data = Object.fromEntries(CHAR_FIELDS.map(f=>[f[0], $("#c-"+f[0]).value]));
+    try { await api("char","PUT",{data, notes:$("#c-notes").value}); toast("Gespeichert."); } catch(e){ toast(e.message); } };
+}
+
+/* ---------- DM: Übersicht ---------- */
+async function loadOv(){ S.ov = await api("dm/overview"); return S.ov; }
+async function viewDmHome(){
+  const ov = await loadOv();
+  const pending = ov.users.filter(u=>u.status==="pending"), active = ov.users.filter(u=>u.status==="active");
+  const visibleAll = ov.entries.filter(e=>e.vis==="all"||(e.vis==="chapter"&&ov.chapters.find(c=>c.id===e.chapter_id)?.unlocked)).length;
+  const nextCh = ov.chapters.find(c=>!c.unlocked), lastCh=[...ov.chapters].filter(c=>c.unlocked).pop();
+  const inNext = nextCh ? ov.entries.filter(e=>e.chapter_id===nextCh.id&&e.vis==="chapter").length : 0;
+  main.innerHTML = `<p class="crumb">Spielleitung</p><h1>DM-Übersicht</h1>
+   <div class="tiles">
+    <div class="tile ${pending.length?"attn":""}"><b>${pending.length}</b><span>${pending.length===1?"Konto wartet":"Konten warten"} auf Freigabe</span></div>
+    <div class="tile"><b>${active.length}</b><span>aktive Spielende</span></div>
+    <div class="tile"><b>${visibleAll}<small class="sub"> / ${ov.entries.length}</small></b><span>Einträge für alle sichtbar</span></div>
+    <div class="tile"><b>${ov.chapters.filter(c=>c.unlocked).length}<small class="sub"> / ${ov.chapters.length}</small></b><span>Kapitel freigeschaltet</span></div>
+   </div>
+   <div class="cols">
+    <section><h2>Kampagnenfortschritt</h2><div class="card">
+      ${ov.chapters.length?`<p>Zuletzt freigeschaltet: <b>${lastCh?esc(lastCh.title):"noch keins"}</b></p>
+      ${nextCh?`<p>Als Nächstes: <b>${esc(nextCh.title)}</b> <span class="sub">· ${inNext} ${inNext===1?"Eintrag wird":"Einträge werden"} sichtbar</span></p>
+        <div class="confirm" id="unl"><button class="btn" data-id="${nextCh.id}" id="unlock-next">Kapitel freischalten</button></div>`:`<p class="sub">Alle Kapitel sind freigeschaltet.</p>`}`
+      :`<p class="sub">Noch keine Kapitel. Lege unter <a href="#/dm/kapitel">Kapitel</a> den Ablauf deiner Kampagne an.</p>`}
+    </div></section>
+    <section><h2>Wartende Konten</h2>${pending.length?`<div class="stack">${pending.map(u=>`<div class="card spread"><div><b>${esc(u.name)}</b> ${u.faction?`<span class="pill ${u.faction}">${u.faction==="horde"?"Horde":"Allianz"}</span>`:""}<br><span class="sub">${esc(u.email)} · seit ${when(u.created)}</span></div>
+      <div class="row"><button class="btn small" data-approve="${esc(u.email)}">Freigeben</button><a class="btn ghost small" href="#/dm/spieler/${encodeURIComponent(u.email)}">Ansehen</a></div></div>`).join("")}</div>`:`<p class="sub">Niemand wartet.</p>`}</section>
+   </div>
+   <h2>Zuletzt bearbeitet</h2>${ov.entries.length?`<div class="tbl"><table><thead><tr><th>Eintrag</th><th>Kategorie</th><th>Sichtbar für</th><th>Geändert</th></tr></thead><tbody>
+     ${ov.entries.slice(0,8).map(e=>`<tr><td><a href="#/dm/eintrag/${e.id}">${esc(e.title)}</a></td><td>${catName(e.cat)}</td><td>${visPill(e,ov.chapters)}${grantCount(e)}</td><td class="num">${when(e.updated)}</td></tr>`).join("")}</tbody></table></div>`
+     :`<div class="card"><p>Noch keine Einträge. <a class="btn small" href="#/dm/eintrag/neu">Ersten Eintrag anlegen</a></p></div>`}
+   <div class="row" style="margin-top:22px"><a class="btn ghost" href="#/dm/eintrag/neu">Neuer Eintrag</a><button class="btn ghost" id="exp">Sicherung herunterladen</button></div>`;
+  main.querySelectorAll("[data-approve]").forEach(b=>b.onclick=async()=>{ await api("dm/users/"+encodeURIComponent(b.dataset.approve),"PATCH",{status:"active"}); toast("Freigegeben."); viewDmHome(); });
+  const un=$("#unlock-next"); if(un) un.onclick=()=>confirmInline($("#unl"),`${inNext} ${inNext===1?"Eintrag":"Einträge"} für alle sichtbar machen?`,async()=>{ await api("dm/chapters/"+un.dataset.id+"/unlock","POST",{unlocked:true}); toast("Kapitel freigeschaltet."); viewDmHome(); });
+  $("#exp").onclick=exportAll;
+}
+function grantCount(e){ const n=(S.ov?.grants||[]).filter(g=>g.entry_id===e.id).length; return n&&e.vis!=="players"?` <span class="pill pl">+${n} vorab</span>`:(n&&e.vis==="players"?` <span class="sub">${n}</span>`:""); }
+function confirmInline(box, text, fn){
+  const old=box.innerHTML;
+  box.innerHTML=`<span>${esc(text)}</span><button class="btn small" id="cy">Ja</button><button class="btn ghost small" id="cn">Abbrechen</button>`;
+  box.querySelector("#cy").onclick=async()=>{ try{ await fn(); }catch(e){ toast(e.message); box.innerHTML=old; } };
+  box.querySelector("#cn").onclick=()=>{ box.innerHTML=old; route(); };
+}
+async function exportAll(){
+  const data = await api("dm/export");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  a.download="chronik-sicherung-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ---------- DM: Einträge ---------- */
+async function viewDmEntries(){
+  const ov = await loadOv();
+  main.innerHTML = `<div class="spread"><div><p class="crumb">Spielleitung</p><h1>Einträge</h1></div><a class="btn" href="#/dm/eintrag/neu">Neuer Eintrag</a></div>
+   <div class="filters"><input type="search" id="q" placeholder="Titel suchen …" aria-label="Einträge durchsuchen">
+    <select id="c" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("")}</select>
+    <select id="v" aria-label="Sichtbarkeit"><option value="">Jede Sichtbarkeit</option><option value="dm">Nur DM</option><option value="all">Für alle</option><option value="chapter">Mit Kapitel</option><option value="players">Ausgewählte</option></select></div>
+   <div class="tbl"><table><thead><tr><th>Eintrag</th><th>Kategorie</th><th>Sichtbar für</th><th>Geändert</th><th class="noprint">Schnell</th></tr></thead><tbody id="rows"></tbody></table></div>`;
+  const draw=()=>{ const t=$("#q").value.toLowerCase(), c=$("#c").value, v=$("#v").value;
+    const l=ov.entries.filter(e=>(!c||e.cat===c)&&(!v||e.vis===v)&&(!t||e.title.toLowerCase().includes(t)));
+    $("#rows").innerHTML = l.length ? l.map(e=>`<tr><td><a href="#/dm/eintrag/${e.id}">${esc(e.title)}</a>${e.has_note?' <span class="sub" title="hat DM-Notiz">· Notiz</span>':""}</td><td>${catName(e.cat)}</td><td>${visPill(e,ov.chapters)}${grantCount(e)}</td><td class="num">${when(e.updated)}</td>
+      <td class="noprint">${e.vis==="all"?`<button class="btn ghost small" data-q="${e.id}" data-vis="dm">Verbergen</button>`:`<button class="btn ghost small" data-q="${e.id}" data-vis="all">Für alle freigeben</button>`}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="sub">${ov.entries.length?"Keine Treffer.":"Noch keine Einträge."}</td></tr>`;
+    $("#rows").querySelectorAll("[data-q]").forEach(b=>b.onclick=async()=>{ await api("dm/entries/"+b.dataset.q,"PATCH",{vis:b.dataset.vis}); const e=ov.entries.find(x=>x.id===b.dataset.q); e.vis=b.dataset.vis; toast(b.dataset.vis==="all"?"Für alle freigegeben.":"Verborgen."); draw(); });
+  };
+  $("#q").oninput=draw; $("#c").onchange=draw; $("#v").onchange=draw; draw();
+}
+async function viewDmEditor(id){
+  const ov = S.ov || await loadOv();
+  let e = { id:null, title:"", cat:"kampagne", body:"", dm_note:"", vis:"dm", chapter_id:"", sort:0 }, players=[];
+  if(id!=="neu"){ try{ const r=await api("dm/entries/"+encodeURIComponent(id)); e=r.entry; players=r.players; } catch(err){ main.innerHTML=`<div class="banner warn">Eintrag nicht gefunden.</div>`; return; } }
+  const people = ov.users.filter(u=>u.status!=="blocked");
+  main.innerHTML = `<p class="crumb"><a href="#/dm/eintraege">Einträge</a></p><h1>${e.id?"Eintrag bearbeiten":"Neuer Eintrag"}</h1>
+  <form id="ef">
+   <div class="cols wide"><div><label for="e-title">Titel</label><input type="text" id="e-title" maxlength="200" required value="${esc(e.title)}"></div>
+   <div><label for="e-cat">Kategorie</label><select id="e-cat">${CATS.map(c=>`<option value="${c[0]}" ${c[0]===e.cat?"selected":""}>${c[1]}</option>`).join("")}</select></div></div>
+   <div class="editor"><div><label for="e-body">Text für Spielende</label><textarea id="e-body" rows="16">${esc(e.body)}</textarea>
+     <p class="sub">Leerzeile = Absatz · <code>## Überschrift</code> · <code>- Liste</code> · <code>**fett**</code> · <code>*kursiv*</code> · <code>&gt; Zitat</code> · <code>[Text](https://…)</code></p></div>
+     <div><label>Vorschau</label><div class="preview prose" id="e-prev"></div></div></div>
+   <fieldset class="secret"><legend>Nur für dich: DM-Notiz</legend><textarea id="e-note" rows="5" aria-label="DM-Notiz">${esc(e.dm_note)}</textarea><p class="sub">Geheimnisse, Werte, Pläne. Wird niemals an Spielende gesendet.</p></fieldset>
+   <fieldset><legend>Wer sieht den Eintrag?</legend>
+    <label class="opt"><input type="radio" name="vis" value="dm" ${e.vis==="dm"?"checked":""}><span>Nur ich (DM)<small>Entwurf, später freischalten</small></span></label>
+    <label class="opt"><input type="radio" name="vis" value="all" ${e.vis==="all"?"checked":""}><span>Alle Spielenden<small>sofort sichtbar</small></span></label>
+    <label class="opt"><input type="radio" name="vis" value="chapter" ${e.vis==="chapter"?"checked":""} ${ov.chapters.length?"":"disabled"}><span>Mit einem Kapitel freischalten<small>${ov.chapters.length?"wird sichtbar, sobald du das Kapitel freischaltest":"lege zuerst unter Kapitel einen Ablauf an"}</small></span></label>
+    <div style="padding-left:26px;max-width:420px"><select id="e-ch" aria-label="Kapitel"><option value="">– Kapitel wählen –</option>${ov.chapters.map(c=>`<option value="${c.id}" ${c.id===e.chapter_id?"selected":""}>${esc(c.title)}${c.unlocked?" (frei)":""}</option>`).join("")}</select></div>
+    <label class="opt"><input type="radio" name="vis" value="players" ${e.vis==="players"?"checked":""}><span>Nur ausgewählte Spielende</span></label>
+    <h3 id="pl-h">${e.vis==="players"?"Wer darf ihn sehen?":"Zusätzlich vorab sehen dürfen"}</h3>
+    <div class="checks">${people.length?people.map(u=>`<label class="opt"><input type="checkbox" value="${esc(u.email)}" ${players.includes(u.email)?"checked":""}><span>${esc(u.name)} ${u.status==="pending"?'<small>wartet auf Freigabe</small>':""}</span></label>`).join(""):'<p class="sub">Noch keine Spielenden registriert.</p>'}</div>
+   </fieldset>
+   <div class="spread"><div class="row"><button class="btn" type="submit">Speichern</button><a class="btn ghost" href="#/dm/eintraege">Abbrechen</a>${e.id?`<a class="btn ghost" href="#/eintrag/${e.id}">Als Spieler ansehen</a>`:""}</div>
+    ${e.id?`<div class="confirm" id="delbox"><button type="button" class="btn danger" id="del">Löschen</button></div>`:""}</div>
+  </form>`;
+  const prev=()=>{$("#e-prev").innerHTML=md($("#e-body").value)||'<p class="sub">Noch kein Text.</p>';}; $("#e-body").oninput=prev; prev();
+  main.querySelectorAll("input[name=vis]").forEach(r=>r.onchange=()=>{ $("#pl-h").textContent = r.value==="players"?"Wer darf ihn sehen?":"Zusätzlich vorab sehen dürfen"; });
+  $("#e-ch").onchange=()=>{ if($("#e-ch").value) main.querySelector("input[name=vis][value=chapter]").checked=true; };
+  $("#ef").onsubmit=async ev=>{ ev.preventDefault();
+    const vis=main.querySelector("input[name=vis]:checked").value;
+    const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:$("#e-body").value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0,
+      players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value) };
+    if(vis==="players"&&!payload.players.length){ toast("Bitte mindestens eine Person auswählen."); return; }
+    try{ const r = e.id ? await api("dm/entries/"+e.id,"PUT",payload) : await api("dm/entries","POST",payload); S.ov=null; toast("Gespeichert."); location.hash="#/dm/eintrag/"+r.id; if(e.id) viewDmEditor(r.id); }
+    catch(err){ toast(err.message); } };
+  const del=$("#del"); if(del) del.onclick=()=>confirmInline($("#delbox"),"Endgültig löschen?",async()=>{ await api("dm/entries/"+e.id,"DELETE"); S.ov=null; toast("Gelöscht."); location.hash="#/dm/eintraege"; });
+}
+
+/* ---------- DM: Kapitel ---------- */
+async function viewDmChapters(){
+  const ov = await loadOv();
+  const n = id => ov.entries.filter(e=>e.chapter_id===id&&e.vis==="chapter").length;
+  main.innerHTML = `<p class="crumb">Spielleitung</p><h1>Kapitel & Fortschritt</h1>
+   <p class="lead">Teile deine Kampagne in Kapitel. Verknüpfe Einträge mit einem Kapitel und schalte es frei, wenn die Gruppe so weit ist. Alle verknüpften Einträge werden dann auf einen Schlag sichtbar.</p>
+   <div class="chapters">${ov.chapters.map((c,i)=>`<div class="chap ${c.unlocked?"on":""}"><div class="no">${i+1}</div>
+     <div><h3>${esc(c.title)} ${c.unlocked?'<span class="pill ch-on">freigeschaltet</span>':'<span class="pill ch-off">gesperrt</span>'}</h3>
+      ${c.description?`<p>${esc(c.description)}</p>`:""}<p class="sub">${n(c.id)} ${n(c.id)===1?"Eintrag":"Einträge"} verknüpft${c.unlocked_at?" · frei seit "+when(c.unlocked_at):""}</p></div>
+     <div class="row act confirm" data-box="${c.id}">${c.unlocked?`<button class="btn ghost small" data-lock="${c.id}">Wieder sperren</button>`:`<button class="btn small" data-unlock="${c.id}">Freischalten</button>`}
+      <button class="btn ghost small" data-edit="${c.id}">Bearbeiten</button></div></div>`).join("")||'<p class="sub">Noch keine Kapitel.</p>'}</div>
+   <h2>Neues Kapitel</h2>
+   <form class="card" id="cf"><input type="hidden" id="k-id"><div class="cols wide"><div><label for="k-title">Titel</label><input type="text" id="k-title" maxlength="200" required placeholder="z. B. Kapitel 1: Ankunft in Orgrimmar"></div>
+    <div><label for="k-sort">Reihenfolge</label><input type="number" id="k-sort" value="${(ov.chapters.length+1)*10}"></div></div>
+    <label for="k-desc">Beschreibung <span class="sub">(nur für dich)</span></label><textarea id="k-desc" rows="2"></textarea>
+    <div class="spread" style="margin-top:12px"><div class="row"><button class="btn" type="submit" id="k-save">Kapitel anlegen</button><button class="btn ghost" type="button" id="k-cancel" hidden>Abbrechen</button></div>
+    <div class="confirm" id="k-delbox"><button class="btn danger" type="button" id="k-del" hidden>Kapitel löschen</button></div></div></form>`;
+  main.querySelectorAll("[data-unlock]").forEach(b=>b.onclick=()=>confirmInline(main.querySelector(`[data-box="${b.dataset.unlock}"]`),`${n(b.dataset.unlock)} Einträge sichtbar machen?`,async()=>{ await api("dm/chapters/"+b.dataset.unlock+"/unlock","POST",{unlocked:true}); toast("Freigeschaltet."); viewDmChapters(); }));
+  main.querySelectorAll("[data-lock]").forEach(b=>b.onclick=async()=>{ await api("dm/chapters/"+b.dataset.lock+"/unlock","POST",{unlocked:false}); toast("Wieder gesperrt."); viewDmChapters(); });
+  main.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{ const c=ov.chapters.find(x=>x.id===b.dataset.edit);
+    $("#k-id").value=c.id; $("#k-title").value=c.title; $("#k-sort").value=c.sort; $("#k-desc").value=c.description||""; $("#k-save").textContent="Änderungen speichern"; $("#k-cancel").hidden=false; $("#k-del").hidden=false; $("#cf").scrollIntoView({behavior:"smooth"}); });
+  $("#k-cancel").onclick=viewDmChapters;
+  $("#k-del").onclick=()=>confirmInline($("#k-delbox"),"Verknüpfte Einträge fallen auf „Nur DM“ zurück. Löschen?",async()=>{ await api("dm/chapters/"+$("#k-id").value,"DELETE"); toast("Kapitel gelöscht."); viewDmChapters(); });
+  $("#cf").onsubmit=async ev=>{ ev.preventDefault(); const id=$("#k-id").value; const p={title:$("#k-title").value,sort:+$("#k-sort").value,description:$("#k-desc").value};
+    try{ id ? await api("dm/chapters/"+id,"PUT",p) : await api("dm/chapters","POST",p); toast("Gespeichert."); viewDmChapters(); }catch(e){ toast(e.message); } };
+}
+
+/* ---------- DM: Spielende ---------- */
+async function viewDmPlayers(){
+  const ov = await loadOv();
+  const order={pending:0,active:1,blocked:2};
+  const list=[...ov.users].sort((a,b)=>order[a.status]-order[b.status]||a.name.localeCompare(b.name,"de"));
+  main.innerHTML = `<p class="crumb">Spielleitung</p><h1>Spielende</h1>
+   <p class="lead">Wer sich anmeldet, legt hier ein Konto an und wartet auf deine Freigabe. Pro Person verwaltest du Notizen und Einträge, die nur sie sieht.</p>
+   ${list.length?`<div class="tbl"><table><thead><tr><th>Name</th><th>Status</th><th>Banner</th><th>Charakter</th><th>Zuletzt da</th><th class="noprint"></th></tr></thead><tbody>
+   ${list.map(u=>`<tr><td><a href="#/dm/spieler/${encodeURIComponent(u.email)}">${esc(u.name)}</a><br><span class="sub">${esc(u.email)}</span></td><td>${statusPill(u.status)}</td>
+     <td>${u.faction?`<span class="pill ${u.faction}">${u.faction==="horde"?"Horde":"Allianz"}</span>`:'<span class="sub">–</span>'}</td>
+     <td>${u.char&&(u.char.name||u.char.race||u.char.cls)?esc([u.char.name,u.char.race,u.char.cls,u.char.level?"Stufe "+u.char.level:""].filter(Boolean).join(" · ")):'<span class="sub">noch leer</span>'}</td>
+     <td class="num">${when(u.last_seen)}</td>
+     <td class="noprint">${u.status==="pending"?`<button class="btn small" data-approve="${esc(u.email)}">Freigeben</button>`:""}</td></tr>`).join("")}</tbody></table></div>`
+   :`<div class="card"><p>Noch niemand hat sich angemeldet. Schicke deinen Spielenden den Link zur Seite. Sie melden sich mit ihrer E-Mail-Adresse an und legen ihr Konto an.</p></div>`}`;
+  main.querySelectorAll("[data-approve]").forEach(b=>b.onclick=async()=>{ await api("dm/users/"+encodeURIComponent(b.dataset.approve),"PATCH",{status:"active"}); toast("Freigegeben."); viewDmPlayers(); });
+}
+async function viewDmPlayer(email){
+  const ov = S.ov || await loadOv();
+  let r; try{ r=await api("dm/users/"+encodeURIComponent(email)); }catch(e){ main.innerHTML=`<div class="banner warn">${esc(e.message)}</div>`; return; }
+  const u=r.user, d=r.char?.data||{};
+  const free=ov.entries.filter(e=>!r.grants.some(g=>g.id===e.id));
+  main.innerHTML = `<p class="crumb"><a href="#/dm/spieler">Spielende</a></p><div class="spread"><div><h1>${esc(u.name)}</h1><p class="sub">${esc(u.email)} · seit ${when(u.created)} · zuletzt da ${when(u.last_seen)}</p></div>
+   <div class="row">${statusPill(u.status)}<a class="btn ghost small" href="#/dm/vorschau/${encodeURIComponent(u.email)}">Als ${esc(u.name)} ansehen</a></div></div>
+   <div class="row confirm" id="stbox" style="margin:8px 0 6px">${u.status!=="active"?`<button class="btn small" data-st="active">Freigeben</button>`:""}${u.status!=="blocked"?`<button class="btn ghost small" data-st="blocked">Sperren</button>`:""}${u.status==="blocked"?`<button class="btn ghost small" data-st="pending">Sperre aufheben</button>`:""}<button class="btn danger small" id="rm">Konto löschen</button></div>
+   <div class="cols">
+    <section><h2>Charakter</h2><div class="card">${CHAR_FIELDS.some(f=>d[f[0]])?`<table><tbody>${CHAR_FIELDS.filter(f=>d[f[0]]).map(f=>`<tr><th scope="row" style="width:38%">${f[1]}</th><td>${f[2]?md(d[f[0]]):esc(d[f[0]])}</td></tr>`).join("")}</tbody></table>`:'<p class="sub">Noch nichts eingetragen.</p>'}</div>
+     <h2>Notizen der Person</h2><div class="card prose">${r.char?.notes?md(r.char.notes):'<p class="sub">Keine.</p>'}</div></section>
+    <section><h2>Deine Notizen zu ${esc(u.name)}</h2><div class="card"><textarea id="dmn" rows="10" aria-label="DM-Notizen">${esc(r.dmnote.text||"")}</textarea>
+      <div class="spread" style="margin-top:8px"><span class="sub">Sieht nur die Spielleitung.${r.dmnote.updated?" Gespeichert "+when(r.dmnote.updated):""}</span><button class="btn small" id="dmn-save">Speichern</button></div></div>
+     <h2>Nur für ${esc(u.name)} freigegeben</h2><div class="card">${r.grants.length?`<ul>${r.grants.map(g=>`<li><a href="#/dm/eintrag/${g.id}">${esc(g.title)}</a> <span class="sub">${catName(g.cat)}</span></li>`).join("")}</ul>`:'<p class="sub">Noch nichts.</p>'}
+      ${free.length?`<label for="gr">Eintrag zusätzlich für ${esc(u.name)} freigeben</label><div class="row"><select id="gr" style="flex:1">${free.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join("")}</select><button class="btn small" id="gr-add">Freigeben</button></div>`:""}
+      <p class="sub">Freigaben für einzelne Personen verwaltest du auch direkt im Eintrag.</p></div></section>
+   </div>`;
+  main.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{ await api("dm/users/"+encodeURIComponent(email),"PATCH",{status:b.dataset.st}); S.ov=null; toast("Status geändert."); viewDmPlayer(email); });
+  $("#rm").onclick=()=>confirmInline($("#stbox"),"Konto, Charakter und Notizen endgültig löschen?",async()=>{ await api("dm/users/"+encodeURIComponent(email),"DELETE"); S.ov=null; toast("Gelöscht."); location.hash="#/dm/spieler"; });
+  $("#dmn-save").onclick=async()=>{ await api("dm/users/"+encodeURIComponent(email)+"/note","PUT",{text:$("#dmn").value}); toast("Notiz gespeichert."); };
+  const ga=$("#gr-add"); if(ga) ga.onclick=async()=>{ const id=$("#gr").value; const x=await api("dm/entries/"+id);
+    await api("dm/entries/"+id,"PUT",{...x.entry, players:[...x.players, email]}); S.ov=null; toast("Freigegeben."); viewDmPlayer(email); };
+}
+
+/* ---------- Routing ---------- */
+async function route(){
+  setNav();
+  const h=(location.hash||"#/").slice(1);
+  const [pathPart, query] = h.split("?");
+  const as = new URLSearchParams(query||"").get("as");
+  const p = pathPart.split("/").filter(Boolean).map(decodeURIComponent);
+  window.scrollTo(0,0);
+  try{
+    if(!S.me.isDM && !S.me.user) return viewRegister();
+    if(!S.me.isDM && S.me.user.status!=="active") return viewWaiting();
+    if(p[0]==="dm"){
+      if(!S.me.isDM) { location.hash="#/"; return; }
+      if(!p[1]) return await viewDmHome();
+      if(p[1]==="eintraege") return await viewDmEntries();
+      if(p[1]==="eintrag") return await viewDmEditor(p[2]||"neu");
+      if(p[1]==="kapitel") return await viewDmChapters();
+      if(p[1]==="spieler") return p[2] ? await viewDmPlayer(p[2]) : await viewDmPlayers();
+      if(p[1]==="vorschau" && p[2]) return await viewPlayerHome(p[2]);
+    }
+    const asE = S.me.isDM ? as : null;
+    if(p[0]==="wiki") return await viewWiki(p[1]||"", asE);
+    if(p[0]==="eintrag" && p[1]) return await viewEntry(p[1], asE);
+    if(p[0]==="charakter") return await viewChar();
+    return await viewPlayerHome(null);
+  }catch(e){ main.innerHTML=`<div class="banner warn"><b>Das hat nicht geklappt.</b><br>${esc(e.message)}</div>`; }
+  finally{ main.focus({preventScroll:true}); }
+}
+boot();

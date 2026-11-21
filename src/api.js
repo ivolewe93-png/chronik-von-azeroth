@@ -1,0 +1,287 @@
+// Chronik von Azeroth – Server-API (Cloudflare Pages Functions + D1)
+// Alle Sichtbarkeitsregeln werden hier auf dem Server durchgesetzt.
+// Spielende bekommen nie Daten, die sie nicht sehen dürfen.
+
+import { verifyAccessJwt } from "./auth.js";
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS users (
+     email TEXT PRIMARY KEY, name TEXT NOT NULL, faction TEXT DEFAULT '',
+     status TEXT NOT NULL DEFAULT 'pending', created INTEGER NOT NULL, last_seen INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS chapters (
+     id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT DEFAULT '',
+     sort INTEGER NOT NULL DEFAULT 0, unlocked INTEGER NOT NULL DEFAULT 0, unlocked_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS entries (
+     id TEXT PRIMARY KEY, cat TEXT NOT NULL, title TEXT NOT NULL, body TEXT DEFAULT '',
+     dm_note TEXT DEFAULT '', vis TEXT NOT NULL DEFAULT 'dm', chapter_id TEXT,
+     sort INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS entry_players (
+     entry_id TEXT NOT NULL, email TEXT NOT NULL, PRIMARY KEY (entry_id, email))`,
+  `CREATE TABLE IF NOT EXISTS chars (
+     email TEXT PRIMARY KEY, data TEXT DEFAULT '{}', notes TEXT DEFAULT '', updated INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS dmnotes (
+     email TEXT PRIMARY KEY, text TEXT DEFAULT '', updated INTEGER)`
+];
+let schemaReady = false;
+async function ensureSchema(db) {
+  if (schemaReady) return;
+  await db.batch(SCHEMA.map(s => db.prepare(s)));
+  schemaReady = true;
+}
+export function _resetSchemaFlag() { schemaReady = false; } // nur für Tests
+
+const CATS = ["kampagne", "npc", "ort", "fraktion", "gegenstand", "lore", "regeln", "sonstiges"];
+const VIS = ["dm", "all", "chapter", "players"];
+const LIMIT = { title: 200, body: 100000, note: 50000, name: 60 };
+
+/* ---------- Hilfen ---------- */
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+});
+const err = (status, message) => json({ error: message }, status);
+const now = () => Date.now();
+const str = (v, max) => String(v ?? "").slice(0, max);
+const newId = () => "e" + now().toString(36) + Math.random().toString(36).slice(2, 8);
+function dmEmails(env) {
+  return String(env.DM_EMAIL || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+}
+
+/* Eintrag für Spielende: DM-Notiz und Rechteinfos entfernen */
+function forPlayer(e) {
+  return { id: e.id, cat: e.cat, title: e.title, body: e.body, updated: e.updated };
+}
+
+/* Alle Einträge, die eine bestimmte Person sehen darf */
+async function visibleEntries(db, email) {
+  const { results } = await db.prepare(
+    `SELECT e.* FROM entries e
+       LEFT JOIN chapters c ON c.id = e.chapter_id
+      WHERE e.vis = 'all'
+         OR (e.vis = 'chapter' AND c.unlocked = 1)
+         OR EXISTS (SELECT 1 FROM entry_players p WHERE p.entry_id = e.id AND p.email = ?1)
+      ORDER BY e.cat, e.sort, e.title`
+  ).bind(email).all();
+  return results;
+}
+
+/* ---------- Hauptfunktion ---------- */
+export async function handle(request, env, opts = {}) {
+  const db = env.DB;
+  if (!db) return err(500, "Datenbank nicht verbunden (Binding DB fehlt).");
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/^\/api\/?/, "").replace(/\/+$/, "");
+  const method = request.method.toUpperCase();
+
+  // Schutz gegen Anfragen von fremden Seiten
+  if (method !== "GET" && method !== "HEAD") {
+    const ct = request.headers.get("content-type") || "";
+    // POST ist die einzige Methode, die fremde Seiten ohne Rückfrage senden können
+    if (method === "POST" && !ct.includes("application/json")) return err(415, "Nur JSON-Anfragen erlaubt.");
+    const origin = request.headers.get("origin");
+    if (origin && new URL(origin).host !== url.host) return err(403, "Fremde Herkunft.");
+  }
+
+  // Wer ist angemeldet?
+  const verify = opts.verify || verifyAccessJwt;
+  let email;
+  try { email = await verify(request, env); } catch (e) { email = null; }
+  if (!email) return err(401, "Nicht angemeldet.");
+  email = email.toLowerCase();
+
+  await ensureSchema(db);
+  const isDM = dmEmails(env).includes(email);
+  let user = await db.prepare("SELECT * FROM users WHERE email = ?1").bind(email).first();
+  if (isDM && !user) {
+    await db.prepare("INSERT INTO users (email,name,status,created) VALUES (?1,?2,'active',?3)")
+      .bind(email, "Spielleitung", now()).run();
+    user = await db.prepare("SELECT * FROM users WHERE email = ?1").bind(email).first();
+  }
+  if (user) db.prepare("UPDATE users SET last_seen = ?1 WHERE email = ?2").bind(now(), email).run().catch(() => {});
+
+  const body = (method === "GET" || method === "DELETE") ? {} : await request.json().catch(() => ({}));
+  const seg = path.split("/");
+
+  /* ----- für alle Angemeldeten ----- */
+  if (path === "me" && method === "GET") {
+    return json({ email, isDM, user: user ? { name: user.name, faction: user.faction, status: user.status } : null });
+  }
+  if (path === "register" && method === "POST") {
+    const name = str(body.name, LIMIT.name).trim();
+    if (!name) return err(400, "Bitte gib einen Namen an.");
+    const faction = ["horde", "alli", ""].includes(body.faction) ? body.faction : "";
+    if (user) {
+      await db.prepare("UPDATE users SET name = ?1, faction = ?2 WHERE email = ?3").bind(name, faction, email).run();
+    } else {
+      const status = env.AUTO_APPROVE === "1" ? "active" : "pending";
+      await db.prepare("INSERT INTO users (email,name,faction,status,created) VALUES (?1,?2,?3,?4,?5)")
+        .bind(email, name, faction, status, now()).run();
+    }
+    const u = await db.prepare("SELECT name,faction,status FROM users WHERE email = ?1").bind(email).first();
+    return json({ ok: true, user: u });
+  }
+
+  // Ab hier nur freigeschaltete Konten
+  if (!user) return err(403, "Bitte zuerst registrieren.");
+  if (!isDM && user.status !== "active") return err(403, user.status === "blocked" ? "Konto gesperrt." : "Dein Konto wartet auf Freigabe durch die Spielleitung.");
+
+  if (path === "entries" && method === "GET") {
+    const list = isDM && url.searchParams.get("as") ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
+    return json({ entries: list.map(forPlayer) });
+  }
+  if (seg[0] === "entries" && seg[1] && method === "GET") {
+    const list = await visibleEntries(db, email);
+    const e = list.find(x => x.id === seg[1]);
+    return e ? json({ entry: forPlayer(e) }) : err(404, "Nicht gefunden.");
+  }
+  if (path === "char" && method === "GET") {
+    const c = await db.prepare("SELECT data, notes, updated FROM chars WHERE email = ?1").bind(email).first();
+    return json({ char: c ? { data: JSON.parse(c.data || "{}"), notes: c.notes, updated: c.updated } : null });
+  }
+  if (path === "char" && method === "PUT") {
+    const data = JSON.stringify(body.data || {}).slice(0, LIMIT.body);
+    const notes = str(body.notes, LIMIT.note);
+    await db.prepare(`INSERT INTO chars (email,data,notes,updated) VALUES (?1,?2,?3,?4)
+      ON CONFLICT(email) DO UPDATE SET data = excluded.data, notes = excluded.notes, updated = excluded.updated`)
+      .bind(email, data, notes, now()).run();
+    return json({ ok: true });
+  }
+
+  /* ----- nur Spielleitung ----- */
+  if (seg[0] !== "dm") return err(404, "Unbekannte Adresse.");
+  if (!isDM) return err(403, "Nur für die Spielleitung.");
+  const r = seg.slice(1);
+
+  // Übersicht
+  if (r[0] === "overview" && method === "GET") {
+    const [users, chapters, entries, grants] = await db.batch([
+      db.prepare("SELECT u.email,u.name,u.faction,u.status,u.created,u.last_seen, c.data AS char FROM users u LEFT JOIN chars c ON c.email=u.email ORDER BY u.created"),
+      db.prepare("SELECT * FROM chapters ORDER BY sort, title"),
+      db.prepare("SELECT id,cat,title,vis,chapter_id,sort,updated, length(body) AS len, (dm_note <> '') AS has_note FROM entries ORDER BY updated DESC"),
+      db.prepare("SELECT entry_id,email FROM entry_players")
+    ]);
+    return json({
+      dmEmails: dmEmails(env),
+      users: users.results.filter(u => !dmEmails(env).includes(u.email)).map(u => ({ ...u, char: u.char ? JSON.parse(u.char) : null })),
+      chapters: chapters.results, entries: entries.results, grants: grants.results
+    });
+  }
+
+  // Einträge
+  if (r[0] === "entries") {
+    if (method === "GET" && r[1]) {
+      const e = await db.prepare("SELECT * FROM entries WHERE id = ?1").bind(r[1]).first();
+      if (!e) return err(404, "Nicht gefunden.");
+      const { results } = await db.prepare("SELECT email FROM entry_players WHERE entry_id = ?1").bind(r[1]).all();
+      return json({ entry: e, players: results.map(x => x.email) });
+    }
+    if (method === "PUT" || (method === "POST" && !r[1])) {
+      const id = r[1] || newId();
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return err(400, "Ungültige ID.");
+      const cat = CATS.includes(body.cat) ? body.cat : "sonstiges";
+      const vis = VIS.includes(body.vis) ? body.vis : "dm";
+      const title = str(body.title, LIMIT.title).trim() || "Ohne Titel";
+      let chapter = body.chapter_id ? String(body.chapter_id) : null;
+      if (chapter) { const c = await db.prepare("SELECT id FROM chapters WHERE id=?1").bind(chapter).first(); if (!c) chapter = null; }
+      if (vis === "chapter" && !chapter) return err(400, "Bitte ein Kapitel wählen.");
+      const players = Array.isArray(body.players) ? [...new Set(body.players.map(p => String(p).toLowerCase()))].slice(0, 200) : [];
+      const stmts = [
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)
+          ON CONFLICT(id) DO UPDATE SET cat=excluded.cat,title=excluded.title,body=excluded.body,dm_note=excluded.dm_note,
+          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated`)
+          .bind(id, cat, title, str(body.body, LIMIT.body), str(body.dm_note, LIMIT.note), vis, chapter, Number(body.sort) || 0, now()),
+        db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(id),
+        ...players.map(p => db.prepare("INSERT INTO entry_players (entry_id,email) VALUES (?1,?2)").bind(id, p))
+      ];
+      await db.batch(stmts);
+      return json({ ok: true, id });
+    }
+    if (method === "PATCH" && r[1]) { // schnelles Umschalten der Sichtbarkeit
+      const vis = VIS.includes(body.vis) ? body.vis : null;
+      if (!vis) return err(400, "Ungültige Sichtbarkeit.");
+      const e = await db.prepare("SELECT chapter_id FROM entries WHERE id=?1").bind(r[1]).first();
+      if (!e) return err(404, "Nicht gefunden.");
+      if (vis === "chapter" && !e.chapter_id) return err(400, "Eintrag hat kein Kapitel.");
+      await db.prepare("UPDATE entries SET vis=?1, updated=?2 WHERE id=?3").bind(vis, now(), r[1]).run();
+      return json({ ok: true });
+    }
+    if (method === "DELETE" && r[1]) {
+      await db.batch([
+        db.prepare("DELETE FROM entries WHERE id = ?1").bind(r[1]),
+        db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(r[1])
+      ]);
+      return json({ ok: true });
+    }
+  }
+
+  // Kapitel (Kampagnenfortschritt)
+  if (r[0] === "chapters") {
+    if ((method === "POST" && !r[1]) || (method === "PUT" && r[1] && !r[2])) {
+      const id = r[1] || ("k" + now().toString(36) + Math.random().toString(36).slice(2, 5));
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return err(400, "Ungültige ID.");
+      const title = str(body.title, LIMIT.title).trim() || "Neues Kapitel";
+      await db.prepare(`INSERT INTO chapters (id,title,description,sort,unlocked) VALUES (?1,?2,?3,?4,0)
+        ON CONFLICT(id) DO UPDATE SET title=excluded.title, description=excluded.description, sort=excluded.sort`)
+        .bind(id, title, str(body.description, LIMIT.note), Number(body.sort) || 0).run();
+      return json({ ok: true, id });
+    }
+    if (method === "POST" && r[1] && r[2] === "unlock") {
+      const on = body.unlocked ? 1 : 0;
+      await db.prepare("UPDATE chapters SET unlocked=?1, unlocked_at=?2 WHERE id=?3").bind(on, on ? now() : null, r[1]).run();
+      return json({ ok: true });
+    }
+    if (method === "DELETE" && r[1]) {
+      await db.batch([
+        db.prepare("UPDATE entries SET chapter_id=NULL, vis=CASE WHEN vis='chapter' THEN 'dm' ELSE vis END WHERE chapter_id=?1").bind(r[1]),
+        db.prepare("DELETE FROM chapters WHERE id=?1").bind(r[1])
+      ]);
+      return json({ ok: true });
+    }
+  }
+
+  // Spielende
+  if (r[0] === "users" && r[1]) {
+    const target = decodeURIComponent(r[1]).toLowerCase();
+    if (dmEmails(env).includes(target)) return err(400, "Das Konto der Spielleitung lässt sich hier nicht ändern.");
+    if (method === "GET") {
+      const [u, c, n, g] = await db.batch([
+        db.prepare("SELECT email,name,faction,status,created,last_seen FROM users WHERE email=?1").bind(target),
+        db.prepare("SELECT data,notes,updated FROM chars WHERE email=?1").bind(target),
+        db.prepare("SELECT text,updated FROM dmnotes WHERE email=?1").bind(target),
+        db.prepare("SELECT e.id,e.title,e.cat FROM entry_players p JOIN entries e ON e.id=p.entry_id WHERE p.email=?1 ORDER BY e.title").bind(target)
+      ]);
+      if (!u.results[0]) return err(404, "Nicht gefunden.");
+      const ch = c.results[0];
+      return json({ user: u.results[0], char: ch ? { data: JSON.parse(ch.data || "{}"), notes: ch.notes, updated: ch.updated } : null,
+        dmnote: n.results[0] || { text: "" }, grants: g.results });
+    }
+    if (method === "PATCH") {
+      const status = ["pending", "active", "blocked"].includes(body.status) ? body.status : null;
+      if (status) await db.prepare("UPDATE users SET status=?1 WHERE email=?2").bind(status, target).run();
+      if (typeof body.name === "string" && body.name.trim()) await db.prepare("UPDATE users SET name=?1 WHERE email=?2").bind(str(body.name, LIMIT.name).trim(), target).run();
+      return json({ ok: true });
+    }
+    if (method === "PUT" && r[2] === "note") {
+      await db.prepare(`INSERT INTO dmnotes (email,text,updated) VALUES (?1,?2,?3)
+        ON CONFLICT(email) DO UPDATE SET text=excluded.text, updated=excluded.updated`).bind(target, str(body.text, LIMIT.note), now()).run();
+      return json({ ok: true });
+    }
+    if (method === "DELETE") {
+      await db.batch([
+        db.prepare("DELETE FROM users WHERE email=?1").bind(target),
+        db.prepare("DELETE FROM chars WHERE email=?1").bind(target),
+        db.prepare("DELETE FROM dmnotes WHERE email=?1").bind(target),
+        db.prepare("DELETE FROM entry_players WHERE email=?1").bind(target)
+      ]);
+      return json({ ok: true });
+    }
+  }
+
+  // Sicherung: alles als JSON
+  if (r[0] === "export" && method === "GET") {
+    const tables = ["users", "chapters", "entries", "entry_players", "chars", "dmnotes"];
+    const res = await db.batch(tables.map(t => db.prepare(`SELECT * FROM ${t}`)));
+    return json(Object.fromEntries(tables.map((t, i) => [t, res[i].results])));
+  }
+
+  return err(404, "Unbekannte Adresse.");
+}
