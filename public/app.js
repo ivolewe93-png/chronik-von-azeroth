@@ -55,7 +55,7 @@ function setNav(){
   if(S.me?.user?.status==="active" || S.me?.isDM){
     items.push(["#/",S.me?.isDM?"Spieleransicht":"Mein Abenteuer"],["#/wiki","Wiki"],["#/azeroth","Azeroth"]);
   }
-  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/design","Design"]); }
+  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/musik","Musik"],["#/dm/design","Design"]); }
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
@@ -77,6 +77,7 @@ async function boot(){
   route();
 }
 async function logout(){
+  if(typeof stopMusic==="function") stopMusic();
   if(S.me?.via==="access"){ location.href="/cdn-cgi/access/logout"; return; }
   try{ await api("auth/logout","POST",{}); }catch(e){}
   S.me=null; location.hash="#/anmelden"; route();
@@ -885,6 +886,7 @@ async function route(){
       if(p[1]==="kapitel") return await viewDmChapters();
       if(p[1]==="posteingang") return await viewDmInbox();
       if(p[1]==="design") return await viewDmDesign();
+      if(p[1]==="musik") return await viewDmMusic();
       if(p[1]==="spieler") return p[2] ? await viewDmPlayer(p[2]) : await viewDmPlayers();
       if(p[1]==="vorschau" && p[2]) return await viewPlayerHome(p[2]);
     }

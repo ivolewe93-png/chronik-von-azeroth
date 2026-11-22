@@ -90,3 +90,18 @@ test("Bildnachweise für Hintergrund und Eintragsbilder", async () => {
   await call(env, "dm@example.com", "PATCH", "dm/entries/e1", { vis: "dm" });
   r = await call(env, "anna@example.com", "GET", "images/" + id); assert.equal(r.status, 404);
 });
+
+test("Musikliste der Spielleitung", async () => {
+  _resetSchemaFlag();
+  const env = { DB: makeD1(), DM_EMAIL: "dm@example.com" };
+  let r = await call(env, "dm@example.com", "GET", "dm/music"); assert.deepEqual(r.data.tracks, []);
+  r = await call(env, "dm@example.com", "PUT", "dm/music", { tracks: [
+    { id: "w1", title: "Westfall", group: "Östliche Königreiche", yt: "dQw4w9WgXcQ" },
+    { id: "x", title: "Böse", yt: "javascript:alert(1)" },
+    { id: "p1", title: "Dungeons", list: "PLabcdefghij123" },
+    { title: "", yt: "dQw4w9WgXcQ" } ] });
+  assert.equal(r.data.tracks.length, 2); assert.equal(r.data.tracks[1].list, "PLabcdefghij123");
+  r = await call(env, null, "GET", "theme"); assert.ok(!JSON.stringify(r.data).includes("Westfall"));
+  await call(env, "anna@example.com", "POST", "register", { name: "Anna" });
+  r = await call(env, "anna@example.com", "GET", "dm/music"); assert.equal(r.status, 403);
+});

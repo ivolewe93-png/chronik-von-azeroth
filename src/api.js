@@ -413,6 +413,26 @@ export async function handle(request, env, opts = {}) {
   if (seg[0] !== "dm") return err(404, "Unbekannte Adresse.");
   if (!isDM) return err(403, "Nur für die Spielleitung.");
 
+  // Musik für die Sessions: Liste von YouTube-Videos oder -Playlists pro Gebiet
+  if (path === "dm/music" && method === "GET") {
+    const r = await db.prepare("SELECT value FROM settings WHERE key='music'").first();
+    return json({ tracks: r ? JSON.parse(r.value) : [] });
+  }
+  if (path === "dm/music" && method === "PUT") {
+    const list = Array.isArray(body.tracks) ? body.tracks.slice(0, 300) : [];
+    const tracks = [];
+    for (const t of list) {
+      if (!t || typeof t !== "object") continue;
+      const yt = /^[A-Za-z0-9_-]{11}$/.test(t.yt || "") ? t.yt : "";
+      const pl = /^[A-Za-z0-9_-]{10,64}$/.test(t.list || "") ? t.list : "";
+      const title = cs(t.title, 80);
+      if (!title || (!yt && !pl)) continue;
+      tracks.push({ id: /^[A-Za-z0-9_-]{1,40}$/.test(t.id || "") ? t.id : "t" + tracks.length + now().toString(36), title, group: cs(t.group, 60), yt, list: pl, note: cs(t.note, 200) });
+    }
+    await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('music',?1,?2)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(tracks), now()).run();
+    return json({ ok: true, tracks });
+  }
   if (path === "dm/theme" && method === "PUT") {
     const t = cleanTheme(body.theme);
     await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('theme',?1,?2)

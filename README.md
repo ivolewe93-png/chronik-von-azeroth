@@ -129,6 +129,9 @@ Nach der Freigabe landen Spielende auf **Mein Abenteuer** mit Symbolen für:
 
 Die Daten liegen in der Tabelle `pdata` und gehören nur der jeweiligen Person; die Spielleitung sieht sie im Spielerprofil.
 
+## Musik (nur Spielleitung)
+Unter **DM → Musik** legt die Spielleitung Gebiete mit YouTube-Links an (Video oder Playlist, gruppierbar, sortierbar). Ein Klick spielt das Gebiet ab; der kleine Player unten rechts bleibt beim Seitenwechsel stehen und spielt weiter. Modus „Gebiet wiederholen“ (Endlosschleife) oder „Liste durchlaufen“. Eingebettet wird über `youtube-nocookie.com`; die Liste liegt in `settings` (Schlüssel `music`) und ist nur für die Spielleitung abrufbar.
+
 ## Karten
 Im Eintrags-Editor lässt sich jedes hochgeladene Bild mit **„Als Karte“** markieren. Spielende sehen beim Eintrag dann den Knopf **„Karte ansehen“**: Vollbild mit Zoomen (Mausrad, zwei Finger, Doppelklick, +/−) und Verschieben. Mehrere Karten pro Eintrag erscheinen als Reiter. Die Karte ist nur sichtbar, wenn der Eintrag für die Person freigegeben ist.
 
