@@ -231,6 +231,7 @@ function viewOnboarding(){
     const mail = $("#r-mail") ? $("#r-mail").value.trim() : "", pw = $("#r-pw") ? $("#r-pw").value : null;
     if(!name) e.push("deinen Namen"); if(!S.me && !mail) e.push("deine E-Mail"); if(!d.race) e.push("ein Volk"); if(!d.cls) e.push("eine Klasse");
     if(e.length){ $("#r-err").textContent = "Bitte gib noch "+e.join(", ").replace(/, ([^,]*)$/," und $1")+" an."; return; }
+    if(!cf.fits()){ $("#r-err").textContent = "Dieses Volk gehört nicht zu deinem Banner. Bitte wähle ein anderes."; return; }
     if(pw!==null && pw.length<10){ $("#r-err").textContent = "Das Passwort braucht mindestens 10 Zeichen."; return; }
     if(pw!==null && pw!==$("#r-pw2").value){ $("#r-err").textContent = "Die beiden Passwörter stimmen nicht überein."; return; }
     $("#r-err").textContent = "";
@@ -322,7 +323,8 @@ async function viewChar(){
   const cf = bindCharForm($("#cform"), char?.data || {}, S.me.user?.faction);
   $("#pr").onclick = () => { const h=$("#helper"); if(h) h.open=true; print(); };
   $("#cf").onsubmit = async ev => { ev.preventDefault(); const d=cf.get();
-    if(!d.race||!d.cls){ $("#c-err").textContent="Bitte wähle mindestens Volk und Klasse."; return; } $("#c-err").textContent="";
+    if(!d.race||!d.cls){ $("#c-err").textContent="Bitte wähle mindestens Volk und Klasse."; return; }
+    if(!S.me.isDM && !cf.fits()){ $("#c-err").textContent="Dieses Volk gehört nicht zu deinem Banner. Bitte wähle ein anderes oder sprich mit der Spielleitung."; return; } $("#c-err").textContent="";
     try { await api("char","PUT",{data:d, notes:$("#c-notes").value}); toast("Gespeichert."); } catch(e){ toast(e.message); } };
 }
 

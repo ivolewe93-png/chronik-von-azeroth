@@ -25,6 +25,17 @@ function factionOf(d, fallback){
   if(f==="horde"||f==="Horde") return "Horde"; if(f==="alli"||f==="Allianz") return "Allianz";
   const fx = FACTION_OF[d.race]; return fx && fx!=="wahl" ? fx : "";
 }
+/* Völker nach Banner: eigene Völker der Fraktion plus die, die sich frei entscheiden können */
+const SUB_FACTION = { "Blutelf":"Horde", "Nachtgeborener":"Horde", "Nachtelf":"Allianz", "Leerenelf":"Allianz", "Hochelf":"Allianz", "Huojin":"Horde", "Tushui":"Allianz" };
+const subFactionOf = o => { const k = Object.keys(SUB_FACTION).find(k => o.startsWith(k)); return k ? SUB_FACTION[k] : ""; };
+function racesFor(fac){ return fac ? RACES.filter(r => FACTION_OF[r[0]]===fac || FACTION_OF[r[0]]==="wahl") : RACES; }
+function raceOptionsFor(race, fac){
+  const sp = SPECIES[race]; if(!sp) return [];
+  let o = sp.options.flatMap(x=>x.includes(":")&&x.includes(",")&&!x.includes("(")?x.split(":")[1].split(",").map(y=>y.trim()):[x]);
+  if(race==="pandaren") o = ["Huojin (Horde)","Tushui (Allianz)"];
+  return fac ? o.filter(x => { const f = subFactionOf(x); return !f || f===fac; }) : o;
+}
+function raceFits(race, fac){ return !race || !fac || FACTION_OF[race]===fac || FACTION_OF[race]==="wahl"; }
 function calc(d){
   const sp=SPECIES[d.race], c=CLASSES[d.cls], spec=c&&d.spec!==""?c.specs[+d.spec]:null, b=c?BASE[c.base]:null, lvl=Math.max(1,Math.min(20,+d.level||1));
   const tot={}; AB.forEach(([k])=>tot[k]=(+d.base[k]||8)+(+d.bonus[k]||0));
@@ -36,18 +47,25 @@ function calc(d){
 
 /* ---------- Formular ---------- */
 function opt(v,label,sel){ return `<option value="${esc(v)}" ${String(v)===String(sel)?"selected":""}>${esc(label)}</option>`; }
-function charForm(d, {withHelper=true, open=false}={}){
+function charForm(d, {withHelper=true, open=false, faction=""}={}){
   d = normChar(d);
-  const c = CLASSES[d.cls], sp = SPECIES[d.race];
-  const ropts = sp ? sp.options.flatMap(o=>o.includes(":")&&o.includes(",")&&!o.includes("(")?o.split(":")[1].split(",").map(x=>x.trim()):[o]) : [];
+  const c = CLASSES[d.cls];
+  const fac = faction==="horde"||faction==="Horde" ? "Horde" : faction==="alli"||faction==="Allianz" ? "Allianz" : "";
+  const own = racesFor(fac).filter(r=>FACTION_OF[r[0]]===fac), free = racesFor(fac).filter(r=>!fac || FACTION_OF[r[0]]!==fac);
+  const fits = raceFits(d.race, fac);
+  const raceSel = fac
+    ? `${!fits?opt(d.race, raceName(d.race)+" (passt nicht zum Banner)", d.race):""}<optgroup label="${fac}">${own.map(r=>opt(r[0],r[1],d.race)).join("")}</optgroup><optgroup label="Beide Fraktionen">${free.map(r=>opt(r[0],r[1],d.race)).join("")}</optgroup>`
+    : RACES.map(r=>opt(r[0],r[1],d.race)).join("");
+  const ropts = raceOptionsFor(d.race, fac);
   return `<div class="cgrid">
    <div><label for="c-name">Name des Charakters <span class="sub">(optional)</span></label><input type="text" id="c-name" data-k="name" value="${esc(d.name)}" maxlength="80"></div>
    <div><label for="c-level">Stufe *</label><input type="number" id="c-level" data-k="level" min="1" max="20" value="${esc(d.level||1)}" required></div>
-   <div><label for="c-race">Volk *</label><select id="c-race" data-k="race" required>${opt("","– Volk wählen –",d.race)}${RACES.map(r=>opt(r[0],r[1],d.race)).join("")}</select></div>
+   <div><label for="c-race">Volk *</label><select id="c-race" data-k="race" required>${opt("","– Volk wählen –",d.race)}${raceSel}</select>${fac?`<p class="sub" style="margin:4px 0 0">Zur Wahl stehen die Völker der ${fac} und die, die sich frei einer Seite anschließen.</p>`:""}</div>
    <div><label for="c-cls">Klasse *</label><select id="c-cls" data-k="cls" required>${opt("","– Klasse wählen –",d.cls)}${CLASS_LIST.map(k=>opt(k[0],k[1],d.cls)).join("")}</select></div>
    <div><label for="c-spec">Spezialisierung</label><select id="c-spec" data-k="spec">${opt("","– offen –",d.spec)}${c?c.specs.map((s,i)=>opt(i,s[0],d.spec)).join(""):""}</select></div>
    ${ropts.length?`<div><label for="c-ropt">Linie / Herkunft</label><select id="c-ropt" data-k="raceOpt">${opt("","– offen –",d.raceOpt)}${ropts.map(o=>opt(o,o,d.raceOpt)).join("")}</select></div>`:"<div></div>"}
   </div>
+  ${!fits?`<p class="hint warn">${esc(raceName(d.race))} gehört nicht zur ${fac}. Bitte wähle ein anderes Volk oder sprich das mit der Spielleitung ab.</p>`:""}
   ${c&&c.hero&&(+d.level||1)<3?`<p class="hint warn">${esc(className(d.cls))} ist eine Heldenklasse und startet normalerweise erst ab Stufe 3. Sprich das mit der Spielleitung ab.</p>`:""}
   ${c&&c.restrict?`<p class="hint">${c.restrict}</p>`:""}
   ${withHelper?`<details class="drop" id="helper" ${open?"open":""}><summary><span class="dt">Ausführlicher Charakter-Helfer</span><span class="sub">optional · Werte, Hintergrund, Sprachen, Geschichte</span><span class="chev" aria-hidden="true"></span></summary>
@@ -95,7 +113,8 @@ function summaryHTML(d, fallbackFaction){
 /* Formular verdrahten: hält d aktuell und zeichnet bei Bedarf neu */
 function bindCharForm(root, d, fallbackFaction, onChange){
   d = normChar(d);
-  const redraw = () => { const open = root.querySelector("#helper")?.open; root.innerHTML = charForm(d, {open}); fill(); };
+  const fac = () => factionOf(d, fallbackFaction);
+  const redraw = () => { const open = root.querySelector("#helper")?.open; root.innerHTML = charForm(d, {open, faction: fac()}); fill(); };
   const fill = () => { const s=root.querySelector("#summary"); if(s){ const r=summaryHTML(d, fallbackFaction); s.innerHTML=r.html; const m=root.querySelector("#statmsg"); if(m) m.textContent=r.msg; } };
   root.addEventListener("input", ev => {
     const t = ev.target;
@@ -109,6 +128,8 @@ function bindCharForm(root, d, fallbackFaction, onChange){
     else fill();
     onChange && onChange(d);
   });
-  root.innerHTML = charForm(d); fill();
-  return { get: () => d };
+  // Ein gespeichertes Linien-Detail, das nicht mehr zum Banner passt, wird verworfen
+  if(d.raceOpt && !raceOptionsFor(d.race, fac()).includes(d.raceOpt)) d.raceOpt = "";
+  root.innerHTML = charForm(d, {faction: fac()}); fill();
+  return { get: () => d, fits: () => raceFits(d.race, fac()) };
 }
