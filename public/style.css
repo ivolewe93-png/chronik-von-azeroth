@@ -262,3 +262,7 @@ a.card.has-img{padding-top:0;overflow:hidden}
 .inbox-banner:hover{background:var(--accent-soft)}
 .inbox-item h3{margin:6px 0 0}
 .inbox-item details.drop{margin:10px 0 0}
+
+.tabs{display:flex;gap:6px;margin:0 auto 10px}
+.tabs a{flex:1;text-align:center;padding:10px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;text-decoration:none;color:inherit;opacity:.7}
+.tabs a.on{opacity:1;font-weight:600;background:var(--card,rgba(255,255,255,.04))}

@@ -86,31 +86,48 @@ async function afterLogin(){
   S.me = await api("me"); S.ov=null;
   try{ sessionStorage.removeItem("ob"); }catch(e){}
   document.body.classList.remove("onboarding");
+  if(!S.me.isDM && !S.me.user?.faction){ OB.stage = "story"; obSave(); }
   const target = S.me.isDM ? "#/dm" : "#/";
   if(location.hash===target) route(); else location.hash = target;
 }
 /* ---------- Anmelden und Konto ---------- */
-function viewLogin(){
+function viewAuth(mode){
   document.body.classList.add("onboarding");
-  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1>Willkommen zurück</h1><p>Melde dich mit deiner E-Mail und deinem Passwort an.</p></div></section>
-   <form id="login" class="card regform narrow" novalidate>
-    <label for="l-mail">E-Mail</label><input type="email" id="l-mail" required autocomplete="username" maxlength="254">
-    <label for="l-pw">Passwort</label><input type="password" id="l-pw" required autocomplete="current-password" maxlength="200">
-    <p class="err" id="l-err" role="alert"></p>
-    <div class="spread"><a href="#/" id="l-new">Noch kein Konto? Hier beginnen</a><button class="btn big" type="submit">Anmelden</button></div>
-    <p class="sub">Passwort vergessen? Sag der Spielleitung Bescheid. Sie kann dir ein neues erzeugen.</p>
-    <p class="sub"><a href="#/einrichten">Spielleitung: Zugang zum ersten Mal einrichten</a></p>
+  const signup = mode!=="login";
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p>
+     <h1>${signup?"Bevor deine Reise beginnt":"Willkommen zurück"}</h1>
+     <p>${signup?"Lege dein Konto an. Damit meldest du dich später wieder an und bleibst 30 Tage angemeldet.":"Melde dich mit deiner E-Mail und deinem Passwort an."}</p></div></section>
+   <div class="tabs narrow" role="tablist"><a role="tab" href="#/registrieren" aria-selected="${signup}" class="${signup?"on":""}">Konto anlegen</a><a role="tab" href="#/anmelden" aria-selected="${!signup}" class="${signup?"":"on"}">Anmelden</a></div>
+   <form id="auth" class="card regform narrow" novalidate>
+    ${signup?`<label for="a-name">Dein Name *</label><input type="text" id="a-name" required autocomplete="given-name" maxlength="60">`:""}
+    <label for="a-mail">E-Mail *</label><input type="email" id="a-mail" required autocomplete="username" maxlength="254">
+    <label for="a-pw">Passwort *${signup?' <span class="sub">(mindestens 10 Zeichen)</span>':""}</label><input type="password" id="a-pw" required autocomplete="${signup?"new-password":"current-password"}" maxlength="200">
+    ${signup?`<label for="a-pw2">Passwort wiederholen *</label><input type="password" id="a-pw2" required autocomplete="new-password" maxlength="200">`:""}
+    <p class="err" id="a-err" role="alert"></p>
+    <div class="spread"><a href="#/" id="a-home">Zurück</a><button class="btn big" type="submit">${signup?"Konto anlegen":"Anmelden"}</button></div>
+    ${signup?"":`<p class="sub">Passwort vergessen? Sag der Spielleitung Bescheid. Sie kann dir ein neues erzeugen.</p>`}
    </form>`;
   drawStars();
-  $("#l-new").onclick = ev => { ev.preventDefault(); OB.stage="welcome"; obSave(); location.hash="#/"; route(); };
-  $("#login").onsubmit = async ev => { ev.preventDefault();
-    const email=$("#l-mail").value.trim(), password=$("#l-pw").value;
-    if(!email||!password){ $("#l-err").textContent="Bitte gib E-Mail und Passwort ein."; return; }
-    const b=ev.submitter||$("#login button[type=submit]"); b.disabled=true;
-    try{ await api("auth/login","POST",{email,password}); await afterLogin(); }
-    catch(e){ $("#l-err").textContent=e.message; b.disabled=false; $("#l-pw").select(); }
+  $("#a-home").onclick = ev => { ev.preventDefault(); OB.stage="welcome"; obSave(); location.hash="#/"; };
+  $("#auth").onsubmit = async ev => { ev.preventDefault();
+    const email=$("#a-mail").value.trim(), password=$("#a-pw").value, err=$("#a-err");
+    const btn=$("#auth button[type=submit]");
+    if(signup){
+      const name=$("#a-name").value.trim();
+      if(!name||!email){ err.textContent="Bitte gib deinen Namen und deine E-Mail an."; return; }
+      if(password.length<10){ err.textContent="Das Passwort braucht mindestens 10 Zeichen."; return; }
+      if(password!==$("#a-pw2").value){ err.textContent="Die beiden Passwörter stimmen nicht überein."; return; }
+      btn.disabled=true;
+      try{ await api("auth/signup","POST",{email,password,name}); toast("Konto angelegt."); await afterLogin(); }
+      catch(e){ err.textContent=e.message; btn.disabled=false; }
+    } else {
+      if(!email||!password){ err.textContent="Bitte gib E-Mail und Passwort ein."; return; }
+      btn.disabled=true;
+      try{ await api("auth/login","POST",{email,password}); await afterLogin(); }
+      catch(e){ err.textContent=e.message; btn.disabled=false; $("#a-pw").select(); }
+    }
   };
-  $("#l-mail").focus();
+  (signup?$("#a-name"):$("#a-mail")).focus();
 }
 function viewDmSetup(){
   document.body.classList.add("onboarding");
@@ -179,9 +196,8 @@ function viewOnboarding(){
   const st = OB.stage;
   if(st==="welcome"){
     main.innerHTML = `<section class="hero tall"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1 class="big">Azeroth</h1>
-      <p>Eine Welt, geformt von Titanen, gezeichnet vom Krieg</p><button type="button" class="bigbtn" id="go">Willkommen in Azeroth</button>
-      ${S.me?"":`<p class="have"><a href="#/anmelden">Ich habe schon ein Konto</a></p>`}</div></section>`;
-    $("#go").onclick = () => obGo("story"); drawStars(); return;
+      <p>Eine Welt, geformt von Titanen, gezeichnet vom Krieg</p><button type="button" class="bigbtn" id="go">Willkommen in Azeroth</button></div></section>`;
+    $("#go").onclick = () => { if(S.me) obGo("story"); else location.hash = "#/registrieren"; }; drawStars(); return;
   }
   if(st==="story"){
     main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Die Geschichte der Welt</p><h1>Höre, was man an den Feuern erzählt</h1>
@@ -205,7 +221,7 @@ function viewOnboarding(){
     <h2>Dein Charakter</h2><p class="sub">Volk, Klasse und Stufe brauchen wir mindestens. Alles andere kannst du jetzt im Helfer oder später unter „Mein Charakter“ ergänzen. Gespielt wird mit eurem Papierbogen.</p>
     <div id="cform"></div>
     <p class="err" id="r-err" role="alert"></p>
-    <div class="spread"><button type="button" class="btn ghost" id="back">Zurück zur Wahl</button><button class="btn big" type="submit">Konto anlegen</button></div>
+    <div class="spread"><button type="button" class="btn ghost" id="back">Zurück zur Wahl</button><button class="btn big" type="submit">Charakter speichern</button></div>
     <p class="sub">${S.me?`Angemeldet als ${esc(S.me.email)} · `:`<a href="#/anmelden">Ich habe schon ein Konto</a> · `}Banner: ${OB.faction==="horde"?"Horde":"Allianz"}</p>
    </form>`;
   drawStars();
@@ -225,7 +241,7 @@ function viewOnboarding(){
       else { await api("register","POST",{name, faction:OB.faction}); if(pw!==null) await api("auth/password","POST",{password:pw}); }
       await api("char","PUT",{ data: d, notes: "" });
       try{ localStorage.removeItem("char-draft"); }catch(x){}
-      toast("Konto angelegt."); await afterLogin();
+      toast("Charakter gespeichert."); await afterLogin();
     } catch(err){ $("#r-err").textContent = err.message; btn.disabled = false; }
   };
 }
@@ -587,9 +603,10 @@ async function route(){
   window.scrollTo(0,0);
   try{
     document.body.classList.remove("onboarding");
-    if(p[0]==="anmelden") return S.me ? afterLogin() : viewLogin();
+    if(p[0]==="anmelden" || p[0]==="registrieren") return S.me ? afterLogin() : viewAuth(p[0]==="anmelden"?"login":"signup");
     if(p[0]==="einrichten") return S.me ? afterLogin() : viewDmSetup();
-    if(!S.me || (!S.me.isDM && !S.me.user)) return viewOnboarding();
+    if(!S.me){ OB.stage="welcome"; return viewOnboarding(); }
+    if(!S.me.isDM && (!S.me.user || !S.me.user.faction)){ if(OB.stage==="welcome") OB.stage="story"; return viewOnboarding(); }
     if(p[0]==="konto") return viewAccount();
     if(p[0]==="azeroth") return viewAzeroth();
     if(!S.me.isDM && S.me.user.status!=="active") return p[0]==="charakter"&&S.me.user.status==="pending" ? await viewChar() : await viewWaiting();
