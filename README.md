@@ -119,6 +119,16 @@ node test/dev-server.mjs    # Testserver auf http://localhost:8788 (Anmeldung ü
 ## Design selbst gestalten
 Unter **DM → Design** stellt die Spielleitung Schriften, Farben (mit Vorlagen), Textgröße, Eckenrundung, den Namen der Seite sowie ein Hintergrund- und ein Kopfbild ein. Die Änderung ist sofort als Vorschau zu sehen und gilt nach „Speichern“ für alle. Gespeichert wird in der Tabelle `settings`; der Server lässt nur geprüfte Werte durch (Farbcodes, Schriftnamen aus Buchstaben, Zahlen in festen Grenzen).
 
+## Bereich der Spielenden
+Nach der Freigabe landen Spielende auf **Mein Abenteuer** mit Symbolen für:
+- **Charakter:** Charakterbogen als Übersicht, darunter „Charakter bearbeiten“ und eigene Informationen.
+- **Inventar:** Gegenstände mit Anzahl (+/−), Art, Notiz und „angelegt“.
+- **Berufe:** bis zu 8 Berufe mit Rang. Rezepte sind Einträge der Kategorie **Rezepte** (Beruf, Rang, Ergebnis, Menge, Zutaten). Die Zutaten werden mit dem Inventar abgeglichen; „Herstellen“ zieht sie ab und legt das Ergebnis ins Inventar.
+- **Reisetagebuch:** freigegebene Orte, Begegnungen (freigegebene Persönlichkeiten und eigene Verbindungen) und eigene Tagebucheinträge.
+- **Verbindungen:** selbst eingetragene Personen mit Beziehung, Ort und Notiz, optional mit einer Persönlichkeit im Wiki verknüpft („Als Verbindung merken“ im Eintrag).
+
+Die Daten liegen in der Tabelle `pdata` und gehören nur der jeweiligen Person; die Spielleitung sieht sie im Spielerprofil.
+
 ## Karten
 Im Eintrags-Editor lässt sich jedes hochgeladene Bild mit **„Als Karte“** markieren. Spielende sehen beim Eintrag dann den Knopf **„Karte ansehen“**: Vollbild mit Zoomen (Mausrad, zwei Finger, Doppelklick, +/−) und Verschieben. Mehrere Karten pro Eintrag erscheinen als Reiter. Die Karte ist nur sichtbar, wenn der Eintrag für die Person freigegeben ist.
 

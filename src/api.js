@@ -27,6 +27,9 @@ const SCHEMA = [
      id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL,
      name TEXT DEFAULT '', w INTEGER, h INTEGER, size INTEGER, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS images_entry ON images(entry_id)`,
+  `CREATE TABLE IF NOT EXISTS pdata (
+     id TEXT PRIMARY KEY, email TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS pdata_owner ON pdata (email, kind)`,
   `CREATE TABLE IF NOT EXISTS settings (
      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sessions (
@@ -43,6 +46,7 @@ async function ensureSchema(db) {
   // Spätere Ergänzungen an bestehenden Tabellen
   const { results: cols } = await db.prepare("PRAGMA table_info(entries)").all();
   if (!cols.some(c => c.name === "cover")) await db.prepare("ALTER TABLE entries ADD COLUMN cover TEXT").run();
+  if (!cols.some(c => c.name === "data")) await db.prepare("ALTER TABLE entries ADD COLUMN data TEXT").run();
   const { results: ucols } = await db.prepare("PRAGMA table_info(users)").all();
   if (!ucols.some(c => c.name === "pw_hash")) await db.prepare("ALTER TABLE users ADD COLUMN pw_hash TEXT").run();
   const { results: icols } = await db.prepare("PRAGMA table_info(images)").all();
@@ -52,7 +56,7 @@ async function ensureSchema(db) {
 }
 export function _resetSchemaFlag() { schemaReady = false; } // nur für Tests
 
-const CATS = ["kampagne", "npc", "ort", "fraktion", "gegenstand", "lore", "regeln", "sonstiges"];
+const CATS = ["kampagne", "npc", "ort", "fraktion", "gegenstand", "rezept", "lore", "regeln", "sonstiges"];
 const VIS = ["dm", "all", "chapter", "players"];
 const LIMIT = { title: 200, body: 100000, note: 50000, name: 60, image: 1900000 };
 const IMAGE_TYPES = ["image/webp", "image/jpeg", "image/png", "image/gif"];
@@ -72,7 +76,44 @@ function dmEmails(env) {
 
 /* Eintrag für Spielende: DM-Notiz und Rechteinfos entfernen */
 function forPlayer(e) {
-  return { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated };
+  const o = { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated };
+  if (e.cat === "rezept") o.recipe = parseRecipe(e.data);
+  return o;
+}
+
+/* ---------- Rezepte und Spielerdaten ---------- */
+const PROFS = ["Alchemie", "Schmiedekunst", "Verzauberkunst", "Ingenieurskunst", "Inschriftenkunde", "Juwelierskunst",
+  "Lederverarbeitung", "Schneiderei", "Kräuterkunde", "Bergbau", "Kürschnerei", "Kochkunst", "Angeln", "Archäologie", "Erste Hilfe"];
+const RANKS = ["Lehrling", "Geselle", "Experte", "Fachmann", "Meister", "Großmeister"];
+const ITEM_TYPES = ["ausruestung", "waffe", "ruestung", "verbrauch", "material", "rezept", "quest", "wertsache", "sonstiges"];
+const RELS = ["verbuendet", "freundlich", "neutral", "misstrauisch", "feindlich", "unbekannt"];
+const KIND_MAX = { item: 500, contact: 300, journal: 500, prof: 8 };
+const cs = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
+const cint = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+function cleanRecipe(r) {
+  r = r && typeof r === "object" ? r : {};
+  const zut = Array.isArray(r.zutaten) ? r.zutaten.slice(0, 20).map(z => ({ name: cs(z && z.name, 80), qty: cint(z && z.qty, 1, 999, 1) })).filter(z => z.name) : [];
+  return { beruf: PROFS.includes(r.beruf) ? r.beruf : "", ergebnis: cs(r.ergebnis, 80), menge: cint(r.menge, 1, 999, 1), rang: RANKS.includes(r.rang) ? r.rang : "", zutaten: zut };
+}
+const parseRecipe = v => { try { return cleanRecipe(typeof v === "string" ? JSON.parse(v) : v); } catch (e) { return cleanRecipe({}); } };
+function cleanPdata(kind, d) {
+  d = d && typeof d === "object" ? d : {};
+  if (kind === "item") { const name = cs(d.name, 80); if (!name) return null;
+    return { name, qty: cint(d.qty, 0, 99999, 1), type: ITEM_TYPES.includes(d.type) ? d.type : "sonstiges", note: cs(d.note, 500), equipped: !!d.equipped }; }
+  if (kind === "contact") { const name = cs(d.name, 80); if (!name) return null;
+    const entry = /^[A-Za-z0-9_-]{1,64}$/.test(d.entry || "") ? d.entry : "";
+    return { name, rel: RELS.includes(d.rel) ? d.rel : "unbekannt", place: cs(d.place, 80), note: cs(d.note, 1500), entry }; }
+  if (kind === "journal") { const title = cs(d.title, 120); if (!title) return null;
+    return { title, day: cs(d.day, 40), place: cs(d.place, 80), text: cs(d.text, 6000) }; }
+  if (kind === "prof") { if (!PROFS.includes(d.name)) return null;
+    return { name: d.name, rank: RANKS.includes(d.rank) ? d.rank : "Lehrling", note: cs(d.note, 500) }; }
+  return null;
+}
+async function loadPdata(db, email) {
+  const { results } = await db.prepare("SELECT id, kind, data, updated FROM pdata WHERE email=?1 ORDER BY sort, updated").bind(email).all();
+  const out = { item: [], contact: [], journal: [], prof: [] };
+  for (const r of results) { if (!out[r.kind]) continue; let d; try { d = JSON.parse(r.data); } catch (e) { continue; } out[r.kind].push({ id: r.id, ...d, updated: r.updated }); }
+  return out;
 }
 
 /* Alle Einträge, die eine bestimmte Person sehen darf */
@@ -347,6 +388,27 @@ export async function handle(request, env, opts = {}) {
     const items = results.filter(r => ids.has(r.entry_id)).map(r => ({ id: r.id, entry_id: r.entry_id, entry: ids.get(r.entry_id), name: r.name, credit: parseCredit(r.credit) })).filter(r => r.credit);
     return json({ items });
   }
+  // Eigene Spielerdaten: Inventar, Verbindungen, Reisetagebuch, Berufe
+  if (seg[0] === "my") {
+    if (!seg[1] && method === "GET") return json(await loadPdata(db, email));
+    const kind = seg[1], id = seg[2];
+    if (!KIND_MAX[kind] || !id || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return err(400, "Ungültige Adresse.");
+    if (method === "DELETE") { await db.prepare("DELETE FROM pdata WHERE id=?1 AND email=?2 AND kind=?3").bind(id, email, kind).run(); return json({ ok: true }); }
+    if (method === "PUT") {
+      const d = cleanPdata(kind, body.data);
+      if (!d) return err(400, kind === "prof" ? "Bitte einen Beruf aus der Liste wählen." : "Bitte einen Namen bzw. Titel angeben.");
+      const own = await db.prepare("SELECT email FROM pdata WHERE id=?1").bind(id).first();
+      if (own && own.email !== email) return err(409, "Diese ID ist vergeben.");
+      if (!own) { const n = await db.prepare("SELECT count(*) AS n FROM pdata WHERE email=?1 AND kind=?2").bind(email, kind).first();
+        if (n.n >= KIND_MAX[kind]) return err(400, `Höchstens ${KIND_MAX[kind]} Einträge.`); }
+      await db.prepare(`INSERT INTO pdata (id,email,kind,data,sort,updated) VALUES (?1,?2,?3,?4,?5,?6)
+        ON CONFLICT(id) DO UPDATE SET data=excluded.data, sort=excluded.sort, updated=excluded.updated`)
+        .bind(id, email, kind, JSON.stringify(d), cint(body.sort, 0, 1e9, 0), now()).run();
+      return json({ ok: true, data: d });
+    }
+    return err(405, "Nicht erlaubt.");
+  }
+
   /* ----- nur Spielleitung ----- */
   if (seg[0] !== "dm") return err(404, "Unbekannte Adresse.");
   if (!isDM) return err(403, "Nur für die Spielleitung.");
@@ -407,7 +469,7 @@ export async function handle(request, env, opts = {}) {
       const e = await db.prepare("SELECT * FROM entries WHERE id = ?1").bind(r[1]).first();
       if (!e) return err(404, "Nicht gefunden.");
       const { results } = await db.prepare("SELECT email FROM entry_players WHERE entry_id = ?1").bind(r[1]).all();
-      return json({ entry: e, players: results.map(x => x.email) });
+      return json({ entry: { ...e, data: e.cat === "rezept" ? parseRecipe(e.data) : null }, players: results.map(x => x.email) });
     }
     if (method === "PUT" || (method === "POST" && !r[1])) {
       const id = r[1] || newId();
@@ -422,10 +484,11 @@ export async function handle(request, env, opts = {}) {
       if (cover) { const im = await db.prepare("SELECT id FROM images WHERE id=?1 AND entry_id=?2").bind(cover, id).first(); if (!im) cover = null; }
       const players = Array.isArray(body.players) ? [...new Set(body.players.map(p => String(p).toLowerCase()))].slice(0, 200) : [];
       const stmts = [
-        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover,data) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
           ON CONFLICT(id) DO UPDATE SET cat=excluded.cat,title=excluded.title,body=excluded.body,dm_note=excluded.dm_note,
-          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover`)
-          .bind(id, cat, title, str(body.body, LIMIT.body), str(body.dm_note, LIMIT.note), vis, chapter, Number(body.sort) || 0, now(), cover),
+          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover,data=excluded.data`)
+          .bind(id, cat, title, str(body.body, LIMIT.body), str(body.dm_note, LIMIT.note), vis, chapter, Number(body.sort) || 0, now(), cover,
+            cat === "rezept" ? JSON.stringify(cleanRecipe(body.data)) : null),
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(id),
         ...players.map(p => db.prepare("INSERT INTO entry_players (entry_id,email) VALUES (?1,?2)").bind(id, p))
       ];
@@ -572,7 +635,7 @@ export async function handle(request, env, opts = {}) {
       if (!u.results[0]) return err(404, "Nicht gefunden.");
       const ch = c.results[0];
       return json({ user: u.results[0], char: ch ? { data: JSON.parse(ch.data || "{}"), notes: ch.notes, updated: ch.updated } : null,
-        dmnote: n.results[0] || { text: "" }, grants: g.results });
+        dmnote: n.results[0] || { text: "" }, grants: g.results, my: await loadPdata(db, target) });
     }
     if (method === "PATCH") {
       const status = ["pending", "active", "blocked"].includes(body.status) ? body.status : null;
@@ -601,6 +664,7 @@ export async function handle(request, env, opts = {}) {
         db.prepare("DELETE FROM users WHERE email=?1").bind(target),
         db.prepare("DELETE FROM chars WHERE email=?1").bind(target),
         db.prepare("DELETE FROM dmnotes WHERE email=?1").bind(target),
+        db.prepare("DELETE FROM pdata WHERE email=?1").bind(target),
         db.prepare("DELETE FROM entry_players WHERE email=?1").bind(target),
         db.prepare("DELETE FROM sessions WHERE email=?1").bind(target)
       ]);
@@ -610,7 +674,7 @@ export async function handle(request, env, opts = {}) {
 
   // Sicherung: alles als JSON
   if (r[0] === "export" && method === "GET") {
-    const tables = ["users", "chapters", "entries", "entry_players", "chars", "dmnotes"];
+    const tables = ["users", "chapters", "entries", "entry_players", "chars", "dmnotes", "pdata"];
     const res = await db.batch([...tables.map(t => db.prepare(t === "users" ? "SELECT email,name,faction,status,created,last_seen FROM users" : `SELECT * FROM ${t}`)),
       db.prepare(url.searchParams.get("images") === "1" ? "SELECT * FROM images" : "SELECT id,entry_id,mime,name,w,h,size,created FROM images")]);
     return json({ ...Object.fromEntries(tables.map((t, i) => [t, res[i].results])), images: res[tables.length].results });

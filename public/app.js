@@ -3,7 +3,7 @@
 
 const CATS = [
   ["kampagne","Kampagne & Sessions"],["npc","Persönlichkeiten"],["ort","Orte"],["fraktion","Fraktionen"],
-  ["gegenstand","Gegenstände"],["lore","Geschichte & Lore"],["regeln","Regeln"],["sonstiges","Sonstiges"]
+  ["gegenstand","Gegenstände"],["rezept","Rezepte"],["lore","Geschichte & Lore"],["regeln","Regeln"],["sonstiges","Sonstiges"]
 ];
 const catName = c => (CATS.find(x => x[0] === c) || [c, c])[1];
 const $ = s => document.querySelector(s);
@@ -53,8 +53,7 @@ function setNav(){
   const h = location.hash || "#/";
   const items = [];
   if(S.me?.user?.status==="active" || S.me?.isDM){
-    items.push(["#/",S.me?.isDM?"Spieleransicht":"Start"],["#/wiki","Wiki"],["#/azeroth","Azeroth"]);
-    if(!S.me?.isDM) items.push(["#/charakter","Mein Charakter"]);
+    items.push(["#/",S.me?.isDM?"Spieleransicht":"Mein Abenteuer"],["#/wiki","Wiki"],["#/azeroth","Azeroth"]);
   }
   if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/design","Design"]); }
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
@@ -306,6 +305,13 @@ async function viewEntry(id, asEmail){
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p>`;
   if(maps.length) $("#mapbtn").onclick = () => openMap(maps, credits, e.title);
+  if(!asEmail && !S.me.isDM){
+    const row = main.querySelector(".row.noprint");
+    if(e.cat==="npc"){ row.insertAdjacentHTML("afterbegin", `<a class="btn ghost small" href="#/verbindungen?neu=${encodeURIComponent(e.id)}">${icon("people")} Als Verbindung merken</a>`); }
+    if(e.cat==="ort"){ row.insertAdjacentHTML("afterbegin", `<a class="btn ghost small" href="#/tagebuch/notizen">${icon("book")} Ins Reisetagebuch schreiben</a>`); }
+  }
+  if(e.cat==="rezept" && e.recipe){ if(!S.me.isDM && !asEmail){ try{ await loadMy(); }catch(x){} } else S.my = S.my || { item:[], prof:[] };
+    main.querySelector("article.prose").insertAdjacentHTML("beforebegin", `<div class="recipes one">${recipeHTML(e)}</div>`); }
   main.querySelectorAll('figure.img img[src^="/api/images/"]').forEach(img=>{
     const c = credits[img.getAttribute("src").slice(12)]; if(!c) return;
     const fig = img.closest("figure"); let cap = fig.querySelector("figcaption");
@@ -394,6 +400,7 @@ async function viewDmEntries(){
   $("#q").oninput=draw; $("#c").onchange=draw; $("#v").onchange=draw; draw();
 }
 const TEMPLATES = {
+  rezept: "Kurze Beschreibung: Wo wurde das Rezept gefunden, was bewirkt das Ergebnis?\n\n## Wirkung\n- \n\n## Hinweise\n- ",
   npc: "## Auf einen Blick\n- **Rolle:** \n- **Volk:** \n- **Zugehörigkeit:** \n- **Anzutreffen:** \n\n## Erscheinung\n\n\n## Was die Gruppe über sie oder ihn weiß\n",
   ort: "## Auf einen Blick\n- **Region:** \n- **Kontrolle:** \n- **Bekannt für:** \n\n## Beschreibung\n\n\n## Wichtige Personen\n- \n",
   gegenstand: "## Auf einen Blick\n- **Art:** \n- **Seltenheit:** \n- **Einstimmung:** \n\n## Beschreibung\n\n\n## Eigenschaften\n- \n",
@@ -432,6 +439,16 @@ async function viewDmEditor(id){
   <form id="ef">
    <div class="cols wide"><div><label for="e-title">Titel</label><input type="text" id="e-title" maxlength="200" required value="${esc(e.title)}"></div>
    <div><label for="e-cat">Kategorie</label><select id="e-cat">${CATS.map(c=>`<option value="${c[0]}" ${c[0]===e.cat?"selected":""}>${c[1]}</option>`).join("")}</select></div></div>
+   <fieldset id="recbox" ${e.cat==="rezept"?"":"hidden"}><legend>Rezept</legend>
+    <div class="cgrid">
+     <div><label for="r-beruf">Beruf</label><select id="r-beruf"><option value="">– kein Beruf –</option>${ALL_PROFS.map(p=>`<option ${e.data?.beruf===p?"selected":""}>${p}</option>`).join("")}</select></div>
+     <div><label for="r-rang">Nötiger Rang</label><select id="r-rang"><option value="">– egal –</option>${RANKS.map(p=>`<option ${e.data?.rang===p?"selected":""}>${p}</option>`).join("")}</select></div>
+     <div><label for="r-erg">Ergebnis</label><input type="text" id="r-erg" maxlength="80" value="${esc(e.data?.ergebnis||"")}" placeholder="z. B. Kleiner Heiltrank"></div>
+     <div><label for="r-menge">Menge</label><input type="number" id="r-menge" min="1" max="999" value="${esc(e.data?.menge||1)}"></div>
+    </div>
+    <label>Zutaten</label><div id="r-zut"></div><button type="button" class="btn ghost small" id="r-add">+ Zutat</button>
+    <p class="sub">Die Namen der Zutaten werden mit dem Inventar der Spielenden abgeglichen (Groß-/Kleinschreibung egal). Wer das Rezept sieht, bestimmst du unten bei „Wer sieht den Eintrag?“.</p>
+   </fieldset>
    <fieldset><legend>Bilder</legend>
     <div class="drop-zone" id="dz"><input type="file" id="e-files" accept="image/*" multiple hidden>
      <p><b>Bilder hierher ziehen</b> oder <button type="button" class="btn ghost small" id="pick">Bilder auswählen</button></p>
@@ -507,12 +524,21 @@ async function viewDmEditor(id){
   body.addEventListener("paste", ev=>{ const fs=[...(ev.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/")); if(fs.length){ ev.preventDefault(); upload(fs, true); } });
   $("#tpl").onclick=()=>{ const t=TEMPLATES[$("#e-cat").value]; if(!t){ toast("Für diese Kategorie gibt es keine Vorlage."); return; } if(!body.value.trim()) { body.value=t; prev(); body.focus(); } else insertAt(t); };
   drawThumbs(); prev();
+  let zut = (e.data?.zutaten||[]).map(z=>({...z}));
+  const drawZut = () => { $("#r-zut").innerHTML = zut.map((z,i)=>`<div class="zrow"><input type="text" maxlength="80" value="${esc(z.name)}" data-zn="${i}" aria-label="Zutat ${i+1}" placeholder="Zutat"><input type="number" min="1" max="999" value="${z.qty}" data-zq="${i}" aria-label="Anzahl"><button type="button" class="btn ghost small" data-zd="${i}" aria-label="Zutat entfernen">✕</button></div>`).join("") || '<p class="sub">Noch keine Zutaten.</p>';
+    $("#r-zut").querySelectorAll("[data-zn]").forEach(i=>i.oninput=()=>zut[i.dataset.zn].name=i.value);
+    $("#r-zut").querySelectorAll("[data-zq]").forEach(i=>i.oninput=()=>zut[i.dataset.zq].qty=Number(i.value)||1);
+    $("#r-zut").querySelectorAll("[data-zd]").forEach(b=>b.onclick=()=>{ zut.splice(Number(b.dataset.zd),1); drawZut(); }); };
+  $("#r-add").onclick = () => { zut.push({name:"",qty:1}); drawZut(); $("#r-zut").querySelector(`[data-zn="${zut.length-1}"]`).focus(); };
+  $("#e-cat").addEventListener("change", () => { $("#recbox").hidden = $("#e-cat").value!=="rezept"; });
+  drawZut();
   main.querySelectorAll("input[name=vis]").forEach(r=>r.onchange=()=>{ $("#pl-h").textContent = r.value==="players"?"Wer darf ihn sehen?":"Zusätzlich vorab sehen dürfen"; });
   $("#e-ch").onchange=()=>{ if($("#e-ch").value) main.querySelector("input[name=vis][value=chapter]").checked=true; };
   $("#ef").onsubmit=async ev=>{ ev.preventDefault();
     const vis=main.querySelector("input[name=vis]:checked").value;
     const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
-      players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value) };
+      players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value),
+      data: $("#e-cat").value==="rezept" ? { beruf:$("#r-beruf").value, rang:$("#r-rang").value, ergebnis:$("#r-erg").value, menge:Number($("#r-menge").value)||1, zutaten:zut.filter(z=>z.name.trim()) } : null };
     if(vis==="players"&&!payload.players.length){ toast("Bitte mindestens eine Person auswählen."); return; }
     try{ await api("dm/entries/"+e.id,"PUT",payload); S.ov=null; toast("Gespeichert."); if(isNew) location.hash="#/dm/eintrag/"+e.id; else viewDmEditor(e.id); }
     catch(err){ toast(err.message); } };
@@ -808,7 +834,11 @@ async function viewDmPlayer(email){
    <div class="cols">
     <section><h2>Charakter</h2><div class="card">${r.char?.data&&(d.race||d.cls)?`<p><b>${esc(charLine(d))}</b></p><div class="summary flat">${summaryHTML(d,u.faction).html}</div>
        ${d.look?`<h4>Aussehen</h4>${md(d.look)}`:""}${d.pers?`<h4>Persönlichkeit</h4>${md(d.pers)}`:""}${d.story?`<h4>Hintergrundgeschichte</h4>${md(d.story)}`:""}`:'<p class="sub">Noch nichts eingetragen.</p>'}</div>
-     <h2>Notizen der Person</h2><div class="card prose">${r.char?.notes?md(r.char.notes):'<p class="sub">Keine.</p>'}</div></section>
+     <h2>Notizen der Person</h2><div class="card prose">${r.char?.notes?md(r.char.notes):'<p class="sub">Keine.</p>'}</div>
+     <h2>Berufe</h2><div class="card">${r.my?.prof?.length?`<ul>${r.my.prof.map(x=>`<li><b>${esc(x.name)}</b> <span class="sub">${esc(x.rank)}</span>${x.note?` – ${esc(x.note)}`:""}</li>`).join("")}</ul>`:'<p class="sub">Keine.</p>'}</div>
+     <h2>Inventar</h2><div class="card">${r.my?.item?.length?`<ul class="zut">${r.my.item.slice().sort((a,b)=>a.name.localeCompare(b.name,"de")).map(x=>`<li><span>${esc(x.name)} <span class="sub">${label(ITEM_TYPES,x.type)}${x.equipped?" · angelegt":""}</span></span><b>${x.qty}</b></li>`).join("")}</ul>`:'<p class="sub">Leer.</p>'}</div>
+     <h2>Verbindungen</h2><div class="card">${r.my?.contact?.length?`<ul>${r.my.contact.map(x=>`<li><b>${esc(x.name)}</b> <span class="sub">${label(RELS,x.rel)}${x.place?" · "+esc(x.place):""}</span>${x.note?`<div class="sub">${esc(x.note)}</div>`:""}</li>`).join("")}</ul>`:'<p class="sub">Keine.</p>'}</div>
+     <h2>Reisetagebuch</h2><div class="card">${r.my?.journal?.length?r.my.journal.slice().sort((a,b)=>b.updated-a.updated).map(x=>`<details class="drop"><summary><span class="dt">${esc(x.title)}</span><span class="sub">${[x.day,x.place].filter(Boolean).map(esc).join(" · ")}</span></summary><div class="drop-in prose">${md(x.text||"")}</div></details>`).join(""):'<p class="sub">Keine Einträge.</p>'}</div></section>
     <section><h2>Deine Notizen zu ${esc(u.name)}</h2><div class="card"><textarea id="dmn" rows="10" aria-label="DM-Notizen">${esc(r.dmnote.text||"")}</textarea>
       <div class="spread" style="margin-top:8px"><span class="sub">Sieht nur die Spielleitung.${r.dmnote.updated?" Gespeichert "+when(r.dmnote.updated):""}</span><button class="btn small" id="dmn-save">Speichern</button></div></div>
      <h2>Nur für ${esc(u.name)} freigegeben</h2><div class="card">${r.grants.length?`<ul>${r.grants.map(g=>`<li><a href="#/dm/eintrag/${g.id}">${esc(g.title)}</a> <span class="sub">${catName(g.cat)}</span></li>`).join("")}</ul>`:'<p class="sub">Noch nichts.</p>'}
@@ -861,6 +891,14 @@ async function route(){
     const asE = S.me.isDM ? as : null;
     if(p[0]==="wiki") return await viewWiki(p[1]||"", asE);
     if(p[0]==="eintrag" && p[1]) return await viewEntry(p[1], asE);
+    if(!S.me.isDM){
+      if(p[0]==="charakter") return await viewCharSheet();
+      if(p[0]==="inventar") return await viewInventory();
+      if(p[0]==="berufe") return await viewProfessions();
+      if(p[0]==="tagebuch") return await viewJournal(p[1]);
+      if(p[0]==="verbindungen") return await viewContacts();
+      return await viewHub();
+    }
     if(p[0]==="charakter") return await viewChar();
     return await viewPlayerHome(null);
   }catch(e){ main.innerHTML=`<div class="banner warn"><b>Das hat nicht geklappt.</b><br>${esc(e.message)}</div>`; }

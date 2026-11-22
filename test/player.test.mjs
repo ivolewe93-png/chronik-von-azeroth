@@ -1,0 +1,71 @@
+// Tests für Inventar, Verbindungen, Tagebuch, Berufe und Rezepte.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { handle, _resetSchemaFlag } from "../src/api.js";
+
+function makeD1() {
+  const sql = new DatabaseSync(":memory:");
+  const stmt = (q, params = []) => ({
+    bind: (...p) => stmt(q, p),
+    all: async () => ({ results: sql.prepare(q).all(...params) }),
+    first: async () => sql.prepare(q).get(...params) ?? null,
+    run: async () => { sql.prepare(q).run(...params); return { success: true }; },
+    _exec: () => /^\s*(select|with)/i.test(q) ? { results: sql.prepare(q).all(...params) } : (sql.prepare(q).run(...params), { results: [] })
+  });
+  return { prepare: q => stmt(q), batch: async l => { sql.exec("BEGIN"); try { const r = l.map(s => s._exec()); sql.exec("COMMIT"); return r; } catch (e) { sql.exec("ROLLBACK"); throw e; } } };
+}
+const O = "https://wiki.example.com";
+async function call(env, who, method, path, body) {
+  const res = await handle(new Request(O + "/api/" + path, { method, headers: { origin: O, ...(body !== undefined ? { "content-type": "application/json" } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined }), env, { verify: async () => who });
+  return { status: res.status, data: await res.json() };
+}
+async function setup() {
+  _resetSchemaFlag();
+  const env = { DB: makeD1(), DM_EMAIL: "dm@example.com" };
+  for (const [m, n] of [["anna@example.com", "Anna"], ["ben@example.com", "Ben"]]) {
+    await call(env, m, "POST", "register", { name: n, faction: "horde" });
+    await call(env, "dm@example.com", "PATCH", "dm/users/" + m, { status: "active" });
+  }
+  return env;
+}
+
+test("Eigene Spielerdaten anlegen, prüfen, löschen", async () => {
+  const env = await setup();
+  let r = await call(env, "anna@example.com", "PUT", "my/item/i1", { data: { name: "Friedensblume", qty: 3, type: "material", note: "aus Durotar" } });
+  assert.equal(r.status, 200);
+  r = await call(env, "anna@example.com", "PUT", "my/item/i2", { data: { name: "", qty: 1 } }); assert.equal(r.status, 400);
+  r = await call(env, "anna@example.com", "PUT", "my/item/i3", { data: { name: "Trank", qty: -5, type: "<script>" } });
+  assert.equal(r.data.data.qty, 0); assert.equal(r.data.data.type, "sonstiges");
+  await call(env, "anna@example.com", "PUT", "my/contact/c1", { data: { name: "Thrall", rel: "verbuendet", place: "Orgrimmar" } });
+  await call(env, "anna@example.com", "PUT", "my/journal/j1", { data: { title: "Ankunft", text: "Wir kamen an." } });
+  r = await call(env, "anna@example.com", "PUT", "my/prof/p1", { data: { name: "Hexerei" } }); assert.equal(r.status, 400);
+  await call(env, "anna@example.com", "PUT", "my/prof/p1", { data: { name: "Alchemie", rank: "Geselle" } });
+  r = await call(env, "anna@example.com", "PUT", "my/schatz/x1", { data: { name: "x" } }); assert.equal(r.status, 400);
+  r = await call(env, "anna@example.com", "GET", "my");
+  assert.equal(r.data.item.length, 2); assert.equal(r.data.contact[0].name, "Thrall"); assert.equal(r.data.prof[0].rank, "Geselle"); assert.equal(r.data.journal.length, 1);
+  // Fremde Daten: Ben sieht nichts von Anna und kann Annas IDs nicht überschreiben
+  r = await call(env, "ben@example.com", "GET", "my"); assert.equal(r.data.item.length, 0);
+  r = await call(env, "ben@example.com", "PUT", "my/item/i1", { data: { name: "Geklaut" } }); assert.equal(r.status, 409);
+  await call(env, "ben@example.com", "DELETE", "my/item/i1");
+  r = await call(env, "anna@example.com", "GET", "my"); assert.equal(r.data.item.find(i => i.id === "i1").name, "Friedensblume");
+  // DM sieht die Daten im Spielerprofil
+  r = await call(env, "dm@example.com", "GET", "dm/users/anna@example.com"); assert.equal(r.data.my.item.length, 2);
+  // Löschen
+  await call(env, "anna@example.com", "DELETE", "my/item/i3");
+  r = await call(env, "anna@example.com", "GET", "my"); assert.equal(r.data.item.length, 1);
+  // Wartende Konten haben keinen Zugriff
+  await call(env, "neu@example.com", "POST", "register", { name: "Neu" });
+  r = await call(env, "neu@example.com", "PUT", "my/item/n1", { data: { name: "x" } }); assert.equal(r.status, 403);
+});
+
+test("Rezepte mit Zutaten als Eintrag", async () => {
+  const env = await setup();
+  let r = await call(env, "dm@example.com", "PUT", "dm/entries/r1", { cat: "rezept", title: "Heiltrank", body: "Ein einfacher Trank.", vis: "players", players: ["anna@example.com"],
+    data: { beruf: "Alchemie", ergebnis: "Kleiner Heiltrank", menge: 2, rang: "Lehrling", zutaten: [{ name: "Friedensblume", qty: 2 }, { name: "Silberblatt", qty: 1 }, { name: "", qty: 3 }] } });
+  assert.equal(r.status, 200);
+  r = await call(env, "dm@example.com", "GET", "dm/entries/r1"); assert.equal(r.data.entry.data.zutaten.length, 2); assert.equal(r.data.entry.data.menge, 2);
+  r = await call(env, "anna@example.com", "GET", "entries"); const e = r.data.entries.find(x => x.id === "r1");
+  assert.equal(e.recipe.beruf, "Alchemie"); assert.equal(e.recipe.zutaten[0].name, "Friedensblume");
+  r = await call(env, "ben@example.com", "GET", "entries"); assert.ok(!r.data.entries.some(x => x.id === "r1"));
+});
