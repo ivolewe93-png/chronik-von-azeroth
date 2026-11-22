@@ -138,11 +138,14 @@ export async function handle(request, env, opts = {}) {
     if (!validEmail(em)) return err(400, "Bitte gib eine gültige E-Mail-Adresse an.");
     if (pw.length < MIN_PW || pw.length > 200) return err(400, `Das Passwort braucht mindestens ${MIN_PW} Zeichen.`);
     if (!name) return err(400, "Bitte gib einen Namen an.");
-    if (dmEmails(env).includes(em)) return err(403, "Diese Adresse gehört der Spielleitung. Melde dich an und lege dein Passwort unter „Konto“ fest.");
-    if (await db.prepare("SELECT 1 FROM users WHERE email=?1").bind(em).first()) return err(409, "Für diese E-Mail gibt es schon ein Konto. Bitte melde dich an.");
-    const faction = ["horde", "alli", ""].includes(body.faction) ? body.faction : "";
-    const status = env.AUTO_APPROVE === "1" ? "active" : "pending";
-    await db.prepare("INSERT INTO users (email,name,faction,status,created,pw_hash) VALUES (?1,?2,?3,?4,?5,?6)")
+    const isDmMail = dmEmails(env).includes(em);
+    const existing = await db.prepare("SELECT pw_hash FROM users WHERE email=?1").bind(em).first();
+    // Die Spielleitung darf ihr Konto genau einmal selbst anlegen: solange für ihre Adresse noch kein Passwort existiert
+    if (existing && (!isDmMail || existing.pw_hash)) return err(409, "Für diese E-Mail gibt es schon ein Konto. Bitte melde dich an.");
+    const faction = isDmMail ? "" : (["horde", "alli", ""].includes(body.faction) ? body.faction : "");
+    const status = isDmMail || env.AUTO_APPROVE === "1" ? "active" : "pending";
+    if (existing) await db.prepare("UPDATE users SET pw_hash=?1, status='active' WHERE email=?2").bind(await hashPassword(pw), em).run();
+    else await db.prepare("INSERT INTO users (email,name,faction,status,created,pw_hash) VALUES (?1,?2,?3,?4,?5,?6)")
       .bind(em, name, faction, status, now(), await hashPassword(pw)).run();
     await noteFail(db, "signup:" + ip, 10, 3600000);
     const res = json({ ok: true, user: { name, faction, status } });

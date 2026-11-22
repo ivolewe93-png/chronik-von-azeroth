@@ -99,6 +99,7 @@ function viewLogin(){
     <p class="err" id="l-err" role="alert"></p>
     <div class="spread"><a href="#/" id="l-new">Noch kein Konto? Hier beginnen</a><button class="btn big" type="submit">Anmelden</button></div>
     <p class="sub">Passwort vergessen? Sag der Spielleitung Bescheid. Sie kann dir ein neues erzeugen.</p>
+    <p class="sub"><a href="#/einrichten">Spielleitung: Zugang zum ersten Mal einrichten</a></p>
    </form>`;
   drawStars();
   $("#l-new").onclick = ev => { ev.preventDefault(); OB.stage="welcome"; obSave(); location.hash="#/"; route(); };
@@ -110,6 +111,26 @@ function viewLogin(){
     catch(e){ $("#l-err").textContent=e.message; b.disabled=false; $("#l-pw").select(); }
   };
   $("#l-mail").focus();
+}
+function viewDmSetup(){
+  document.body.classList.add("onboarding");
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1>Zugang der Spielleitung</h1><p>Lege einmalig das Passwort für deine DM-Adresse fest.</p></div></section>
+   <form id="setup" class="card regform narrow" novalidate>
+    <label for="s-mail">DM-E-Mail</label><input type="email" id="s-mail" required autocomplete="username" maxlength="254">
+    <label for="s-pw">Passwort (mindestens 10 Zeichen)</label><input type="password" id="s-pw" required autocomplete="new-password" maxlength="200">
+    <label for="s-pw2">Passwort wiederholen</label><input type="password" id="s-pw2" required autocomplete="new-password" maxlength="200">
+    <p class="err" id="s-err" role="alert"></p>
+    <div class="spread"><a href="#/anmelden">Zur Anmeldung</a><button class="btn big" type="submit">Zugang anlegen</button></div>
+    <p class="sub">Das geht nur für die hinterlegte DM-Adresse und nur, solange dafür noch kein Passwort existiert.</p>
+   </form>`;
+  drawStars();
+  $("#setup").onsubmit = async ev => { ev.preventDefault();
+    const email=$("#s-mail").value.trim(), pw=$("#s-pw").value;
+    if(pw.length<10){ $("#s-err").textContent="Das Passwort braucht mindestens 10 Zeichen."; return; }
+    if(pw!==$("#s-pw2").value){ $("#s-err").textContent="Die beiden Passwörter stimmen nicht überein."; return; }
+    try{ await api("auth/signup","POST",{email, password:pw, name:"Spielleitung"}); toast("Zugang angelegt."); await afterLogin(); }
+    catch(e){ $("#s-err").textContent=e.message; }
+  };
 }
 function viewAccount(){
   const needCurrent = S.me.hasPassword && S.me.via==="session";
@@ -567,6 +588,7 @@ async function route(){
   try{
     document.body.classList.remove("onboarding");
     if(p[0]==="anmelden") return S.me ? afterLogin() : viewLogin();
+    if(p[0]==="einrichten") return S.me ? afterLogin() : viewDmSetup();
     if(!S.me || (!S.me.isDM && !S.me.user)) return viewOnboarding();
     if(p[0]==="konto") return viewAccount();
     if(p[0]==="azeroth") return viewAzeroth();

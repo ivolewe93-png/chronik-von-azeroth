@@ -60,8 +60,12 @@ test("Konto anlegen, Sitzung, abmelden, wieder anmelden", async () => {
 test("Sperre nach Fehlversuchen und geschützte DM-Adresse", async () => {
   _resetSchemaFlag();
   const env = { DB: makeD1(), DM_EMAIL: "dm@example.com" };
-  let r = await call(env, "POST", "auth/signup", { email: "dm@example.com", password: "ich-bin-der-dm", name: "Fake" });
-  assert.equal(r.status, 403);
+  // DM legt sein Konto einmal selbst an, danach ist die Adresse vergeben
+  let r = await call(env, "POST", "auth/signup", { email: "dm@example.com", password: "ich-bin-der-dm", name: "Ivo" });
+  assert.equal(r.status, 200); assert.equal(r.data.user.status, "active");
+  r = await call(env, "GET", "me", undefined, { cookie: r.cookie }); assert.equal(r.data.isDM, true);
+  r = await call(env, "POST", "auth/signup", { email: "dm@example.com", password: "uebernahme-versuch", name: "Fake" });
+  assert.equal(r.status, 409);
   await call(env, "POST", "auth/signup", { email: "ben@example.com", password: "fuer-die-allianz", name: "Ben" });
   for (let i = 0; i < 10; i++) await call(env, "POST", "auth/login", { email: "ben@example.com", password: "falsch" + i });
   r = await call(env, "POST", "auth/login", { email: "ben@example.com", password: "fuer-die-allianz" });

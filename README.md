@@ -32,7 +32,7 @@ Läuft kostenlos bei Cloudflare: **Pages** (Website), **D1** (Datenbank) und eig
 - **Vorschau:** die Chronik genau so sehen, wie eine bestimmte Person sie sieht
 - **Sicherung:** alle Daten als JSON-Datei herunterladen
 
-**Sicherheit:** Was Spielende sehen dürfen, entscheidet der Server, nicht der Browser. DM-Notizen und verborgene Einträge verlassen die Datenbank nur, wenn die Spielleitung sie abruft. Jede Anfrage braucht eine gültige Sitzung. Passwörter liegen nur als PBKDF2-Hash mit Salz in der Datenbank, Sitzungen nur als Hash ihres Tokens. Das Cookie ist HttpOnly, Secure und SameSite=Lax. Nach 10 Fehlversuchen ist eine Adresse 15 Minuten gesperrt. Die DM-Adresse kann niemand neu registrieren; der Export enthält keine Passwörter.
+**Sicherheit:** Was Spielende sehen dürfen, entscheidet der Server, nicht der Browser. DM-Notizen und verborgene Einträge verlassen die Datenbank nur, wenn die Spielleitung sie abruft. Jede Anfrage braucht eine gültige Sitzung. Passwörter liegen nur als PBKDF2-Hash mit Salz in der Datenbank, Sitzungen nur als Hash ihres Tokens. Das Cookie ist HttpOnly, Secure und SameSite=Lax. Nach 10 Fehlversuchen ist eine Adresse 15 Minuten gesperrt. Die DM-Adresse lässt sich nur einmal einrichten (unter „Anmelden → Spielleitung: Zugang zum ersten Mal einrichten“), solange für sie kein Passwort existiert; der Export enthält keine Passwörter.
 
 ---
 
