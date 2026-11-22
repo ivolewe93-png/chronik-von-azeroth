@@ -53,3 +53,31 @@ test("Design speichern, säubern und öffentlich lesen", async () => {
   r = await call(env, "dm@example.com", "DELETE", "dm/theme"); assert.equal(r.status, 200);
   r = await call(env, null, "GET", "theme"); assert.equal(r.data.theme, null); assert.deepEqual(r.data.images, {});
 });
+
+test("Bildnachweise für Hintergrund und Eintragsbilder", async () => {
+  _resetSchemaFlag();
+  const env = { DB: makeD1(), DM_EMAIL: "dm@example.com" };
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  await call(env, "dm@example.com", "PUT", "dm/theme/img/bg", { mime: "image/png", data: png });
+  let r = await call(env, "dm@example.com", "PUT", "dm/theme/credit/bg", { credit: { type: "unsplash", author: "<script>Max</script>", url: "javascript:alert(1)" } });
+  assert.equal(r.status, 200); assert.equal(r.data.credit.author, "scriptMax/script"); assert.equal(r.data.credit.url, undefined);
+  r = await call(env, "dm@example.com", "PUT", "dm/theme/credit/bg", { credit: { type: "erfunden" } });
+  assert.equal(r.data.credit, null);
+  await call(env, "dm@example.com", "PUT", "dm/theme/credit/bg", { credit: { type: "blizzard", title: "Sturmwind", url: "https://worldofwarcraft.blizzard.com/" } });
+  r = await call(env, null, "GET", "theme"); assert.equal(r.data.credits.bg.type, "blizzard"); assert.equal(r.data.credits.bg.url, "https://worldofwarcraft.blizzard.com/");
+  // Bild löschen entfernt auch den Nachweis
+  await call(env, "dm@example.com", "DELETE", "dm/theme/img/bg");
+  r = await call(env, null, "GET", "theme"); assert.deepEqual(r.data.credits, {});
+  // Eintragsbild mit Nachweis, sichtbar nur mit dem Eintrag
+  await call(env, "dm@example.com", "PUT", "dm/entries/e1", { cat: "orte", title: "Orgrimmar", body: "x", vis: "dm" });
+  r = await call(env, "dm@example.com", "POST", "dm/images", { entry_id: "e1", mime: "image/png", data: png, name: "o.png" });
+  const id = r.data.id;
+  r = await call(env, "dm@example.com", "PATCH", "dm/images/" + id, { credit: { type: "screenshot", author: "Ivo" } }); assert.equal(r.status, 200);
+  r = await call(env, "dm@example.com", "GET", "dm/images?entry=e1"); assert.equal(r.data.images[0].credit.author, "Ivo");
+  await call(env, "anna@example.com", "POST", "register", { name: "Anna" });
+  await call(env, "dm@example.com", "PATCH", "dm/users/anna@example.com", { status: "active" });
+  r = await call(env, "anna@example.com", "GET", "credits"); assert.equal(r.data.items.length, 0);
+  await call(env, "dm@example.com", "PATCH", "dm/entries/e1", { vis: "all" });
+  r = await call(env, "anna@example.com", "GET", "credits"); assert.equal(r.data.items.length, 1); assert.equal(r.data.items[0].entry, "Orgrimmar");
+  r = await call(env, "anna@example.com", "GET", "entries/e1"); assert.equal(r.data.credits[id].type, "screenshot");
+});

@@ -63,8 +63,35 @@
     document.title = title;
     const b = document.querySelector(".brand span:last-child"); if (b) b.textContent = title;
   }
+  // Bildnachweise: aus den Angaben der Spielleitung wird ein fertiger Hinweistext
+  const SOURCE = { unsplash: "Unsplash", pexels: "Pexels", pixabay: "Pixabay" };
+  const CREDIT_TYPES = [
+    ["blizzard", "Offizielles Bild von Blizzard (Artwork, Website, Trailer)"],
+    ["screenshot", "Eigener Screenshot aus World of Warcraft"],
+    ["unsplash", "Unsplash"], ["pexels", "Pexels"], ["pixabay", "Pixabay"],
+    ["cc", "Creative-Commons-Bild (z. B. Wikimedia Commons)"],
+    ["own", "Selbst gemacht (gezeichnet, fotografiert, KI-erzeugt)"],
+    ["other", "Andere Quelle"]
+  ];
+  const BLIZZ = "© Blizzard Entertainment, Inc.";
+  function creditText(c) {
+    if (!c || !c.type) return "";
+    const q = c.title ? `„${c.title}“` : "", by = c.author ? ` von ${c.author}` : "";
+    let t;
+    switch (c.type) {
+      case "blizzard": t = `${q ? q + ": " : ""}Bild ${BLIZZ}`; break;
+      case "screenshot": t = `${q ? q + ": " : ""}Screenshot aus World of Warcraft${c.author ? `, aufgenommen von ${c.author}` : ""}. World of Warcraft ${BLIZZ}`; break;
+      case "unsplash": case "pexels": case "pixabay": t = `Foto ${q ? q + " " : ""}${by.trim()} auf ${SOURCE[c.type]}`.replace(/\s+/g, " ").trim() + (c.license ? ` (${c.license})` : ` (${SOURCE[c.type]}-Lizenz)`); break;
+      case "cc": t = `${q || "Bild"}${by}, Lizenz: ${c.license || "Creative Commons"}`; break;
+      case "own": t = `${q ? q + ": " : "Bild: "}${c.author || "eigenes Werk"}${c.author ? " (eigenes Werk)" : ""}`; break;
+      default: t = `${q ? q + " " : "Bild "}${c.author ? "© " + c.author : "(Quelle siehe Link)"}${c.license ? `, ${c.license}` : ""}`;
+    }
+    return c.note ? `${t}. ${c.note}` : t;
+  }
+  const NOTICE = "World of Warcraft, Warcraft und Blizzard Entertainment sind Marken oder eingetragene Marken von Blizzard Entertainment, Inc. in den USA und/oder anderen Ländern. Inhalte und Bilder aus World of Warcraft © Blizzard Entertainment, Inc. Dies ist eine private, nicht-kommerzielle Fanseite und steht in keiner Verbindung zu Blizzard Entertainment.";
   const THEME = {
-    FONTS, DEFAULT, saved: null, images: {},
+    FONTS, DEFAULT, saved: null, images: {}, credits: {},
+    CREDIT_TYPES, creditText, NOTICE,
     apply,
     reset() { apply(THEME.saved, THEME.images); },
     async load() {
@@ -72,7 +99,7 @@
         const r = await fetch("/api/theme", { credentials: "same-origin" });
         if (!r.ok) return;
         const d = await r.json();
-        THEME.saved = d.theme; THEME.images = d.images || {};
+        THEME.saved = d.theme; THEME.images = d.images || {}; THEME.credits = d.credits || {};
         try { localStorage.setItem("theme-cache", JSON.stringify(d)); } catch (e) {}
         apply(THEME.saved, THEME.images);
       } catch (e) {}
@@ -81,7 +108,7 @@
   window.THEME = THEME;
   try {
     const c = JSON.parse(localStorage.getItem("theme-cache") || "null");
-    if (c) { THEME.saved = c.theme; THEME.images = c.images || {}; apply(c.theme, c.images); }
+    if (c) { THEME.saved = c.theme; THEME.images = c.images || {}; THEME.credits = c.credits || {}; apply(c.theme, c.images); }
   } catch (e) {}
   THEME.load();
   document.addEventListener("DOMContentLoaded", () => THEME.reset());

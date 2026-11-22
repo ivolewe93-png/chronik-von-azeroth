@@ -45,6 +45,8 @@ async function ensureSchema(db) {
   if (!cols.some(c => c.name === "cover")) await db.prepare("ALTER TABLE entries ADD COLUMN cover TEXT").run();
   const { results: ucols } = await db.prepare("PRAGMA table_info(users)").all();
   if (!ucols.some(c => c.name === "pw_hash")) await db.prepare("ALTER TABLE users ADD COLUMN pw_hash TEXT").run();
+  const { results: icols } = await db.prepare("PRAGMA table_info(images)").all();
+  if (!icols.some(c => c.name === "credit")) await db.prepare("ALTER TABLE images ADD COLUMN credit TEXT").run();
   schemaReady = true;
 }
 export function _resetSchemaFlag() { schemaReady = false; } // nur für Tests
@@ -107,6 +109,17 @@ function cleanTheme(t) {
 }
 const THEME_SLOTS = ["bg", "hero"];
 
+/* ---------- Bildnachweise ---------- */
+const CREDIT_TYPES = ["blizzard", "screenshot", "unsplash", "pexels", "pixabay", "cc", "own", "other"];
+function cleanCredit(c) {
+  if (!c || typeof c !== "object" || !CREDIT_TYPES.includes(c.type)) return null;
+  const s = (v, n) => typeof v === "string" ? v.replace(/[<>]/g, "").trim().slice(0, n) : "";
+  const out = { type: c.type, author: s(c.author, 120), title: s(c.title, 160), license: s(c.license, 80), note: s(c.note, 300) };
+  const u = s(c.url, 500); if (/^https?:\/\/[^\s"']+$/i.test(u)) out.url = u;
+  return out;
+}
+const parseCredit = v => { try { return v ? cleanCredit(JSON.parse(v)) : null; } catch (e) { return null; } };
+
 /* ---------- Anmeldung mit Passwort ---------- */
 const DAY = 86400000;
 const normEmail = e => String(e || "").trim().toLowerCase();
@@ -159,7 +172,11 @@ export async function handle(request, env, opts = {}) {
     const rows = (await db.prepare("SELECT key, updated, length(value) AS n FROM settings").all()).results;
     const t = await db.prepare("SELECT value FROM settings WHERE key='theme'").first();
     const imgs = {}; for (const r of rows) if (r.key.startsWith("img:")) imgs[r.key.slice(4)] = r.updated;
-    return new Response(JSON.stringify({ theme: t ? cleanTheme(JSON.parse(t.value)) : null, images: imgs }), {
+    const credits = {};
+    for (const r of (await db.prepare("SELECT key, value FROM settings WHERE key LIKE 'credit:%'").all()).results) {
+      const c = parseCredit(r.value); if (c && imgs[r.key.slice(7)]) credits[r.key.slice(7)] = c;
+    }
+    return new Response(JSON.stringify({ theme: t ? cleanTheme(JSON.parse(t.value)) : null, images: imgs, credits }), {
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   }
   if (seg0(path) === "theme" && path.startsWith("theme/img/") && method === "GET") {
@@ -314,7 +331,19 @@ export async function handle(request, env, opts = {}) {
   if (seg[0] === "entries" && seg[1] && method === "GET") {
     const list = await visibleEntries(db, email);
     const e = list.find(x => x.id === seg[1]);
-    return e ? json({ entry: forPlayer(e) }) : err(404, "Nicht gefunden.");
+    if (!e) return err(404, "Nicht gefunden.");
+    const credits = {};
+    for (const im of (await db.prepare("SELECT id, credit FROM images WHERE entry_id=?1 AND credit IS NOT NULL").bind(e.id).all()).results) {
+      const c = parseCredit(im.credit); if (c) credits[im.id] = c;
+    }
+    return json({ entry: forPlayer(e), credits });
+  }
+  // Alle Bildnachweise der Einträge, die diese Person sehen darf
+  if (path === "credits" && method === "GET") {
+    const list = await visibleEntries(db, email), ids = new Map(list.map(x => [x.id, x.title]));
+    const { results } = await db.prepare("SELECT id, entry_id, name, credit FROM images WHERE credit IS NOT NULL ORDER BY created").all();
+    const items = results.filter(r => ids.has(r.entry_id)).map(r => ({ id: r.id, entry_id: r.entry_id, entry: ids.get(r.entry_id), name: r.name, credit: parseCredit(r.credit) })).filter(r => r.credit);
+    return json({ items });
   }
   /* ----- nur Spielleitung ----- */
   if (seg[0] !== "dm") return err(404, "Unbekannte Adresse.");
@@ -327,13 +356,22 @@ export async function handle(request, env, opts = {}) {
     return json({ ok: true, theme: t });
   }
   if (path === "dm/theme" && method === "DELETE") {
-    await db.prepare("DELETE FROM settings WHERE key='theme' OR key LIKE 'img:%'").run();
+    await db.prepare("DELETE FROM settings WHERE key='theme' OR key LIKE 'img:%' OR key LIKE 'credit:%'").run();
     return json({ ok: true });
+  }
+  if (path.startsWith("dm/theme/credit/") && method === "PUT") {
+    const slot = path.slice(16);
+    if (!THEME_SLOTS.includes(slot)) return err(404, "Nicht gefunden.");
+    const c = cleanCredit(body.credit);
+    if (!c) await db.prepare("DELETE FROM settings WHERE key=?1").bind("credit:" + slot).run();
+    else await db.prepare(`INSERT INTO settings (key,value,updated) VALUES (?1,?2,?3)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind("credit:" + slot, JSON.stringify(c), now()).run();
+    return json({ ok: true, credit: c });
   }
   if (path.startsWith("dm/theme/img/") && (method === "PUT" || method === "DELETE")) {
     const slot = path.slice(13);
     if (!THEME_SLOTS.includes(slot)) return err(404, "Nicht gefunden.");
-    if (method === "DELETE") { await db.prepare("DELETE FROM settings WHERE key=?1").bind("img:" + slot).run(); return json({ ok: true }); }
+    if (method === "DELETE") { await db.prepare("DELETE FROM settings WHERE key=?1 OR key=?2").bind("img:" + slot, "credit:" + slot).run(); return json({ ok: true }); }
     const mime = IMAGE_TYPES.includes(body.mime) ? body.mime : null;
     if (!mime) return err(400, "Nur WebP, JPEG, PNG oder GIF.");
     const data = String(body.data || "");
@@ -453,8 +491,8 @@ export async function handle(request, env, opts = {}) {
   if (r[0] === "images") {
     if (method === "GET" && !r[1]) {
       const entry = url.searchParams.get("entry") || "";
-      const { results } = await db.prepare("SELECT id, entry_id, mime, name, w, h, size, created FROM images WHERE entry_id = ?1 ORDER BY created").bind(entry).all();
-      return json({ images: results });
+      const { results } = await db.prepare("SELECT id, entry_id, mime, name, w, h, size, created, credit FROM images WHERE entry_id = ?1 ORDER BY created").bind(entry).all();
+      return json({ images: results.map(x => ({ ...x, credit: parseCredit(x.credit) })) });
     }
     if (method === "POST" && !r[1]) {
       const entry = String(body.entry_id || "");
@@ -469,6 +507,12 @@ export async function handle(request, env, opts = {}) {
       await db.prepare("INSERT INTO images (id,entry_id,mime,data,name,w,h,size,created) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)")
         .bind(id, entry, mime, data, str(body.name, 120), Number(body.w) || null, Number(body.h) || null, size, now()).run();
       return json({ ok: true, id, size });
+    }
+    if (method === "PATCH" && r[1]) {
+      const c = cleanCredit(body.credit);
+      if (!await db.prepare("SELECT 1 FROM images WHERE id=?1").bind(r[1]).first()) return err(404, "Nicht gefunden.");
+      await db.prepare("UPDATE images SET credit=?1 WHERE id=?2").bind(c ? JSON.stringify(c) : null, r[1]).run();
+      return json({ ok: true, credit: c });
     }
     if (method === "DELETE" && r[1]) {
       await db.batch([

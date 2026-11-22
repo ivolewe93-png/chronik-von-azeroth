@@ -298,11 +298,18 @@ async function viewWiki(cat, asEmail){
 async function viewEntry(id, asEmail){
   let e;
   if(asEmail){ const {entries}=await api("entries?as="+encodeURIComponent(asEmail)); e=entries.find(x=>x.id===id); if(!e){ main.innerHTML=`<div class="banner warn">Diesen Eintrag sieht ${esc(asEmail)} nicht.</div>`; return; } }
-  else { try { e=(await api("entries/"+encodeURIComponent(id))).entry; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
+  let credits = {};
+  if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
   main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">${catName(e.cat)}</p><h1>${esc(e.title)}</h1>
    <div class="row noprint" style="margin:4px 0 16px"><button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p>`;
+  main.querySelectorAll('figure.img img[src^="/api/images/"]').forEach(img=>{
+    const c = credits[img.getAttribute("src").slice(12)]; if(!c) return;
+    const fig = img.closest("figure"); let cap = fig.querySelector("figcaption");
+    if(!cap){ cap=document.createElement("figcaption"); fig.appendChild(cap); }
+    const sm=document.createElement("small"); sm.className="credit"; sm.innerHTML=creditHTML(c); cap.appendChild(sm);
+  });
 }
 async function viewChar(){
   const { char } = await api("char");
@@ -453,10 +460,18 @@ async function viewDmEditor(id){
   const drawThumbs = () => {
     $("#thumbs").innerHTML = images.length ? images.map(im=>`<div class="thumb ${im.id===cover?"is-cover":""}"><img src="/api/images/${im.id}" alt="${esc(im.name||"")}" loading="lazy">
       <div class="thumb-act"><button type="button" class="btn small" data-ins="${im.id}">In Text</button><button type="button" class="btn ghost small" data-cov="${im.id}">${im.id===cover?"Titelbild ✓":"Als Titelbild"}</button>
-      <span class="confirm" data-box="${im.id}"><button type="button" class="btn danger small" data-del="${im.id}" aria-label="Bild löschen">Löschen</button></span></div></div>`).join("")
+      <button type="button" class="btn ghost small ${im.credit?"":"warnbtn"}" data-cr="${im.id}">${im.credit?"Nachweis ✓":"Nachweis fehlt"}</button>
+      <span class="confirm" data-box="${im.id}"><button type="button" class="btn danger small" data-del="${im.id}" aria-label="Bild löschen">Löschen</button></span></div>
+      <div class="thumb-credit" data-crbox="${im.id}" hidden></div></div>`).join("")
       : '<p class="sub">Noch keine Bilder.</p>';
     $("#thumbs").querySelectorAll("[data-ins]").forEach(b=>b.onclick=()=>{ const im=images.find(x=>x.id===b.dataset.ins); insertAt(`![${(im.name||"Bild").replace(/\.[a-z0-9]+$/i,"").replace(/[\[\]]/g,"")}](bild:${im.id})`); });
     $("#thumbs").querySelectorAll("[data-cov]").forEach(b=>b.onclick=()=>{ cover = cover===b.dataset.cov ? null : b.dataset.cov; drawThumbs(); prev(); });
+    $("#thumbs").querySelectorAll("[data-cr]").forEach(b=>b.onclick=()=>{
+      const box=$("#thumbs").querySelector(`[data-crbox="${b.dataset.cr}"]`), im=images.find(x=>x.id===b.dataset.cr);
+      if(!box.hidden){ box.hidden=true; box.closest(".thumb").classList.remove("editing"); return; }
+      box.hidden=false; box.closest(".thumb").classList.add("editing"); creditForm(box, im.credit, async c=>{ const r=await api("dm/images/"+im.id,"PATCH",{credit:c}); im.credit=r.credit;
+        b.textContent = im.credit?"Nachweis ✓":"Nachweis fehlt"; b.classList.toggle("warnbtn", !im.credit); });
+    });
     $("#thumbs").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>confirmInline($("#thumbs").querySelector(`[data-box="${b.dataset.del}"]`),"Löschen?",async()=>{
       await api("dm/images/"+b.dataset.del,"DELETE"); images=images.filter(x=>x.id!==b.dataset.del); if(cover===b.dataset.del) cover=null;
       body.value = body.value.replace(new RegExp("\\n?!\\[[^\\]]*\\]\\(bild:"+b.dataset.del+"\\)\\n?","g"),"\n"); drawThumbs(); prev(); toast("Bild gelöscht."); }));
@@ -519,6 +534,54 @@ async function viewDmInbox(){
 
 /* ---------- DM: Kapitel ---------- */
 
+
+/* ---------- Bildnachweise ---------- */
+function creditHTML(c){
+  if(!c) return "";
+  const t = esc(THEME.creditText(c));
+  return c.url ? `${t} · <a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer nofollow">Quelle</a>` : t;
+}
+// Formular für einen Nachweis; onSave bekommt das Objekt (oder null zum Entfernen)
+function creditForm(box, c, onSave){
+  c = c || {};
+  const id = "cr"+Math.random().toString(36).slice(2,7);
+  box.innerHTML = `<div class="creditform">
+    <label for="${id}-t">Herkunft des Bildes</label>
+    <select id="${id}-t"><option value="">– noch kein Nachweis –</option>${THEME.CREDIT_TYPES.map(([v,l])=>`<option value="${v}" ${c.type===v?"selected":""}>${l}</option>`).join("")}</select>
+    <div class="two"><div><label for="${id}-a">Urheber / Name</label><input type="text" id="${id}-a" maxlength="120" value="${esc(c.author||"")}" placeholder="z. B. Fotograf oder dein Name"></div>
+     <div><label for="${id}-ti">Titel des Bildes <span class="sub">(optional)</span></label><input type="text" id="${id}-ti" maxlength="160" value="${esc(c.title||"")}"></div></div>
+    <div class="two"><div><label for="${id}-u">Link zur Quelle <span class="sub">(optional)</span></label><input id="${id}-u" type="url" maxlength="500" value="${esc(c.url||"")}" placeholder="https://…"></div>
+     <div><label for="${id}-l">Lizenz <span class="sub">(bei Creative Commons nötig)</span></label><input type="text" id="${id}-l" maxlength="80" value="${esc(c.license||"")}" placeholder="z. B. CC BY-SA 4.0"></div></div>
+    <label for="${id}-n">Zusatz <span class="sub">(optional)</span></label><input type="text" id="${id}-n" maxlength="300" value="${esc(c.note||"")}" placeholder="z. B. Ausschnitt, bearbeitet">
+    <p class="credit-prev" id="${id}-p"></p>
+    <div class="row"><button type="button" class="btn small" id="${id}-s">Nachweis speichern</button><span class="sub" id="${id}-m"></span></div></div>`;
+  const read = () => { const t=$("#"+id+"-t").value; if(!t) return null;
+    return { type:t, author:$("#"+id+"-a").value.trim(), title:$("#"+id+"-ti").value.trim(), url:$("#"+id+"-u").value.trim(), license:$("#"+id+"-l").value.trim(), note:$("#"+id+"-n").value.trim() }; };
+  const upd = () => { const x=read(); $("#"+id+"-p").innerHTML = x ? "So erscheint es: <i>"+creditHTML(x)+"</i>" : '<span class="sub">Ohne Nachweis wird das Bild in den Bildnachweisen nicht aufgeführt.</span>'; };
+  box.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",upd));
+  $("#"+id+"-s").onclick = async () => { const x=read(); if(x && x.url && !/^https?:\/\//i.test(x.url)){ $("#"+id+"-m").textContent="Der Link muss mit https:// beginnen."; return; }
+    try{ await onSave(x); $("#"+id+"-m").textContent="Gespeichert."; }catch(e){ $("#"+id+"-m").textContent=e.message; } };
+  upd();
+}
+function renderFooter(){
+  const f=$("#foot"); if(!f) return;
+  f.innerHTML = `<p>${esc(THEME.NOTICE)}</p><p><a href="#/bildnachweise">Bildnachweise</a></p>`;
+}
+async function viewCredits(){
+  await THEME.load();
+  const tc = THEME.credits||{}, ti = THEME.images||{};
+  const slot = (k,label) => ti[k] ? `<li><img class="cthumb" src="/api/theme/img/${k}?v=${Number(ti[k])}" alt=""><div><b>${label}</b><br>${tc[k]?creditHTML(tc[k]):'<span class="sub">Kein Nachweis hinterlegt.</span>'}</div></li>` : "";
+  let items = [];
+  if(S.me && (S.me.isDM || S.me.user?.status==="active")){ try{ items = (await api("credits")).items; }catch(e){} }
+  const byEntry = {}; items.forEach(it=>{ (byEntry[it.entry_id] ||= { title: it.entry, list: [] }).list.push(it); });
+  const design = slot("bg","Seitenhintergrund") + slot("hero","Kopfbild");
+  main.innerHTML = `<h1>Bildnachweise</h1>
+   <div class="card"><h2>Rechtlicher Hinweis</h2><p>${esc(THEME.NOTICE)}</p></div>
+   ${design?`<h2>Gestaltung der Seite</h2><ul class="credits">${design}</ul>`:""}
+   ${Object.keys(byEntry).length?`<h2>Bilder in der Chronik</h2>${Object.entries(byEntry).map(([id,g])=>`<h3><a href="#/eintrag/${esc(id)}">${esc(g.title)}</a></h3><ul class="credits">${g.list.map(it=>`<li><img class="cthumb" src="/api/images/${esc(it.id)}" alt="" loading="lazy"><div>${creditHTML(it.credit)}</div></li>`).join("")}</ul>`).join("")}`:""}
+   ${!design && !Object.keys(byEntry).length?'<p class="sub">Bisher sind keine Bilder mit Nachweis hinterlegt.</p>':""}
+   ${S.me?.isDM?'<p class="sub">Nachweise trägst du beim Bild ein: im Eintrags-Editor unter jedem Bild („Nachweis“) und unter Design bei den Hintergründen.</p>':""}`;
+}
 /* ---------- Design selbst gestalten ---------- */
 const DESIGN_PRESETS = {
   "Standard": null,
@@ -544,7 +607,8 @@ async function viewDmDesign(){
   const imgBox = (slot, label, hint) => `<div class="imgslot"><b>${label}</b><p class="sub">${hint}</p>
      <div class="row"><label class="btn ghost small">Bild wählen<input type="file" accept="image/*" data-up="${slot}" hidden></label>
      <button type="button" class="btn ghost small" data-rm="${slot}" ${imgs[slot]?"":"hidden"}>Entfernen</button>
-     <span class="sub" data-st="${slot}">${imgs[slot]?"Bild hinterlegt":"Kein Bild"}</span></div></div>`;
+     <span class="sub" data-st="${slot}">${imgs[slot]?"Bild hinterlegt":"Kein Bild"}</span></div>
+     <details class="drop credit-d" data-cd="${slot}" ${imgs[slot]?"":"hidden"}><summary><span class="dt">Bildnachweis</span> <span class="sub" data-cs="${slot}">${THEME.credits?.[slot]?"hinterlegt":"fehlt noch"}</span></summary><div data-cf="${slot}"></div></details></div>`;
   main.innerHTML = `<h1>Design der Seite</h1>
    <p class="sub">Was du hier änderst, siehst du sofort auf dieser Seite. Für alle anderen gilt es erst nach „Speichern“. Bilder werden gleich beim Hochladen gespeichert.</p>
    <div class="card design">
@@ -580,6 +644,11 @@ async function viewDmDesign(){
     <div class="spread sticky-actions"><div class="row"><button type="button" class="btn danger small" id="d-reset">Alles zurücksetzen</button><button type="button" class="btn ghost small" id="d-undo">Änderungen verwerfen</button></div><button type="button" class="btn big" id="d-save">Speichern</button></div>
    </div>`;
   drawStars();
+  const bindCredit = slot => creditForm(main.querySelector(`[data-cf="${slot}"]`), THEME.credits?.[slot], async c => {
+    await api("dm/theme/credit/"+slot, "PUT", { credit: c }); THEME.credits = { ...(THEME.credits||{}) };
+    if(c) THEME.credits[slot]=c; else delete THEME.credits[slot];
+    main.querySelector(`[data-cs="${slot}"]`).textContent = c ? "hinterlegt" : "fehlt noch"; });
+  ["bg","hero"].forEach(bindCredit);
   const draft = () => ({ ...D, colors: D.custom ? D.colors : {} });
   const preview = () => {
     THEME.apply(draft(), imgs);
@@ -606,13 +675,15 @@ async function viewDmDesign(){
     const f = inp.files[0]; if(!f) return; const slot = inp.dataset.up, st = main.querySelector(`[data-st="${slot}"]`);
     st.textContent = "Wird hochgeladen …";
     try { const im = await shrinkImage(f, 1920); const r = await api("dm/theme/img/"+slot, "PUT", { mime: im.mime, data: im.data });
-      imgs[slot] = r.updated; THEME.images[slot] = r.updated; st.textContent = "Bild hinterlegt"; main.querySelector(`[data-rm="${slot}"]`).hidden = false; preview(); }
+      imgs[slot] = r.updated; THEME.images[slot] = r.updated; st.textContent = "Bild hinterlegt"; main.querySelector(`[data-rm="${slot}"]`).hidden = false;
+      const cd = main.querySelector(`[data-cd="${slot}"]`); cd.hidden = false; cd.open = true; preview(); }
     catch(e){ st.textContent = e.message; }
     inp.value = "";
   });
   main.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
     const slot = b.dataset.rm; await api("dm/theme/img/"+slot, "DELETE"); delete imgs[slot]; delete THEME.images[slot];
-    b.hidden = true; main.querySelector(`[data-st="${slot}"]`).textContent = "Kein Bild"; preview();
+    b.hidden = true; main.querySelector(`[data-st="${slot}"]`).textContent = "Kein Bild";
+    if(THEME.credits) delete THEME.credits[slot]; main.querySelector(`[data-cd="${slot}"]`).hidden = true; bindCredit(slot); main.querySelector(`[data-cs="${slot}"]`).textContent = "fehlt noch"; preview();
   });
   $("#d-save").onclick = async () => {
     try { const r = await api("dm/theme", "PUT", { theme: draft() }); THEME.saved = r.theme; await THEME.load(); toast("Design gespeichert. Alle sehen es beim nächsten Laden."); }
@@ -701,7 +772,7 @@ async function viewDmPlayer(email){
 /* ---------- Routing ---------- */
 async function route(){
   if(window.THEME && !(location.hash||"").startsWith("#/dm/design")) THEME.reset();
-  setNav();
+  setNav(); renderFooter();
   const h=(location.hash||"#/").slice(1);
   const [pathPart, query] = h.split("?");
   const as = new URLSearchParams(query||"").get("as");
@@ -711,6 +782,7 @@ async function route(){
     document.body.classList.remove("onboarding");
     if(p[0]==="anmelden" || p[0]==="registrieren") return S.me ? afterLogin() : viewAuth(p[0]==="anmelden"?"login":"signup");
     if(p[0]==="einrichten") return S.me ? afterLogin() : viewDmSetup();
+    if(p[0]==="bildnachweise") return await viewCredits();
     if(!S.me) return viewAuth("signup");
     if(!S.me.isDM && (!S.me.user || !S.me.user.faction)) return viewOnboarding();
     if(p[0]==="konto") return viewAccount();
