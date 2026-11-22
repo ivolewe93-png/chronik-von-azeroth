@@ -86,7 +86,7 @@ async function afterLogin(){
   S.me = await api("me"); S.ov=null;
   try{ sessionStorage.removeItem("ob"); }catch(e){}
   document.body.classList.remove("onboarding");
-  if(!S.me.isDM && !S.me.user?.faction){ OB.stage = "story"; obSave(); }
+  if(!S.me.isDM && !S.me.user?.faction){ OB.stage = "welcome"; OB.faction = ""; obSave(); }
   const target = S.me.isDM ? "#/dm" : "#/";
   if(location.hash===target) route(); else location.hash = target;
 }
@@ -95,26 +95,25 @@ function viewAuth(mode){
   document.body.classList.add("onboarding");
   const signup = mode!=="login";
   main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p>
-     <h1>${signup?"Bevor deine Reise beginnt":"Willkommen zurück"}</h1>
-     <p>${signup?"Lege dein Konto an. Damit meldest du dich später wieder an und bleibst 30 Tage angemeldet.":"Melde dich mit deiner E-Mail und deinem Passwort an."}</p></div></section>
+     <h1 class="big">Azeroth</h1>
+     <p>${signup?"Lege dein Konto an, um die Chronik zu betreten. Danach bleibst du 30 Tage angemeldet.":"Willkommen zurück. Melde dich mit deiner E-Mail und deinem Passwort an."}</p></div></section>
    <div class="tabs narrow" role="tablist"><a role="tab" href="#/registrieren" aria-selected="${signup}" class="${signup?"on":""}">Konto anlegen</a><a role="tab" href="#/anmelden" aria-selected="${!signup}" class="${signup?"":"on"}">Anmelden</a></div>
    <form id="auth" class="card regform narrow" novalidate>
-    ${signup?`<label for="a-name">Dein Name *</label><input type="text" id="a-name" required autocomplete="given-name" maxlength="60">`:""}
+    ${signup?`<label for="a-name">Spielername *</label><input type="text" id="a-name" required autocomplete="given-name" maxlength="60">`:""}
     <label for="a-mail">E-Mail *</label><input type="email" id="a-mail" required autocomplete="username" maxlength="254">
     <label for="a-pw">Passwort *${signup?' <span class="sub">(mindestens 10 Zeichen)</span>':""}</label><input type="password" id="a-pw" required autocomplete="${signup?"new-password":"current-password"}" maxlength="200">
     ${signup?`<label for="a-pw2">Passwort wiederholen *</label><input type="password" id="a-pw2" required autocomplete="new-password" maxlength="200">`:""}
     <p class="err" id="a-err" role="alert"></p>
-    <div class="spread"><a href="#/" id="a-home">Zurück</a><button class="btn big" type="submit">${signup?"Konto anlegen":"Anmelden"}</button></div>
+    <div class="spread"><span></span><button class="btn big" type="submit">${signup?"Konto anlegen":"Anmelden"}</button></div>
     ${signup?"":`<p class="sub">Passwort vergessen? Sag der Spielleitung Bescheid. Sie kann dir ein neues erzeugen.</p>`}
    </form>`;
   drawStars();
-  $("#a-home").onclick = ev => { ev.preventDefault(); OB.stage="welcome"; obSave(); location.hash="#/"; };
   $("#auth").onsubmit = async ev => { ev.preventDefault();
     const email=$("#a-mail").value.trim(), password=$("#a-pw").value, err=$("#a-err");
     const btn=$("#auth button[type=submit]");
     if(signup){
       const name=$("#a-name").value.trim();
-      if(!name||!email){ err.textContent="Bitte gib deinen Namen und deine E-Mail an."; return; }
+      if(!name||!email){ err.textContent="Bitte gib deinen Spielernamen und deine E-Mail an."; return; }
       if(password.length<10){ err.textContent="Das Passwort braucht mindestens 10 Zeichen."; return; }
       if(password!==$("#a-pw2").value){ err.textContent="Die beiden Passwörter stimmen nicht überein."; return; }
       btn.disabled=true;
@@ -213,7 +212,7 @@ function viewOnboarding(){
   main.innerHTML = `<section class="hero ${OB.faction}"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${F.kicker}</p><h1>${F.greet}</h1><p>${F.cta}</p></div></section>
    <form id="reg" class="card regform" novalidate>
     <h2>Dein Spielerprofil</h2>
-    <label for="r-name">Dein Name als Spielerin oder Spieler *</label><input type="text" id="r-name" maxlength="60" required value="${esc(S.me?.user?.name||draft._player||"")}" autocomplete="given-name">
+    <label for="r-name">Spielername *</label><input type="text" id="r-name" maxlength="60" required value="${esc(S.me?.user?.name||draft._player||"")}" autocomplete="given-name">
     ${S.me?"":`<label for="r-mail">E-Mail *</label><input type="email" id="r-mail" maxlength="254" required autocomplete="username">`}
     ${S.me?.hasPassword?"":`<div class="two"><div><label for="r-pw">Passwort * <span class="sub">(mindestens 10 Zeichen)</span></label><input type="password" id="r-pw" maxlength="200" minlength="10" required autocomplete="new-password"></div>
       <div><label for="r-pw2">Passwort wiederholen *</label><input type="password" id="r-pw2" maxlength="200" required autocomplete="new-password"></div></div>
@@ -605,8 +604,8 @@ async function route(){
     document.body.classList.remove("onboarding");
     if(p[0]==="anmelden" || p[0]==="registrieren") return S.me ? afterLogin() : viewAuth(p[0]==="anmelden"?"login":"signup");
     if(p[0]==="einrichten") return S.me ? afterLogin() : viewDmSetup();
-    if(!S.me){ OB.stage="welcome"; return viewOnboarding(); }
-    if(!S.me.isDM && (!S.me.user || !S.me.user.faction)){ if(OB.stage==="welcome") OB.stage="story"; return viewOnboarding(); }
+    if(!S.me) return viewAuth("signup");
+    if(!S.me.isDM && (!S.me.user || !S.me.user.faction)) return viewOnboarding();
     if(p[0]==="konto") return viewAccount();
     if(p[0]==="azeroth") return viewAzeroth();
     if(!S.me.isDM && S.me.user.status!=="active") return p[0]==="charakter"&&S.me.user.status==="pending" ? await viewChar() : await viewWaiting();
