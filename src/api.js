@@ -4,6 +4,7 @@
 
 import { verifyAccessJwt } from "./auth.js";
 import { INBOX } from "./inbox.js";
+import { hashPassword, checkPassword, newToken, sha256, readCookie, sessionCookie, tempPassword, COOKIE, SESSION_DAYS, MIN_PW } from "./password.js";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -26,6 +27,10 @@ const SCHEMA = [
      id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL,
      name TEXT DEFAULT '', w INTEGER, h INTEGER, size INTEGER, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS images_entry ON images(entry_id)`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+     id TEXT PRIMARY KEY, email TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS login_fail (
+     key TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0, first INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS imports (
      id TEXT PRIMARY KEY, version INTEGER NOT NULL, action TEXT NOT NULL, at INTEGER NOT NULL)`
 ];
@@ -36,6 +41,8 @@ async function ensureSchema(db) {
   // Spätere Ergänzungen an bestehenden Tabellen
   const { results: cols } = await db.prepare("PRAGMA table_info(entries)").all();
   if (!cols.some(c => c.name === "cover")) await db.prepare("ALTER TABLE entries ADD COLUMN cover TEXT").run();
+  const { results: ucols } = await db.prepare("PRAGMA table_info(users)").all();
+  if (!ucols.some(c => c.name === "pw_hash")) await db.prepare("ALTER TABLE users ADD COLUMN pw_hash TEXT").run();
   schemaReady = true;
 }
 export function _resetSchemaFlag() { schemaReady = false; } // nur für Tests
@@ -76,6 +83,31 @@ async function visibleEntries(db, email) {
   return results;
 }
 
+/* ---------- Anmeldung mit Passwort ---------- */
+const DAY = 86400000;
+const normEmail = e => String(e || "").trim().toLowerCase();
+const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
+const sameOrigin = (request, url) => { const o = request.headers.get("origin"); try { return !!o && new URL(o).host === url.host; } catch (e) { return false; } };
+function withCookie(res, cookie) { const h = new Headers(res.headers); h.append("set-cookie", cookie); return new Response(res.body, { status: res.status, headers: h }); }
+async function startSession(db, email) {
+  const token = newToken(), id = await sha256(token), t = now();
+  await db.batch([
+    db.prepare("DELETE FROM sessions WHERE expires < ?1").bind(t),
+    db.prepare("INSERT INTO sessions (id,email,created,expires) VALUES (?1,?2,?3,?4)").bind(id, email, t, t + SESSION_DAYS * DAY)
+  ]);
+  return sessionCookie(token, SESSION_DAYS * 86400);
+}
+// Sperre nach zu vielen Fehlversuchen: 10 Versuche, dann 15 Minuten Pause
+async function isLocked(db, key) { const r = await db.prepare("SELECT until FROM login_fail WHERE key=?1").bind(key).first(); return !!r && r.until > now(); }
+async function noteFail(db, key, limit = 10, windowMs = 15 * 60000) {
+  const t = now(); const r = await db.prepare("SELECT count, first FROM login_fail WHERE key=?1").bind(key).first();
+  let count = r && t - r.first < windowMs ? r.count + 1 : 1, first = r && t - r.first < windowMs ? r.first : t, until = 0;
+  if (count >= limit) { until = t + windowMs; count = 0; first = t; }
+  await db.prepare(`INSERT INTO login_fail (key,count,until,first) VALUES (?1,?2,?3,?4)
+    ON CONFLICT(key) DO UPDATE SET count=excluded.count, until=excluded.until, first=excluded.first`).bind(key, count, until, first).run();
+}
+const DUMMY_HASH = "pbkdf2$30000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
 /* ---------- Hauptfunktion ---------- */
 export async function handle(request, env, opts = {}) {
   const inbox = opts.inbox || INBOX;
@@ -94,14 +126,63 @@ export async function handle(request, env, opts = {}) {
     if (origin && new URL(origin).host !== url.host) return err(403, "Fremde Herkunft.");
   }
 
-  // Wer ist angemeldet?
-  const verify = opts.verify || verifyAccessJwt;
-  let email;
-  try { email = await verify(request, env); } catch (e) { email = null; }
+  await ensureSchema(db);
+  const body = (method === "GET" || method === "DELETE") ? {} : await request.json().catch(() => ({}));
+  const ip = request.headers.get("cf-connecting-ip") || "unbekannt";
+
+  /* ----- Konto anlegen und anmelden (ohne Anmeldung erreichbar) ----- */
+  if (path === "auth/signup" && method === "POST") {
+    if (!sameOrigin(request, url)) return err(403, "Fremde Herkunft.");
+    if (await isLocked(db, "signup:" + ip)) return err(429, "Zu viele neue Konten von diesem Anschluss. Bitte später erneut versuchen.");
+    const em = normEmail(body.email), pw = String(body.password || ""), name = str(body.name, LIMIT.name).trim();
+    if (!validEmail(em)) return err(400, "Bitte gib eine gültige E-Mail-Adresse an.");
+    if (pw.length < MIN_PW || pw.length > 200) return err(400, `Das Passwort braucht mindestens ${MIN_PW} Zeichen.`);
+    if (!name) return err(400, "Bitte gib einen Namen an.");
+    if (dmEmails(env).includes(em)) return err(403, "Diese Adresse gehört der Spielleitung. Melde dich an und lege dein Passwort unter „Konto“ fest.");
+    if (await db.prepare("SELECT 1 FROM users WHERE email=?1").bind(em).first()) return err(409, "Für diese E-Mail gibt es schon ein Konto. Bitte melde dich an.");
+    const faction = ["horde", "alli", ""].includes(body.faction) ? body.faction : "";
+    const status = env.AUTO_APPROVE === "1" ? "active" : "pending";
+    await db.prepare("INSERT INTO users (email,name,faction,status,created,pw_hash) VALUES (?1,?2,?3,?4,?5,?6)")
+      .bind(em, name, faction, status, now(), await hashPassword(pw)).run();
+    await noteFail(db, "signup:" + ip, 10, 3600000);
+    const res = json({ ok: true, user: { name, faction, status } });
+    return withCookie(res, await startSession(db, em));
+  }
+  if (path === "auth/login" && method === "POST") {
+    if (!sameOrigin(request, url)) return err(403, "Fremde Herkunft.");
+    const em = normEmail(body.email), pw = String(body.password || "");
+    if (await isLocked(db, "e:" + em) || await isLocked(db, "ip:" + ip)) return err(429, "Zu viele Fehlversuche. Bitte warte 15 Minuten.");
+    const u = validEmail(em) ? await db.prepare("SELECT email, status, pw_hash FROM users WHERE email=?1").bind(em).first() : null;
+    const ok = await checkPassword(pw, u && u.pw_hash ? u.pw_hash : DUMMY_HASH) && !!(u && u.pw_hash);
+    if (!ok) { await noteFail(db, "e:" + em); await noteFail(db, "ip:" + ip, 30); return err(401, "E-Mail oder Passwort falsch."); }
+    if (u.status === "blocked" && !dmEmails(env).includes(em)) return err(403, "Konto gesperrt.");
+    await db.prepare("DELETE FROM login_fail WHERE key=?1").bind("e:" + em).run();
+    return withCookie(json({ ok: true }), await startSession(db, em));
+  }
+  if (path === "auth/logout" && method === "POST") {
+    const tok = readCookie(request, COOKIE);
+    if (tok) await db.prepare("DELETE FROM sessions WHERE id=?1").bind(await sha256(tok)).run();
+    return withCookie(json({ ok: true }), sessionCookie("", 0));
+  }
+
+  // Wer ist angemeldet? Zuerst die eigene Sitzung, dann (falls eingerichtet) Cloudflare Access
+  let email = null, via = null, sessionId = null;
+  const tok = readCookie(request, COOKIE);
+  if (tok) {
+    const id = await sha256(tok);
+    const sess = await db.prepare("SELECT email, expires FROM sessions WHERE id=?1").bind(id).first();
+    if (sess && sess.expires > now()) { email = sess.email; via = "session"; sessionId = id; }
+  }
+  if (!email) {
+    const verify = opts.verify || verifyAccessJwt;
+    try { email = await verify(request, env); } catch (e) { email = null; }
+    if (email) via = "access";
+  }
   if (!email) return err(401, "Nicht angemeldet.");
   email = email.toLowerCase();
+  // Mit Sitzungs-Cookie müssen ändernde Anfragen von dieser Seite selbst kommen
+  if (via === "session" && method !== "GET" && method !== "HEAD" && !sameOrigin(request, url)) return err(403, "Fremde Herkunft.");
 
-  await ensureSchema(db);
   const isDM = dmEmails(env).includes(email);
   let user = await db.prepare("SELECT * FROM users WHERE email = ?1").bind(email).first();
   if (isDM && !user) {
@@ -111,12 +192,11 @@ export async function handle(request, env, opts = {}) {
   }
   if (user) db.prepare("UPDATE users SET last_seen = ?1 WHERE email = ?2").bind(now(), email).run().catch(() => {});
 
-  const body = (method === "GET" || method === "DELETE") ? {} : await request.json().catch(() => ({}));
   const seg = path.split("/");
 
   /* ----- für alle Angemeldeten ----- */
   if (path === "me" && method === "GET") {
-    return json({ email, isDM, user: user ? { name: user.name, faction: user.faction, status: user.status } : null });
+    return json({ email, isDM, via, hasPassword: !!(user && user.pw_hash), user: user ? { name: user.name, faction: user.faction, status: user.status } : null });
   }
   if (path === "register" && method === "POST") {
     const name = str(body.name, LIMIT.name).trim();
@@ -135,6 +215,21 @@ export async function handle(request, env, opts = {}) {
 
   if (!user) return err(403, "Bitte zuerst registrieren.");
   if (!isDM && user.status === "blocked") return err(403, "Konto gesperrt.");
+
+  // Eigenes Passwort festlegen oder ändern
+  if (path === "auth/password" && method === "POST") {
+    const pw = String(body.password || "");
+    if (pw.length < MIN_PW || pw.length > 200) return err(400, `Das Passwort braucht mindestens ${MIN_PW} Zeichen.`);
+    if (user.pw_hash && via === "session") {
+      if (await isLocked(db, "e:" + email)) return err(429, "Zu viele Fehlversuche. Bitte warte 15 Minuten.");
+      if (!await checkPassword(String(body.current || ""), user.pw_hash)) { await noteFail(db, "e:" + email); return err(401, "Das bisherige Passwort stimmt nicht."); }
+    }
+    await db.batch([
+      db.prepare("UPDATE users SET pw_hash=?1 WHERE email=?2").bind(await hashPassword(pw), email),
+      db.prepare("DELETE FROM sessions WHERE email=?1 AND id <> ?2").bind(email, sessionId || "")
+    ]);
+    return json({ ok: true });
+  }
 
   // Den eigenen Charakter dürfen auch Konten pflegen, die noch auf Freigabe warten
   if (path === "char" && method === "GET") {
@@ -357,8 +452,19 @@ export async function handle(request, env, opts = {}) {
     if (method === "PATCH") {
       const status = ["pending", "active", "blocked"].includes(body.status) ? body.status : null;
       if (status) await db.prepare("UPDATE users SET status=?1 WHERE email=?2").bind(status, target).run();
+      if (status === "blocked") await db.prepare("DELETE FROM sessions WHERE email=?1").bind(target).run();
       if (typeof body.name === "string" && body.name.trim()) await db.prepare("UPDATE users SET name=?1 WHERE email=?2").bind(str(body.name, LIMIT.name).trim(), target).run();
       return json({ ok: true });
+    }
+    if (method === "POST" && r[2] === "password") {
+      if (!await db.prepare("SELECT 1 FROM users WHERE email=?1").bind(target).first()) return err(404, "Nicht gefunden.");
+      const pw = tempPassword();
+      await db.batch([
+        db.prepare("UPDATE users SET pw_hash=?1 WHERE email=?2").bind(await hashPassword(pw), target),
+        db.prepare("DELETE FROM sessions WHERE email=?1").bind(target),
+        db.prepare("DELETE FROM login_fail WHERE key=?1").bind("e:" + target)
+      ]);
+      return json({ ok: true, password: pw });
     }
     if (method === "PUT" && r[2] === "note") {
       await db.prepare(`INSERT INTO dmnotes (email,text,updated) VALUES (?1,?2,?3)
@@ -370,7 +476,8 @@ export async function handle(request, env, opts = {}) {
         db.prepare("DELETE FROM users WHERE email=?1").bind(target),
         db.prepare("DELETE FROM chars WHERE email=?1").bind(target),
         db.prepare("DELETE FROM dmnotes WHERE email=?1").bind(target),
-        db.prepare("DELETE FROM entry_players WHERE email=?1").bind(target)
+        db.prepare("DELETE FROM entry_players WHERE email=?1").bind(target),
+        db.prepare("DELETE FROM sessions WHERE email=?1").bind(target)
       ]);
       return json({ ok: true });
     }
@@ -379,7 +486,7 @@ export async function handle(request, env, opts = {}) {
   // Sicherung: alles als JSON
   if (r[0] === "export" && method === "GET") {
     const tables = ["users", "chapters", "entries", "entry_players", "chars", "dmnotes"];
-    const res = await db.batch([...tables.map(t => db.prepare(`SELECT * FROM ${t}`)),
+    const res = await db.batch([...tables.map(t => db.prepare(t === "users" ? "SELECT email,name,faction,status,created,last_seen FROM users" : `SELECT * FROM ${t}`)),
       db.prepare(url.searchParams.get("images") === "1" ? "SELECT * FROM images" : "SELECT id,entry_id,mime,name,w,h,size,created FROM images")]);
     return json({ ...Object.fromEntries(tables.map((t, i) => [t, res[i].results])), images: res[tables.length].results });
   }

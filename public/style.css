@@ -82,7 +82,7 @@ td a{text-decoration:none;color:var(--ink);font-weight:500} td a:hover{color:var
 td.num{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-input[type=text],input[type=search],input[type=number],input[type=email],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:16px;width:100%;max-width:100%}
+input[type=text],input[type=search],input[type=number],input[type=email],input[type=password],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:16px;width:100%;max-width:100%}
 .filters input,.filters select{width:auto;min-width:160px}
 textarea{resize:vertical;line-height:1.45}
 label{display:block;font-size:14.5px;color:var(--muted);margin:10px 0 4px}
@@ -192,6 +192,12 @@ h1.big{font-size:clamp(46px,9vw,82px);letter-spacing:.06em;margin:0}
 /* ---------- Formulare & Charakter ---------- */
 .regform{max-width:980px;margin:0 auto}
 .regform h2{margin-top:6px}
+.narrow{max-width:520px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.hero .have{margin-top:18px}.hero .have a{color:inherit;opacity:.85}
+code.pw{font-size:1.15em;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.25);letter-spacing:.04em;user-select:all}
+#who a.on{text-decoration:underline}
 .btn.big{padding:11px 22px;font-size:16.5px}
 .err{color:var(--horde);font-weight:500;min-height:1em;margin:10px 0}
 .center{text-align:center;justify-content:center}

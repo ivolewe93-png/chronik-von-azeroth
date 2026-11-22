@@ -60,20 +60,79 @@ function setNav(){
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
-  $("#menubtn").hidden = !items.length;
-  $("#who").innerHTML = S.me ? `<span>${S.me.isDM?"Spielleitung":esc(S.me.user?.name||S.me.email)}</span><a href="/cdn-cgi/access/logout">Abmelden</a>` : "";
+  $("#who").innerHTML = S.me ? `<a href="#/konto" class="${h==="#/konto"?"on":""}" title="Konto und Passwort">${S.me.isDM?"Spielleitung":esc(S.me.user?.name||S.me.email)}</a><a href="#" id="logout">Abmelden</a>`
+    : (h==="#/anmelden" ? "" : `<a href="#/anmelden">Anmelden</a>`);
+  const lo=$("#logout"); if(lo) lo.onclick = ev => { ev.preventDefault(); logout(); };
+  $("#menubtn").hidden = !items.length && !$("#who").innerHTML;
 }
 
 /* ---------- Start & Registrierung ---------- */
 async function boot(){
   try { S.me = await api("me"); }
   catch(e){
-    main.innerHTML = `<div class="banner warn"><b>Die Chronik ist nicht erreichbar.</b><br>${esc(e.message)}${e.status===401?"<br>Bitte melde dich über den Anmeldelink an.":""}</div>`;
-    return;
+    if(e.status!==401){ main.innerHTML = `<div class="banner warn"><b>Die Chronik ist nicht erreichbar.</b><br>${esc(e.message)}</div>`; return; }
+    S.me = null; // nicht angemeldet: Einstieg oder Anmeldung
   }
   window.addEventListener("hashchange", route);
-  if(S.me.isDM && (!location.hash || location.hash==="#/")) { location.hash="#/dm"; return; }
+  if(S.me?.isDM && (!location.hash || location.hash==="#/")) { location.hash="#/dm"; return; }
   route();
+}
+async function logout(){
+  if(S.me?.via==="access"){ location.href="/cdn-cgi/access/logout"; return; }
+  try{ await api("auth/logout","POST",{}); }catch(e){}
+  S.me=null; location.hash="#/anmelden"; route();
+}
+async function afterLogin(){
+  S.me = await api("me"); S.ov=null;
+  try{ sessionStorage.removeItem("ob"); }catch(e){}
+  document.body.classList.remove("onboarding");
+  const target = S.me.isDM ? "#/dm" : "#/";
+  if(location.hash===target) route(); else location.hash = target;
+}
+/* ---------- Anmelden und Konto ---------- */
+function viewLogin(){
+  document.body.classList.add("onboarding");
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1>Willkommen zurück</h1><p>Melde dich mit deiner E-Mail und deinem Passwort an.</p></div></section>
+   <form id="login" class="card regform narrow" novalidate>
+    <label for="l-mail">E-Mail</label><input type="email" id="l-mail" required autocomplete="username" maxlength="254">
+    <label for="l-pw">Passwort</label><input type="password" id="l-pw" required autocomplete="current-password" maxlength="200">
+    <p class="err" id="l-err" role="alert"></p>
+    <div class="spread"><a href="#/" id="l-new">Noch kein Konto? Hier beginnen</a><button class="btn big" type="submit">Anmelden</button></div>
+    <p class="sub">Passwort vergessen? Sag der Spielleitung Bescheid. Sie kann dir ein neues erzeugen.</p>
+   </form>`;
+  drawStars();
+  $("#l-new").onclick = ev => { ev.preventDefault(); OB.stage="welcome"; obSave(); location.hash="#/"; route(); };
+  $("#login").onsubmit = async ev => { ev.preventDefault();
+    const email=$("#l-mail").value.trim(), password=$("#l-pw").value;
+    if(!email||!password){ $("#l-err").textContent="Bitte gib E-Mail und Passwort ein."; return; }
+    const b=ev.submitter||$("#login button[type=submit]"); b.disabled=true;
+    try{ await api("auth/login","POST",{email,password}); await afterLogin(); }
+    catch(e){ $("#l-err").textContent=e.message; b.disabled=false; $("#l-pw").select(); }
+  };
+  $("#l-mail").focus();
+}
+function viewAccount(){
+  const needCurrent = S.me.hasPassword && S.me.via==="session";
+  main.innerHTML = `<h1>Dein Konto</h1><p class="sub">Angemeldet als <b>${esc(S.me.email)}</b>${S.me.user?.name?` · ${esc(S.me.user.name)}`:""}</p>
+   <form id="pwf" class="card narrow" novalidate><h2>${S.me.hasPassword?"Passwort ändern":"Passwort festlegen"}</h2>
+    ${S.me.hasPassword?"":`<p class="sub">Mit einem Passwort meldest du dich künftig direkt mit E-Mail und Passwort an und bleibst 30 Tage angemeldet.</p>`}
+    ${needCurrent?`<label for="p-old">Bisheriges Passwort</label><input type="password" id="p-old" autocomplete="current-password" maxlength="200">`:""}
+    <input type="email" value="${esc(S.me.email)}" autocomplete="username" hidden readonly>
+    <label for="p-new">Neues Passwort (mindestens 10 Zeichen)</label><input type="password" id="p-new" autocomplete="new-password" minlength="10" maxlength="200">
+    <label for="p-new2">Neues Passwort wiederholen</label><input type="password" id="p-new2" autocomplete="new-password" maxlength="200">
+    <p class="err" id="p-err" role="alert"></p>
+    <div class="spread"><span class="sub">Andere Geräte werden dabei abgemeldet.</span><button class="btn" type="submit">Speichern</button></div>
+   </form>
+   <div class="row" style="margin-top:14px"><button class="btn ghost" id="lo2">Abmelden</button></div>`;
+  $("#lo2").onclick = logout;
+  $("#pwf").onsubmit = async ev => { ev.preventDefault();
+    const pw=$("#p-new").value, pw2=$("#p-new2").value;
+    if(pw.length<10){ $("#p-err").textContent="Das Passwort braucht mindestens 10 Zeichen."; return; }
+    if(pw!==pw2){ $("#p-err").textContent="Die beiden Passwörter stimmen nicht überein."; return; }
+    try{ await api("auth/password","POST",{password:pw, current: needCurrent?$("#p-old").value:undefined});
+      S.me.hasPassword=true; toast("Passwort gespeichert."); viewAccount(); }
+    catch(e){ $("#p-err").textContent=e.message; }
+  };
 }
 /* ---------- Einstieg: Willkommen → Story → Banner → Charakter ---------- */
 const OB = { stage: "welcome", faction: "" };
@@ -99,7 +158,8 @@ function viewOnboarding(){
   const st = OB.stage;
   if(st==="welcome"){
     main.innerHTML = `<section class="hero tall"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1 class="big">Azeroth</h1>
-      <p>Eine Welt, geformt von Titanen, gezeichnet vom Krieg</p><button type="button" class="bigbtn" id="go">Willkommen in Azeroth</button></div></section>`;
+      <p>Eine Welt, geformt von Titanen, gezeichnet vom Krieg</p><button type="button" class="bigbtn" id="go">Willkommen in Azeroth</button>
+      ${S.me?"":`<p class="have"><a href="#/anmelden">Ich habe schon ein Konto</a></p>`}</div></section>`;
     $("#go").onclick = () => obGo("story"); drawStars(); return;
   }
   if(st==="story"){
@@ -116,27 +176,36 @@ function viewOnboarding(){
   main.innerHTML = `<section class="hero ${OB.faction}"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${F.kicker}</p><h1>${F.greet}</h1><p>${F.cta}</p></div></section>
    <form id="reg" class="card regform" novalidate>
     <h2>Dein Spielerprofil</h2>
-    <label for="r-name">Dein Name als Spielerin oder Spieler *</label><input type="text" id="r-name" maxlength="60" required value="${esc(S.me.user?.name||draft._player||"")}" autocomplete="given-name">
+    <label for="r-name">Dein Name als Spielerin oder Spieler *</label><input type="text" id="r-name" maxlength="60" required value="${esc(S.me?.user?.name||draft._player||"")}" autocomplete="given-name">
+    ${S.me?"":`<label for="r-mail">E-Mail *</label><input type="email" id="r-mail" maxlength="254" required autocomplete="username">`}
+    ${S.me?.hasPassword?"":`<div class="two"><div><label for="r-pw">Passwort * <span class="sub">(mindestens 10 Zeichen)</span></label><input type="password" id="r-pw" maxlength="200" minlength="10" required autocomplete="new-password"></div>
+      <div><label for="r-pw2">Passwort wiederholen *</label><input type="password" id="r-pw2" maxlength="200" required autocomplete="new-password"></div></div>
+      <p class="sub">Damit meldest du dich später an und bleibst 30 Tage angemeldet.</p>`}
     <h2>Dein Charakter</h2><p class="sub">Volk, Klasse und Stufe brauchen wir mindestens. Alles andere kannst du jetzt im Helfer oder später unter „Mein Charakter“ ergänzen. Gespielt wird mit eurem Papierbogen.</p>
     <div id="cform"></div>
     <p class="err" id="r-err" role="alert"></p>
     <div class="spread"><button type="button" class="btn ghost" id="back">Zurück zur Wahl</button><button class="btn big" type="submit">Konto anlegen</button></div>
-    <p class="sub">Angemeldet als ${esc(S.me.email)} · Banner: ${OB.faction==="horde"?"Horde":"Allianz"}</p>
+    <p class="sub">${S.me?`Angemeldet als ${esc(S.me.email)} · `:`<a href="#/anmelden">Ich habe schon ein Konto</a> · `}Banner: ${OB.faction==="horde"?"Horde":"Allianz"}</p>
    </form>`;
   drawStars();
   const cf = bindCharForm($("#cform"), {...draft, faction: OB.faction==="horde"?"Horde":"Allianz"}, OB.faction, d => { try{ localStorage.setItem("char-draft", JSON.stringify({...d,_player:$("#r-name").value})); }catch(e){} });
   $("#back").onclick = () => obGo("story");
   $("#reg").onsubmit = async ev => { ev.preventDefault();
     const d = cf.get(), name = $("#r-name").value.trim(), e = [];
-    if(!name) e.push("deinen Namen"); if(!d.race) e.push("ein Volk"); if(!d.cls) e.push("eine Klasse");
+    const mail = $("#r-mail") ? $("#r-mail").value.trim() : "", pw = $("#r-pw") ? $("#r-pw").value : null;
+    if(!name) e.push("deinen Namen"); if(!S.me && !mail) e.push("deine E-Mail"); if(!d.race) e.push("ein Volk"); if(!d.cls) e.push("eine Klasse");
     if(e.length){ $("#r-err").textContent = "Bitte gib noch "+e.join(", ").replace(/, ([^,]*)$/," und $1")+" an."; return; }
+    if(pw!==null && pw.length<10){ $("#r-err").textContent = "Das Passwort braucht mindestens 10 Zeichen."; return; }
+    if(pw!==null && pw!==$("#r-pw2").value){ $("#r-err").textContent = "Die beiden Passwörter stimmen nicht überein."; return; }
     $("#r-err").textContent = "";
+    const btn = $("#reg button[type=submit]"); btn.disabled = true;
     try {
-      const r = await api("register","POST",{name, faction:OB.faction}); S.me.user = r.user;
+      if(!S.me){ await api("auth/signup","POST",{email:mail, password:pw, name, faction:OB.faction}); }
+      else { await api("register","POST",{name, faction:OB.faction}); if(pw!==null) await api("auth/password","POST",{password:pw}); }
       await api("char","PUT",{ data: d, notes: "" });
-      try{ localStorage.removeItem("char-draft"); sessionStorage.removeItem("ob"); }catch(x){}
-      toast("Konto angelegt."); document.body.classList.remove("onboarding"); location.hash = "#/"; route();
-    } catch(err){ $("#r-err").textContent = err.message; }
+      try{ localStorage.removeItem("char-draft"); }catch(x){}
+      toast("Konto angelegt."); await afterLogin();
+    } catch(err){ $("#r-err").textContent = err.message; btn.disabled = false; }
   };
 }
 function drawStars(){
@@ -462,7 +531,8 @@ async function viewDmPlayer(email){
   const free=ov.entries.filter(e=>!r.grants.some(g=>g.id===e.id));
   main.innerHTML = `<p class="crumb"><a href="#/dm/spieler">Spielende</a></p><div class="spread"><div><h1>${esc(u.name)}</h1><p class="sub">${esc(u.email)} · seit ${when(u.created)} · zuletzt da ${when(u.last_seen)}</p></div>
    <div class="row">${statusPill(u.status)}<a class="btn ghost small" href="#/dm/vorschau/${encodeURIComponent(u.email)}">Als ${esc(u.name)} ansehen</a></div></div>
-   <div class="row confirm" id="stbox" style="margin:8px 0 6px">${u.status!=="active"?`<button class="btn small" data-st="active">Freigeben</button>`:""}${u.status!=="blocked"?`<button class="btn ghost small" data-st="blocked">Sperren</button>`:""}${u.status==="blocked"?`<button class="btn ghost small" data-st="pending">Sperre aufheben</button>`:""}<button class="btn danger small" id="rm">Konto löschen</button></div>
+   <div class="row confirm" id="stbox" style="margin:8px 0 6px">${u.status!=="active"?`<button class="btn small" data-st="active">Freigeben</button>`:""}${u.status!=="blocked"?`<button class="btn ghost small" data-st="blocked">Sperren</button>`:""}${u.status==="blocked"?`<button class="btn ghost small" data-st="pending">Sperre aufheben</button>`:""}<button class="btn ghost small" id="pwnew">Neues Passwort erzeugen</button><button class="btn danger small" id="rm">Konto löschen</button></div>
+   <div id="pwbox"></div>
    <div class="cols">
     <section><h2>Charakter</h2><div class="card">${r.char?.data&&(d.race||d.cls)?`<p><b>${esc(charLine(d))}</b></p><div class="summary flat">${summaryHTML(d,u.faction).html}</div>
        ${d.look?`<h4>Aussehen</h4>${md(d.look)}`:""}${d.pers?`<h4>Persönlichkeit</h4>${md(d.pers)}`:""}${d.story?`<h4>Hintergrundgeschichte</h4>${md(d.story)}`:""}`:'<p class="sub">Noch nichts eingetragen.</p>'}</div>
@@ -474,6 +544,12 @@ async function viewDmPlayer(email){
       <p class="sub">Freigaben für einzelne Personen verwaltest du auch direkt im Eintrag.</p></div></section>
    </div>`;
   main.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{ await api("dm/users/"+encodeURIComponent(email),"PATCH",{status:b.dataset.st}); S.ov=null; toast("Status geändert."); viewDmPlayer(email); });
+  $("#pwnew").onclick=()=>confirmInline($("#stbox"),`Neues Passwort für ${u.name} erzeugen? Das bisherige gilt dann nicht mehr.`,async()=>{
+    const x=await api("dm/users/"+encodeURIComponent(email)+"/password","POST",{});
+    $("#pwbox").innerHTML=`<div class="banner"><b>Neues Passwort für ${esc(u.name)}:</b> <code class="pw">${esc(x.password)}</code>
+      <br><span class="sub">Gib es ${esc(u.name)} persönlich oder per Nachricht weiter. Es wird nur jetzt angezeigt. Danach kann ${esc(u.name)} es unter „Konto“ ändern.</span></div>`;
+    $("#stbox").innerHTML=`<span class="sub">Neues Passwort erzeugt. Alle Geräte von ${esc(u.name)} wurden abgemeldet.</span><a class="btn ghost small" href="#/dm/spieler">Zur Liste</a>`;
+  });
   $("#rm").onclick=()=>confirmInline($("#stbox"),"Konto, Charakter und Notizen endgültig löschen?",async()=>{ await api("dm/users/"+encodeURIComponent(email),"DELETE"); S.ov=null; toast("Gelöscht."); location.hash="#/dm/spieler"; });
   $("#dmn-save").onclick=async()=>{ await api("dm/users/"+encodeURIComponent(email)+"/note","PUT",{text:$("#dmn").value}); toast("Notiz gespeichert."); };
   const ga=$("#gr-add"); if(ga) ga.onclick=async()=>{ const id=$("#gr").value; const x=await api("dm/entries/"+id);
@@ -490,7 +566,9 @@ async function route(){
   window.scrollTo(0,0);
   try{
     document.body.classList.remove("onboarding");
-    if(!S.me.isDM && !S.me.user) return viewOnboarding();
+    if(p[0]==="anmelden") return S.me ? afterLogin() : viewLogin();
+    if(!S.me || (!S.me.isDM && !S.me.user)) return viewOnboarding();
+    if(p[0]==="konto") return viewAccount();
     if(p[0]==="azeroth") return viewAzeroth();
     if(!S.me.isDM && S.me.user.status!=="active") return p[0]==="charakter"&&S.me.user.status==="pending" ? await viewChar() : await viewWaiting();
     if(p[0]==="dm"){

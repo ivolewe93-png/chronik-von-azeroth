@@ -1,12 +1,12 @@
 # Chronik von Azeroth
 
 Privates Kampagnen-Wiki für unsere World-of-Warcraft-D&D-Runde, mit DM-Dashboard.
-Läuft kostenlos bei Cloudflare: **Pages** (Website), **D1** (Datenbank) und **Access** (Anmeldung per E-Mail-Code).
+Läuft kostenlos bei Cloudflare: **Pages** (Website), **D1** (Datenbank) und eigene Anmeldung mit E-Mail und Passwort.
 
 ## Was die Seite kann
 
 **Für Spielende**
-- Anmeldung mit der eigenen E-Mail-Adresse und einem Einmal-Code, ohne Passwort
+- Konto mit E-Mail und Passwort; angemeldet bleibt man 30 Tage. Passwort vergessen: Die Spielleitung erzeugt unter „Spielende“ ein neues
 - Einstieg in drei Schritten:
   1. „Willkommen in Azeroth“
   2. die Geschichte der Welt und beider Bündnisse, am Ende die Wahl zwischen Horde und Allianz
@@ -32,7 +32,7 @@ Läuft kostenlos bei Cloudflare: **Pages** (Website), **D1** (Datenbank) und **A
 - **Vorschau:** die Chronik genau so sehen, wie eine bestimmte Person sie sieht
 - **Sicherung:** alle Daten als JSON-Datei herunterladen
 
-**Sicherheit:** Was Spielende sehen dürfen, entscheidet der Server, nicht der Browser. DM-Notizen und verborgene Einträge verlassen die Datenbank nur, wenn die Spielleitung sie abruft. Jede Anfrage braucht ein gültiges, von Cloudflare signiertes Anmelde-Token.
+**Sicherheit:** Was Spielende sehen dürfen, entscheidet der Server, nicht der Browser. DM-Notizen und verborgene Einträge verlassen die Datenbank nur, wenn die Spielleitung sie abruft. Jede Anfrage braucht eine gültige Sitzung. Passwörter liegen nur als PBKDF2-Hash mit Salz in der Datenbank, Sitzungen nur als Hash ihres Tokens. Das Cookie ist HttpOnly, Secure und SameSite=Lax. Nach 10 Fehlversuchen ist eine Adresse 15 Minuten gesperrt. Die DM-Adresse kann niemand neu registrieren; der Export enthält keine Passwörter.
 
 ---
 
@@ -59,7 +59,14 @@ Läuft kostenlos bei Cloudflare: **Pages** (Website), **D1** (Datenbank) und **A
 
    Die Tabellen legt die Seite beim ersten Aufruf selbst an.
 
-### 4. Anmeldung (Cloudflare Access)
+### 4. Anmeldung
+Die Seite hat eine eigene Anmeldung mit E-Mail und Passwort. Spielende legen ihr Konto im Einstieg selbst an.
+
+**Spielleitung:** Die Adresse aus `DM_EMAIL` kann nicht über „Konto anlegen“ registriert werden. Das Passwort legst du einmal unter **Konto** fest, solange du noch über Cloudflare Access angemeldet bist. Danach kannst du Access abschalten: in Zero Trust die Anwendung *Chronik von Azeroth* löschen oder ihre Richtlinie auf **Umgehen** (Bypass) stellen.
+
+Optional, als zusätzliche Schranke vor der ganzen Seite: Cloudflare Access (unten). Ist Access aktiv, gilt dessen Anmeldung weiterhin.
+
+#### Optional: Cloudflare Access
 1. Im Cloudflare-Dashboard **Zero Trust** öffnen, einen Teamnamen wählen (z. B. `ivo-azeroth`) und den **Free-Plan** nehmen.
 2. **Einstellungen → Authentifizierung → Anmeldemethoden → Hinzufügen → One-time PIN** (engl. *Settings → Authentication → Login methods*).
 3. **Access → Anwendungen → Anwendung hinzufügen → Self-hosted** (engl. *Access → Applications → Add an application*):
@@ -115,7 +122,8 @@ public/                 Website (index.html, app.js, char.js, style.css)
 public/data/            Texte und Regeldaten (Story, Völker, Klassen, Stufen)
 functions/api/[[path]].js   leitet /api/... an die Server-API weiter
 src/api.js              Server-API: Konten, Einträge, Kapitel, Sichtbarkeit
-src/auth.js             prüft das Anmelde-Token von Cloudflare Access
+src/password.js         Passwörter (PBKDF2) und Sitzungs-Cookies
+src/auth.js             prüft das Anmelde-Token von Cloudflare Access (optional)
 src/inbox.js            Posteingang: von Claude vorbereitete Einträge
 test/                   automatische Tests und lokaler Testserver
 ```
