@@ -298,12 +298,13 @@ async function viewWiki(cat, asEmail){
 async function viewEntry(id, asEmail){
   let e;
   if(asEmail){ const {entries}=await api("entries?as="+encodeURIComponent(asEmail)); e=entries.find(x=>x.id===id); if(!e){ main.innerHTML=`<div class="banner warn">Diesen Eintrag sieht ${esc(asEmail)} nicht.</div>`; return; } }
-  let credits = {};
-  if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
+  let credits = {}, maps = [];
+  if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; maps=r.maps||[]; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
   main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">${catName(e.cat)}</p><h1>${esc(e.title)}</h1>
-   <div class="row noprint" style="margin:4px 0 16px"><button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
+   <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p>`;
+  if(maps.length) $("#mapbtn").onclick = () => openMap(maps, credits, e.title);
   main.querySelectorAll('figure.img img[src^="/api/images/"]').forEach(img=>{
     const c = credits[img.getAttribute("src").slice(12)]; if(!c) return;
     const fig = img.closest("figure"); let cap = fig.querySelector("figcaption");
@@ -399,7 +400,7 @@ const TEMPLATES = {
   fraktion: "## Auf einen Blick\n- **Anführung:** \n- **Sitz:** \n- **Ziele:** \n\n## Beschreibung\n"
 };
 /* Bild im Browser verkleinern: längste Seite höchstens 1600 px, WebP oder JPEG */
-async function shrinkImage(file, maxSide=1600){
+async function shrinkImage(file, maxSide=2400){
   if(file.type==="image/gif" && file.size < 1300000) return { mime:"image/gif", data: await fileToB64(file), w:null, h:null };
   const bmp = await createImageBitmap(file);
   let max = maxSide, q = 0.85, out = null;
@@ -432,7 +433,7 @@ async function viewDmEditor(id){
    <fieldset><legend>Bilder</legend>
     <div class="drop-zone" id="dz"><input type="file" id="e-files" accept="image/*" multiple hidden>
      <p><b>Bilder hierher ziehen</b> oder <button type="button" class="btn ghost small" id="pick">Bilder auswählen</button></p>
-     <p class="sub">Porträts, Karten, Gegenstände. Große Bilder werden automatisch verkleinert. Ein Bild aus der Zwischenablage kannst du auch direkt in den Text einfügen (Strg+V).</p></div>
+     <p class="sub">Porträts, Karten, Gegenstände. Große Bilder werden automatisch verkleinert (Karten bis 2400 Pixel). Ein Bild aus der Zwischenablage kannst du auch direkt in den Text einfügen (Strg+V).</p></div>
     <div class="thumbs" id="thumbs"></div>
    </fieldset>
    <div class="editor"><div><div class="spread"><label for="e-body">Text für Spielende</label><button type="button" class="btn ghost small" id="tpl">Vorlage einfügen</button></div><textarea id="e-body" rows="18">${esc(e.body)}</textarea>
@@ -460,12 +461,19 @@ async function viewDmEditor(id){
   const drawThumbs = () => {
     $("#thumbs").innerHTML = images.length ? images.map(im=>`<div class="thumb ${im.id===cover?"is-cover":""}"><img src="/api/images/${im.id}" alt="${esc(im.name||"")}" loading="lazy">
       <div class="thumb-act"><button type="button" class="btn small" data-ins="${im.id}">In Text</button><button type="button" class="btn ghost small" data-cov="${im.id}">${im.id===cover?"Titelbild ✓":"Als Titelbild"}</button>
+      <button type="button" class="btn ghost small" data-map="${im.id}" title="Spielende bekommen einen Knopf „Karte ansehen“">${im.is_map?"Karte ✓":"Als Karte"}</button>
       <button type="button" class="btn ghost small ${im.credit?"":"warnbtn"}" data-cr="${im.id}">${im.credit?"Nachweis ✓":"Nachweis fehlt"}</button>
       <span class="confirm" data-box="${im.id}"><button type="button" class="btn danger small" data-del="${im.id}" aria-label="Bild löschen">Löschen</button></span></div>
       <div class="thumb-credit" data-crbox="${im.id}" hidden></div></div>`).join("")
       : '<p class="sub">Noch keine Bilder.</p>';
     $("#thumbs").querySelectorAll("[data-ins]").forEach(b=>b.onclick=()=>{ const im=images.find(x=>x.id===b.dataset.ins); insertAt(`![${(im.name||"Bild").replace(/\.[a-z0-9]+$/i,"").replace(/[\[\]]/g,"")}](bild:${im.id})`); });
     $("#thumbs").querySelectorAll("[data-cov]").forEach(b=>b.onclick=()=>{ cover = cover===b.dataset.cov ? null : b.dataset.cov; drawThumbs(); prev(); });
+    $("#thumbs").querySelectorAll("[data-map]").forEach(b=>b.onclick=async()=>{
+      const im=images.find(x=>x.id===b.dataset.map);
+      try{ const r=await api("dm/images/"+im.id,"PATCH",{map:!im.is_map}); im.is_map=r.map; b.textContent=im.is_map?"Karte ✓":"Als Karte";
+        toast(im.is_map?"Als Karte markiert. Spielende sehen beim Eintrag den Knopf „Karte ansehen“.":"Keine Karte mehr."); }
+      catch(e){ toast(e.message); }
+    });
     $("#thumbs").querySelectorAll("[data-cr]").forEach(b=>b.onclick=()=>{
       const box=$("#thumbs").querySelector(`[data-crbox="${b.dataset.cr}"]`), im=images.find(x=>x.id===b.dataset.cr);
       if(!box.hidden){ box.hidden=true; box.closest(".thumb").classList.remove("editing"); return; }
@@ -535,6 +543,55 @@ async function viewDmInbox(){
 /* ---------- DM: Kapitel ---------- */
 
 
+
+/* ---------- Kartenansicht: Vollbild mit Zoomen und Verschieben ---------- */
+function openMap(maps, credits, title, start=0){
+  const prevFocus = document.activeElement;
+  const ov = document.createElement("div");
+  ov.className = "mapview"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-label","Karte: "+title);
+  ov.innerHTML = `<div class="mv-top"><b class="mv-title"></b>
+     ${maps.length>1?`<div class="mv-tabs">${maps.map((m,i)=>`<button type="button" data-i="${i}">${esc((m.name||"Karte "+(i+1)).replace(/\.[a-z0-9]+$/i,""))}</button>`).join("")}</div>`:""}
+     <div class="mv-tools"><button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit">Einpassen</button><button type="button" class="mv-close" aria-label="Schließen">✕</button></div></div>
+   <div class="mv-stage"><img alt="" draggable="false"></div>
+   <div class="mv-foot"><span class="mv-credit"></span><span class="sub">Ziehen zum Verschieben · Mausrad oder zwei Finger zum Zoomen · Doppelklick vergrößert</span></div>`;
+  document.body.appendChild(ov); document.body.classList.add("mv-open");
+  const stage = ov.querySelector(".mv-stage"), img = ov.querySelector("img");
+  let s=1, x=0, y=0, minS=0.1, idx=start;
+  const show = () => { img.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+  const fit = () => { const W=stage.clientWidth, H=stage.clientHeight, w=img.naturalWidth||1, h=img.naturalHeight||1;
+    s = Math.min(W/w, H/h, 1.5); minS = Math.min(s, 1)*0.5; x=(W-w*s)/2; y=(H-h*s)/2; show(); };
+  const zoomAt = (f, cx, cy) => { const ns=Math.max(minS, Math.min(8, s*f)); x = cx-(cx-x)*(ns/s); y = cy-(cy-y)*(ns/s); s=ns; show(); };
+  const load = i => { idx=i; const m=maps[i];
+    ov.querySelector(".mv-title").textContent = maps.length>1 ? title : (m.name ? title : title);
+    ov.querySelectorAll(".mv-tabs button").forEach(b=>b.classList.toggle("on", Number(b.dataset.i)===i));
+    ov.querySelector(".mv-credit").innerHTML = credits[m.id] ? creditHTML(credits[m.id]) : "";
+    img.onload = fit; img.src = "/api/images/"+m.id; };
+  ov.querySelectorAll(".mv-tabs button").forEach(b=>b.onclick=()=>load(Number(b.dataset.i)));
+  const center = () => [stage.clientWidth/2, stage.clientHeight/2];
+  ov.querySelector('[data-z="in"]').onclick = () => zoomAt(1.4, ...center());
+  ov.querySelector('[data-z="out"]').onclick = () => zoomAt(1/1.4, ...center());
+  ov.querySelector('[data-z="fit"]').onclick = fit;
+  stage.addEventListener("wheel", ev => { ev.preventDefault(); const r=stage.getBoundingClientRect(); zoomAt(ev.deltaY<0?1.15:1/1.15, ev.clientX-r.left, ev.clientY-r.top); }, { passive:false });
+  stage.addEventListener("dblclick", ev => { const r=stage.getBoundingClientRect(); zoomAt(2, ev.clientX-r.left, ev.clientY-r.top); });
+  // Ziehen und Zwei-Finger-Zoom
+  const pts = new Map(); let last=null, pinch=null;
+  stage.addEventListener("pointerdown", ev => { stage.setPointerCapture(ev.pointerId); pts.set(ev.pointerId,[ev.clientX,ev.clientY]); last=[ev.clientX,ev.clientY]; stage.classList.add("drag"); });
+  stage.addEventListener("pointermove", ev => {
+    if(!pts.has(ev.pointerId)) return; pts.set(ev.pointerId,[ev.clientX,ev.clientY]);
+    const r=stage.getBoundingClientRect();
+    if(pts.size===2){ const [a,b]=[...pts.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]), mx=(a[0]+b[0])/2-r.left, my=(a[1]+b[1])/2-r.top;
+      if(pinch){ zoomAt(d/pinch.d, mx, my); x+=mx-pinch.mx; y+=my-pinch.my; show(); } pinch={d,mx,my}; return; }
+    if(last){ x+=ev.clientX-last[0]; y+=ev.clientY-last[1]; last=[ev.clientX,ev.clientY]; show(); }
+  });
+  const up = ev => { pts.delete(ev.pointerId); pinch=null; last = pts.size ? [...pts.values()][0] : null; if(!pts.size) stage.classList.remove("drag"); };
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+  const close = () => { ov.remove(); document.body.classList.remove("mv-open"); window.removeEventListener("keydown", key); window.removeEventListener("resize", fit); window.removeEventListener("hashchange", close); prevFocus?.focus?.(); };
+  const key = ev => { if(ev.key==="Escape") close(); else if(ev.key==="+"||ev.key==="=") zoomAt(1.25,...center()); else if(ev.key==="-") zoomAt(0.8,...center());
+    else if(ev.key==="ArrowLeft"){ x+=60; show(); } else if(ev.key==="ArrowRight"){ x-=60; show(); } else if(ev.key==="ArrowUp"){ y+=60; show(); } else if(ev.key==="ArrowDown"){ y-=60; show(); } };
+  ov.querySelector(".mv-close").onclick = close;
+  window.addEventListener("keydown", key); window.addEventListener("resize", fit); window.addEventListener("hashchange", close);
+  load(idx); ov.querySelector(".mv-close").focus();
+}
 /* ---------- Bildnachweise ---------- */
 function creditHTML(c){
   if(!c) return "";

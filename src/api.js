@@ -47,6 +47,7 @@ async function ensureSchema(db) {
   if (!ucols.some(c => c.name === "pw_hash")) await db.prepare("ALTER TABLE users ADD COLUMN pw_hash TEXT").run();
   const { results: icols } = await db.prepare("PRAGMA table_info(images)").all();
   if (!icols.some(c => c.name === "credit")) await db.prepare("ALTER TABLE images ADD COLUMN credit TEXT").run();
+  if (!icols.some(c => c.name === "is_map")) await db.prepare("ALTER TABLE images ADD COLUMN is_map INTEGER NOT NULL DEFAULT 0").run();
   schemaReady = true;
 }
 export function _resetSchemaFlag() { schemaReady = false; } // nur für Tests
@@ -332,11 +333,12 @@ export async function handle(request, env, opts = {}) {
     const list = await visibleEntries(db, email);
     const e = list.find(x => x.id === seg[1]);
     if (!e) return err(404, "Nicht gefunden.");
-    const credits = {};
-    for (const im of (await db.prepare("SELECT id, credit FROM images WHERE entry_id=?1 AND credit IS NOT NULL").bind(e.id).all()).results) {
+    const credits = {}, maps = [];
+    for (const im of (await db.prepare("SELECT id, name, w, h, credit, is_map FROM images WHERE entry_id=?1 AND (credit IS NOT NULL OR is_map=1) ORDER BY created").bind(e.id).all()).results) {
       const c = parseCredit(im.credit); if (c) credits[im.id] = c;
+      if (im.is_map) maps.push({ id: im.id, name: im.name || "", w: im.w, h: im.h });
     }
-    return json({ entry: forPlayer(e), credits });
+    return json({ entry: forPlayer(e), credits, maps });
   }
   // Alle Bildnachweise der Einträge, die diese Person sehen darf
   if (path === "credits" && method === "GET") {
@@ -491,8 +493,8 @@ export async function handle(request, env, opts = {}) {
   if (r[0] === "images") {
     if (method === "GET" && !r[1]) {
       const entry = url.searchParams.get("entry") || "";
-      const { results } = await db.prepare("SELECT id, entry_id, mime, name, w, h, size, created, credit FROM images WHERE entry_id = ?1 ORDER BY created").bind(entry).all();
-      return json({ images: results.map(x => ({ ...x, credit: parseCredit(x.credit) })) });
+      const { results } = await db.prepare("SELECT id, entry_id, mime, name, w, h, size, created, credit, is_map FROM images WHERE entry_id = ?1 ORDER BY created").bind(entry).all();
+      return json({ images: results.map(x => ({ ...x, credit: parseCredit(x.credit), is_map: !!x.is_map })) });
     }
     if (method === "POST" && !r[1]) {
       const entry = String(body.entry_id || "");
@@ -509,10 +511,18 @@ export async function handle(request, env, opts = {}) {
       return json({ ok: true, id, size });
     }
     if (method === "PATCH" && r[1]) {
-      const c = cleanCredit(body.credit);
       if (!await db.prepare("SELECT 1 FROM images WHERE id=?1").bind(r[1]).first()) return err(404, "Nicht gefunden.");
-      await db.prepare("UPDATE images SET credit=?1 WHERE id=?2").bind(c ? JSON.stringify(c) : null, r[1]).run();
-      return json({ ok: true, credit: c });
+      const out = { ok: true };
+      if ("credit" in body) {
+        const c = cleanCredit(body.credit);
+        await db.prepare("UPDATE images SET credit=?1 WHERE id=?2").bind(c ? JSON.stringify(c) : null, r[1]).run();
+        out.credit = c;
+      }
+      if ("map" in body) {
+        await db.prepare("UPDATE images SET is_map=?1 WHERE id=?2").bind(body.map ? 1 : 0, r[1]).run();
+        out.map = !!body.map;
+      }
+      return json(out);
     }
     if (method === "DELETE" && r[1]) {
       await db.batch([

@@ -119,6 +119,9 @@ node test/dev-server.mjs    # Testserver auf http://localhost:8788 (Anmeldung ü
 ## Design selbst gestalten
 Unter **DM → Design** stellt die Spielleitung Schriften, Farben (mit Vorlagen), Textgröße, Eckenrundung, den Namen der Seite sowie ein Hintergrund- und ein Kopfbild ein. Die Änderung ist sofort als Vorschau zu sehen und gilt nach „Speichern“ für alle. Gespeichert wird in der Tabelle `settings`; der Server lässt nur geprüfte Werte durch (Farbcodes, Schriftnamen aus Buchstaben, Zahlen in festen Grenzen).
 
+## Karten
+Im Eintrags-Editor lässt sich jedes hochgeladene Bild mit **„Als Karte“** markieren. Spielende sehen beim Eintrag dann den Knopf **„Karte ansehen“**: Vollbild mit Zoomen (Mausrad, zwei Finger, Doppelklick, +/−) und Verschieben. Mehrere Karten pro Eintrag erscheinen als Reiter. Die Karte ist nur sichtbar, wenn der Eintrag für die Person freigegeben ist.
+
 ## Bildnachweise
 Jede Seite zeigt unten den Marken- und Copyright-Hinweis zu Blizzard Entertainment und einen Link auf **Bildnachweise** (`#/bildnachweise`, auch ohne Anmeldung erreichbar). Zu jedem Bild trägt die Spielleitung die Herkunft ein (Blizzard, eigener Screenshot, Unsplash/Pexels/Pixabay, Creative Commons, selbst gemacht, andere Quelle); daraus entsteht automatisch der passende Hinweistext. Er erscheint unter dem Bild im Eintrag und auf der Seite Bildnachweise; Spielende sehen dort nur Bilder aus Einträgen, die für sie freigegeben sind.
 

@@ -80,4 +80,13 @@ test("Bildnachweise für Hintergrund und Eintragsbilder", async () => {
   await call(env, "dm@example.com", "PATCH", "dm/entries/e1", { vis: "all" });
   r = await call(env, "anna@example.com", "GET", "credits"); assert.equal(r.data.items.length, 1); assert.equal(r.data.items[0].entry, "Orgrimmar");
   r = await call(env, "anna@example.com", "GET", "entries/e1"); assert.equal(r.data.credits[id].type, "screenshot");
+  assert.deepEqual(r.data.maps, []);
+  // Als Karte markieren: Spielende bekommen die Karte zum Eintrag
+  r = await call(env, "dm@example.com", "PATCH", "dm/images/" + id, { map: true }); assert.equal(r.data.map, true);
+  r = await call(env, "dm@example.com", "GET", "dm/images?entry=e1"); assert.equal(r.data.images[0].is_map, true); assert.equal(r.data.images[0].credit.author, "Ivo");
+  r = await call(env, "anna@example.com", "GET", "entries/e1"); assert.equal(r.data.maps.length, 1); assert.equal(r.data.maps[0].id, id);
+  r = await call(env, "anna@example.com", "PATCH", "dm/images/" + id, { map: false }); assert.equal(r.status, 403);
+  // Eintrag wieder verbergen: Karte nicht mehr abrufbar
+  await call(env, "dm@example.com", "PATCH", "dm/entries/e1", { vis: "dm" });
+  r = await call(env, "anna@example.com", "GET", "images/" + id); assert.equal(r.status, 404);
 });
