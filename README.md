@@ -116,9 +116,12 @@ npm test                    # Rechte- und Logiktests
 node test/dev-server.mjs    # Testserver auf http://localhost:8788 (Anmeldung über Cookie test_email)
 ```
 
+## Design selbst gestalten
+Unter **DM → Design** stellt die Spielleitung Schriften, Farben (mit Vorlagen), Textgröße, Eckenrundung, den Namen der Seite sowie ein Hintergrund- und ein Kopfbild ein. Die Änderung ist sofort als Vorschau zu sehen und gilt nach „Speichern“ für alle. Gespeichert wird in der Tabelle `settings`; der Server lässt nur geprüfte Werte durch (Farbcodes, Schriftnamen aus Buchstaben, Zahlen in festen Grenzen).
+
 ## Aufbau
 ```
-public/                 Website (index.html, app.js, char.js, style.css)
+public/                 Website (index.html, app.js, char.js, style.css, theme.js)
 public/data/            Texte und Regeldaten (Story, Völker, Klassen, Stufen)
 functions/api/[[path]].js   leitet /api/... an die Server-API weiter
 src/api.js              Server-API: Konten, Einträge, Kapitel, Sichtbarkeit

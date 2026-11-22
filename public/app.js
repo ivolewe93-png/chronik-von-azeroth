@@ -56,7 +56,7 @@ function setNav(){
     items.push(["#/",S.me?.isDM?"Spieleransicht":"Start"],["#/wiki","Wiki"],["#/azeroth","Azeroth"]);
     if(!S.me?.isDM) items.push(["#/charakter","Mein Charakter"]);
   }
-  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")]); }
+  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/design","Design"]); }
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
@@ -392,10 +392,10 @@ const TEMPLATES = {
   fraktion: "## Auf einen Blick\n- **Anführung:** \n- **Sitz:** \n- **Ziele:** \n\n## Beschreibung\n"
 };
 /* Bild im Browser verkleinern: längste Seite höchstens 1600 px, WebP oder JPEG */
-async function shrinkImage(file){
+async function shrinkImage(file, maxSide=1600){
   if(file.type==="image/gif" && file.size < 1300000) return { mime:"image/gif", data: await fileToB64(file), w:null, h:null };
   const bmp = await createImageBitmap(file);
-  let max = 1600, q = 0.85, out = null;
+  let max = maxSide, q = 0.85, out = null;
   for(let i=0;i<6;i++){
     const s = Math.min(1, max/Math.max(bmp.width,bmp.height)), w=Math.round(bmp.width*s), h=Math.round(bmp.height*s);
     const cv = document.createElement("canvas"); cv.width=w; cv.height=h; cv.getContext("2d").drawImage(bmp,0,0,w,h);
@@ -518,6 +518,112 @@ async function viewDmInbox(){
 }
 
 /* ---------- DM: Kapitel ---------- */
+
+/* ---------- Design selbst gestalten ---------- */
+const DESIGN_PRESETS = {
+  "Standard": null,
+  "Pergament": { bg:"#efe6d2", panel:"#e3d6b8", card:"#f7f0df", ink:"#2b2118", muted:"#6b5a45", line:"#cdbb94", accent:"#7a3e12", accentSoft:"#ead7b0", heroA:"#5a3a1c", heroB:"#1e130a", heroInk:"#f6ecd2" },
+  "Nachtwache": { bg:"#12141a", panel:"#1a1d25", card:"#1f232d", ink:"#e9e4d8", muted:"#9b9eab", line:"#313644", accent:"#d9a648", accentSoft:"#2c2618", heroA:"#1d2740", heroB:"#0c0f18", heroInk:"#f6ecd2" },
+  "Horde": { bg:"#1a0f0d", panel:"#24130f", card:"#2a1814", ink:"#f1e4d6", muted:"#b79d8a", line:"#4a2a22", accent:"#d4492f", accentSoft:"#3a1a13", heroA:"#4a1612", heroB:"#140a0a", heroInk:"#f6e2cf" },
+  "Allianz": { bg:"#0f1522", panel:"#152036", card:"#1a2640", ink:"#e8edf7", muted:"#9fb0cc", line:"#2b3b5c", accent:"#d8b25a", accentSoft:"#22314f", heroA:"#15305e", heroB:"#0a0e1a", heroInk:"#f3ead2" },
+  "Smaragdtraum": { bg:"#0e1813", panel:"#13221b", card:"#182a21", ink:"#e4efe6", muted:"#97b2a1", line:"#2a4235", accent:"#7fd19b", accentSoft:"#1d3528", heroA:"#1c4a33", heroB:"#08120d", heroInk:"#eaf7ee" }
+};
+const COLOR_LABELS = [["bg","Hintergrund"],["panel","Obere Leiste"],["card","Karten und Felder"],["ink","Text"],["muted","Nebentext"],["line","Linien"],["accent","Akzentfarbe"],["accentSoft","Akzent hell"],["heroA","Kopfbild oben"],["heroB","Kopfbild unten"],["heroInk","Text im Kopfbild"]];
+function currentColors(){
+  const cs = getComputedStyle(document.documentElement), get = v => (cs.getPropertyValue(v).trim()||"#000000");
+  const toHex = v => { if(/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase(); if(/^#[0-9a-f]{3}$/i.test(v)) return "#"+[...v.slice(1)].map(x=>x+x).join("").toLowerCase(); return "#000000"; };
+  return { bg:toHex(get("--bg")), panel:toHex(get("--panel")), card:toHex(get("--card")), ink:toHex(get("--ink")), muted:toHex(get("--muted")), line:toHex(get("--line")), accent:toHex(get("--accent")), accentSoft:toHex(get("--accent-soft")), heroA:"#1d2740", heroB:"#0c0f18", heroInk:"#f6ecd2" };
+}
+async function viewDmDesign(){
+  await THEME.load();
+  const saved = THEME.saved || {};
+  const D = JSON.parse(JSON.stringify({ custom:false, colors:{}, display:THEME.DEFAULT.display, body:THEME.DEFAULT.body, size:17, radius:14, overlay:60, heroOverlay:45, stars:true, title:"Chronik von Azeroth", ...saved }));
+  if(!D.custom || !Object.keys(D.colors||{}).length) D.colors = { ...currentColors(), ...(D.colors||{}) };
+  let imgs = { ...THEME.images };
+  const fontOpts = (list, cur) => list.map(f=>`<option value="${f}" ${f===cur?"selected":""} style="font-family:'${f}'">${f}</option>`).join("");
+  const imgBox = (slot, label, hint) => `<div class="imgslot"><b>${label}</b><p class="sub">${hint}</p>
+     <div class="row"><label class="btn ghost small">Bild wählen<input type="file" accept="image/*" data-up="${slot}" hidden></label>
+     <button type="button" class="btn ghost small" data-rm="${slot}" ${imgs[slot]?"":"hidden"}>Entfernen</button>
+     <span class="sub" data-st="${slot}">${imgs[slot]?"Bild hinterlegt":"Kein Bild"}</span></div></div>`;
+  main.innerHTML = `<h1>Design der Seite</h1>
+   <p class="sub">Was du hier änderst, siehst du sofort auf dieser Seite. Für alle anderen gilt es erst nach „Speichern“. Bilder werden gleich beim Hochladen gespeichert.</p>
+   <div class="card design">
+    <h2>Vorlagen</h2><div class="row wrap">${Object.keys(DESIGN_PRESETS).map(n=>`<button type="button" class="btn ghost small" data-preset="${n}">${n}</button>`).join("")}</div>
+
+    <h2>Name der Seite</h2><input type="text" id="d-title" maxlength="60" value="${esc(D.title||"")}">
+
+    <h2>Schrift</h2>
+    <div class="two"><div><label for="d-display">Überschriften</label><select id="d-display">${fontOpts(THEME.FONTS.display, D.display)}</select></div>
+     <div><label for="d-body">Fließtext</label><select id="d-body">${fontOpts(THEME.FONTS.body, D.body)}</select></div></div>
+    <label for="d-size">Textgröße: <span id="d-size-v">${D.size}</span> px</label><input type="range" id="d-size" min="14" max="22" step="0.5" value="${D.size}">
+    <p class="fontprev" id="d-prev"><span class="fp-h">Für die Horde! Für die Allianz!</span><br>Die Flammen von Feralas erhellen den Himmel über dem Mondlichtungstal.</p>
+
+    <h2>Farben</h2>
+    <label class="check"><input type="checkbox" id="d-custom" ${D.custom?"checked":""}> Eigene Farben verwenden <span class="sub">(aus: die Seite folgt dem hellen oder dunklen Modus des Geräts)</span></label>
+    <div class="colors" id="d-colors">${COLOR_LABELS.map(([k,l])=>`<label class="color"><input type="color" data-c="${k}" value="${D.colors[k]||"#000000"}"><span>${l}</span></label>`).join("")}</div>
+
+    <h2>Form</h2>
+    <label for="d-radius">Eckenrundung: <span id="d-radius-v">${D.radius}</span> px</label><input type="range" id="d-radius" min="0" max="28" step="1" value="${D.radius}">
+
+    <h2>Hintergründe</h2>
+    <div class="two">${imgBox("bg","Seitenhintergrund","Liegt hinter der ganzen Seite. Am besten ein ruhiges, breites Bild.")}
+      ${imgBox("hero","Kopfbild","Ersetzt den Sternenhimmel oben auf Start-, Anmelde- und Geschichtsseiten.")}</div>
+    <div class="two"><div><label for="d-ov">Seitenhintergrund abdunkeln/aufhellen: <span id="d-ov-v">${D.overlay}</span> %</label><input type="range" id="d-ov" min="0" max="100" value="${D.overlay}"></div>
+      <div><label for="d-hov">Kopfbild abdunkeln: <span id="d-hov-v">${D.heroOverlay}</span> %</label><input type="range" id="d-hov" min="0" max="100" value="${D.heroOverlay}"></div></div>
+    <label class="check"><input type="checkbox" id="d-stars" ${D.stars!==false?"checked":""}> Sterne im Kopfbereich zeigen</label>
+
+    <h2>Vorschau Kopfbereich</h2>
+    <section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1>Willkommen in Azeroth</h1><p>So sehen die großen Kopfbereiche aus.</p><button type="button" class="bigbtn" tabindex="-1">Beispielknopf</button></div></section>
+    <div class="row"><button class="btn">Beispiel-Button</button><button class="btn ghost">Zweiter Button</button><a href="#/dm/design" onclick="return false">Ein Link</a></div>
+
+    <p class="err" id="d-err" role="alert"></p>
+    <div class="spread sticky-actions"><div class="row"><button type="button" class="btn danger small" id="d-reset">Alles zurücksetzen</button><button type="button" class="btn ghost small" id="d-undo">Änderungen verwerfen</button></div><button type="button" class="btn big" id="d-save">Speichern</button></div>
+   </div>`;
+  drawStars();
+  const draft = () => ({ ...D, colors: D.custom ? D.colors : {} });
+  const preview = () => {
+    THEME.apply(draft(), imgs);
+    $("#d-prev").style.fontFamily = `'${D.body}'`; $("#d-prev .fp-h").style.fontFamily = `'${D.display}'`; $("#d-prev").style.fontSize = D.size+"px";
+    $("#d-colors").classList.toggle("off", !D.custom);
+  };
+  const bindRange = (id, key) => { $(id).oninput = e => { D[key] = Number(e.target.value); $(id+"-v").textContent = D[key]; preview(); }; };
+  bindRange("#d-size","size"); bindRange("#d-radius","radius"); bindRange("#d-ov","overlay"); bindRange("#d-hov","heroOverlay");
+  $("#d-title").oninput = e => { D.title = e.target.value; preview(); };
+  $("#d-display").onchange = e => { D.display = e.target.value; preview(); };
+  $("#d-body").onchange = e => { D.body = e.target.value; preview(); };
+  $("#d-custom").onchange = e => { D.custom = e.target.checked; preview(); };
+  $("#d-stars").onchange = e => { D.stars = e.target.checked; preview(); };
+  main.querySelectorAll("[data-c]").forEach(i => i.oninput = () => { D.colors[i.dataset.c] = i.value; if(!D.custom){ D.custom = true; $("#d-custom").checked = true; } preview(); });
+  main.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
+    const pr = DESIGN_PRESETS[b.dataset.preset];
+    if(!pr){ D.custom = false; THEME.apply({ ...draft(), custom:false }, imgs); D.colors = currentColors(); }
+    else { D.custom = true; D.colors = { ...pr }; }
+    $("#d-custom").checked = D.custom;
+    main.querySelectorAll("[data-c]").forEach(i => i.value = D.colors[i.dataset.c] || "#000000");
+    preview();
+  });
+  main.querySelectorAll("[data-up]").forEach(inp => inp.onchange = async () => {
+    const f = inp.files[0]; if(!f) return; const slot = inp.dataset.up, st = main.querySelector(`[data-st="${slot}"]`);
+    st.textContent = "Wird hochgeladen …";
+    try { const im = await shrinkImage(f, 1920); const r = await api("dm/theme/img/"+slot, "PUT", { mime: im.mime, data: im.data });
+      imgs[slot] = r.updated; THEME.images[slot] = r.updated; st.textContent = "Bild hinterlegt"; main.querySelector(`[data-rm="${slot}"]`).hidden = false; preview(); }
+    catch(e){ st.textContent = e.message; }
+    inp.value = "";
+  });
+  main.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
+    const slot = b.dataset.rm; await api("dm/theme/img/"+slot, "DELETE"); delete imgs[slot]; delete THEME.images[slot];
+    b.hidden = true; main.querySelector(`[data-st="${slot}"]`).textContent = "Kein Bild"; preview();
+  });
+  $("#d-save").onclick = async () => {
+    try { const r = await api("dm/theme", "PUT", { theme: draft() }); THEME.saved = r.theme; await THEME.load(); toast("Design gespeichert. Alle sehen es beim nächsten Laden."); }
+    catch(e){ $("#d-err").textContent = e.message; }
+  };
+  $("#d-undo").onclick = () => { THEME.reset(); viewDmDesign(); };
+  $("#d-reset").onclick = () => confirmInline($("#d-reset").parentElement, "Design und Hintergrundbilder auf den Standard zurücksetzen?", async () => {
+    await api("dm/theme", "DELETE"); THEME.saved = null; THEME.images = {}; try{ localStorage.removeItem("theme-cache"); }catch(e){}
+    THEME.reset(); toast("Standard-Design wiederhergestellt."); viewDmDesign(); });
+  preview();
+}
 async function viewDmChapters(){
   const ov = await loadOv();
   const n = id => ov.entries.filter(e=>e.chapter_id===id&&e.vis==="chapter").length;
@@ -594,6 +700,7 @@ async function viewDmPlayer(email){
 
 /* ---------- Routing ---------- */
 async function route(){
+  if(window.THEME && !(location.hash||"").startsWith("#/dm/design")) THEME.reset();
   setNav();
   const h=(location.hash||"#/").slice(1);
   const [pathPart, query] = h.split("?");
@@ -616,6 +723,7 @@ async function route(){
       if(p[1]==="eintrag") return await viewDmEditor(p[2]||"neu");
       if(p[1]==="kapitel") return await viewDmChapters();
       if(p[1]==="posteingang") return await viewDmInbox();
+      if(p[1]==="design") return await viewDmDesign();
       if(p[1]==="spieler") return p[2] ? await viewDmPlayer(p[2]) : await viewDmPlayers();
       if(p[1]==="vorschau" && p[2]) return await viewPlayerHome(p[2]);
     }

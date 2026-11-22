@@ -266,3 +266,19 @@ a.card.has-img{padding-top:0;overflow:hidden}
 .tabs{display:flex;gap:6px;margin:0 auto 10px}
 .tabs a{flex:1;text-align:center;padding:10px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;text-decoration:none;color:inherit;opacity:.7}
 .tabs a.on{opacity:1;font-weight:600;background:var(--card,rgba(255,255,255,.04))}
+
+/* Design-Seite */
+.design h2:first-child{margin-top:0}
+.row.wrap{flex-wrap:wrap}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 14px;margin-top:8px}
+.colors.off{opacity:.55}
+label.color{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}
+label.color input{width:44px;height:34px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
+label.check{display:flex;align-items:center;gap:8px;margin:6px 0}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.fontprev{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+.fontprev .fp-h{font-size:1.3em;color:var(--accent)}
+.imgslot{border:1px solid var(--line);border-radius:10px;padding:12px;margin:6px 0}
+.imgslot p{margin:2px 0 8px}
+.design .hero{margin:6px 0 12px}
+.sticky-actions{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;margin-top:18px;border-top:1px solid var(--line)}

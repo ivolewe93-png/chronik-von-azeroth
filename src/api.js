@@ -27,6 +27,8 @@ const SCHEMA = [
      id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL,
      name TEXT DEFAULT '', w INTEGER, h INTEGER, size INTEGER, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS images_entry ON images(entry_id)`,
+  `CREATE TABLE IF NOT EXISTS settings (
+     key TEXT PRIMARY KEY, value TEXT NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sessions (
      id TEXT PRIMARY KEY, email TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS login_fail (
@@ -83,6 +85,28 @@ async function visibleEntries(db, email) {
   return results;
 }
 
+/* ---------- Design ---------- */
+const seg0 = p => p.split("/")[0];
+// Nur bekannte Felder mit geprüften Werten gelangen in die Seite (kein freies CSS)
+const HEX = v => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null;
+const COLOR_KEYS = ["bg", "panel", "card", "ink", "muted", "line", "accent", "accentSoft", "heroA", "heroB", "heroInk"];
+const FONT_RE = /^[A-Za-z0-9 ]{2,40}$/;
+function cleanTheme(t) {
+  t = t && typeof t === "object" ? t : {};
+  const out = { custom: !!t.custom, colors: {} };
+  for (const k of COLOR_KEYS) { const v = HEX(t.colors && t.colors[k]); if (v) out.colors[k] = v; }
+  for (const k of ["display", "body"]) if (typeof t[k] === "string" && FONT_RE.test(t[k])) out[k] = t[k];
+  const num = (v, lo, hi) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : null;
+  const size = num(t.size, 14, 22); if (size !== null) out.size = size;
+  const radius = num(t.radius, 0, 28); if (radius !== null) out.radius = radius;
+  const overlay = num(t.overlay, 0, 100); if (overlay !== null) out.overlay = overlay;
+  const heroOverlay = num(t.heroOverlay, 0, 100); if (heroOverlay !== null) out.heroOverlay = heroOverlay;
+  out.stars = t.stars !== false;
+  if (typeof t.title === "string") out.title = t.title.replace(/[<>]/g, "").trim().slice(0, 60);
+  return out;
+}
+const THEME_SLOTS = ["bg", "hero"];
+
 /* ---------- Anmeldung mit Passwort ---------- */
 const DAY = 86400000;
 const normEmail = e => String(e || "").trim().toLowerCase();
@@ -129,6 +153,25 @@ export async function handle(request, env, opts = {}) {
   await ensureSchema(db);
   const body = (method === "GET" || method === "DELETE") ? {} : await request.json().catch(() => ({}));
   const ip = request.headers.get("cf-connecting-ip") || "unbekannt";
+
+  /* ----- Design der Seite (öffentlich, damit schon die Anmeldung so aussieht) ----- */
+  if (path === "theme" && method === "GET") {
+    const rows = (await db.prepare("SELECT key, updated, length(value) AS n FROM settings").all()).results;
+    const t = await db.prepare("SELECT value FROM settings WHERE key='theme'").first();
+    const imgs = {}; for (const r of rows) if (r.key.startsWith("img:")) imgs[r.key.slice(4)] = r.updated;
+    return new Response(JSON.stringify({ theme: t ? cleanTheme(JSON.parse(t.value)) : null, images: imgs }), {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  }
+  if (seg0(path) === "theme" && path.startsWith("theme/img/") && method === "GET") {
+    const slot = path.slice(10);
+    if (!THEME_SLOTS.includes(slot)) return err(404, "Nicht gefunden.");
+    const r = await db.prepare("SELECT value FROM settings WHERE key=?1").bind("img:" + slot).first();
+    if (!r) return err(404, "Nicht gefunden.");
+    const { mime, data } = JSON.parse(r.value);
+    if (!IMAGE_TYPES.includes(mime)) return err(404, "Nicht gefunden.");
+    const bin = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+    return new Response(bin, { headers: { "content-type": mime, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
+  }
 
   /* ----- Konto anlegen und anmelden (ohne Anmeldung erreichbar) ----- */
   if (path === "auth/signup" && method === "POST") {
@@ -276,6 +319,31 @@ export async function handle(request, env, opts = {}) {
   /* ----- nur Spielleitung ----- */
   if (seg[0] !== "dm") return err(404, "Unbekannte Adresse.");
   if (!isDM) return err(403, "Nur für die Spielleitung.");
+
+  if (path === "dm/theme" && method === "PUT") {
+    const t = cleanTheme(body.theme);
+    await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('theme',?1,?2)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(t), now()).run();
+    return json({ ok: true, theme: t });
+  }
+  if (path === "dm/theme" && method === "DELETE") {
+    await db.prepare("DELETE FROM settings WHERE key='theme' OR key LIKE 'img:%'").run();
+    return json({ ok: true });
+  }
+  if (path.startsWith("dm/theme/img/") && (method === "PUT" || method === "DELETE")) {
+    const slot = path.slice(13);
+    if (!THEME_SLOTS.includes(slot)) return err(404, "Nicht gefunden.");
+    if (method === "DELETE") { await db.prepare("DELETE FROM settings WHERE key=?1").bind("img:" + slot).run(); return json({ ok: true }); }
+    const mime = IMAGE_TYPES.includes(body.mime) ? body.mime : null;
+    if (!mime) return err(400, "Nur WebP, JPEG, PNG oder GIF.");
+    const data = String(body.data || "");
+    if (!/^[A-Za-z0-9+/=]+$/.test(data)) return err(400, "Ungültige Bilddaten.");
+    if (data.length > LIMIT.image) return err(413, "Das Bild ist zu groß (höchstens etwa 1,4 MB).");
+    const t = now();
+    await db.prepare(`INSERT INTO settings (key,value,updated) VALUES (?1,?2,?3)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind("img:" + slot, JSON.stringify({ mime, data }), t).run();
+    return json({ ok: true, updated: t });
+  }
   const r = seg.slice(1);
 
   // Übersicht
