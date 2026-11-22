@@ -205,3 +205,34 @@ test("Bilder: Hochladen, Rechte, Titelbild, Löschen", async () => {
   await call(env, DM, "DELETE", "dm/entries/npc1");
   res = await handle(req("GET", "images/" + r.data.id), env, asUser(DM)); assert.equal(res.status, 404);
 });
+
+test("Posteingang: nur DM, übernehmen, aktualisieren, verwerfen", async () => {
+  _resetSchemaFlag();
+  const env = ENV(); const DM = "dm@example.com", A = "anna@example.com";
+  const inbox = [
+    { id: "claude-s1", version: 1, cat: "kampagne", title: "Session 1", body: "Text 1", dm_note: "Geheim 1", note: "Vorbereitung" },
+    { id: "claude-npc", version: 1, cat: "npc", title: "Garrosh", body: "NPC", dm_note: "" }
+  ];
+  const c = async (who, m, p, b) => { const res = await handle(req(m, p, b), env, { verify: async () => who, inbox }); return { status: res.status, data: await res.json() }; };
+  await c(A, "POST", "register", { name: "Anna" });
+  await c(DM, "PATCH", "dm/users/" + encodeURIComponent(A), { status: "active" });
+  let r = await c(A, "GET", "dm/inbox"); assert.equal(r.status, 403);
+  r = await c(DM, "GET", "dm/inbox"); assert.deepEqual(r.data.items.map(i => i.state), ["neu", "neu"]);
+  // übernehmen: Eintrag nur für DM
+  r = await c(DM, "POST", "dm/inbox/claude-s1/import", {}); assert.equal(r.status, 200);
+  r = await c(DM, "GET", "dm/entries/claude-s1"); assert.equal(r.data.entry.vis, "dm"); assert.equal(r.data.entry.dm_note, "Geheim 1");
+  r = await c(A, "GET", "entries"); assert.equal(r.data.entries.length, 0);
+  // DM gibt frei, Claude überarbeitet: Freigabe bleibt erhalten
+  await c(DM, "PATCH", "dm/entries/claude-s1", { vis: "all" });
+  inbox[0] = { ...inbox[0], version: 2, body: "Text 1, überarbeitet" };
+  r = await c(DM, "GET", "dm/inbox"); assert.equal(r.data.items[0].state, "aktualisiert");
+  await c(DM, "POST", "dm/inbox/claude-s1/import", {});
+  r = await c(A, "GET", "entries/claude-s1"); assert.equal(r.data.entry.body, "Text 1, überarbeitet");
+  assert.ok(!JSON.stringify(r.data).includes("Geheim"));
+  r = await c(DM, "GET", "dm/inbox"); assert.equal(r.data.items[0].state, "übernommen");
+  // verwerfen
+  await c(DM, "POST", "dm/inbox/claude-npc/dismiss", {});
+  r = await c(DM, "GET", "dm/inbox"); assert.equal(r.data.items[1].state, "verworfen");
+  r = await c(DM, "GET", "dm/entries/claude-npc"); assert.equal(r.status, 404);
+  r = await c(DM, "POST", "dm/inbox/gibtsnicht/import", {}); assert.equal(r.status, 404);
+});

@@ -88,6 +88,13 @@ Danach unter **Bereitstellungen** die letzte Bereitstellung **erneut ausführen*
 
 ---
 
+## Sessions mit Claude vor- und nachbereiten
+1. Du planst im Chat mit Claude eine Session oder fasst eine gespielte zusammen.
+2. Claude trägt die fertigen Einträge in `src/inbox.js` ein und lädt sie auf GitHub hoch. Das können Sessions, NPCs, Orte oder Gegenstände sein, jeweils mit Text für Spielende und geheimer DM-Notiz.
+3. Nach etwa einer Minute erscheinen sie im DM-Dashboard unter **Posteingang**. Dort übernimmst oder verwirfst du sie.
+
+Übernommene Einträge sind zuerst nur für dich sichtbar. Wird ein Eintrag später überarbeitet, erhöht Claude die `version`. Er erscheint dann als „aktualisiert“, und deine Sichtbarkeit, Freigaben und Bilder bleiben erhalten. Die Datei wird nur auf dem Server gelesen, Spielende kommen nicht an sie heran.
+
 ## Updates
 - **Inhalte** (Einträge, Kapitel, Freigaben) änderst du im DM-Dashboard. Sie sind sofort live.
 - **Programm-Änderungen** landen im GitHub-Repository. Cloudflare veröffentlicht jede Änderung am Hauptzweig automatisch innerhalb von etwa einer Minute.
@@ -109,5 +116,6 @@ public/data/            Texte und Regeldaten (Story, Völker, Klassen, Stufen)
 functions/api/[[path]].js   leitet /api/... an die Server-API weiter
 src/api.js              Server-API: Konten, Einträge, Kapitel, Sichtbarkeit
 src/auth.js             prüft das Anmelde-Token von Cloudflare Access
+src/inbox.js            Posteingang: von Claude vorbereitete Einträge
 test/                   automatische Tests und lokaler Testserver
 ```

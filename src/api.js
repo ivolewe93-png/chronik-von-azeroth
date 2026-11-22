@@ -3,6 +3,7 @@
 // Spielende bekommen nie Daten, die sie nicht sehen dürfen.
 
 import { verifyAccessJwt } from "./auth.js";
+import { INBOX } from "./inbox.js";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -24,7 +25,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS images (
      id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL,
      name TEXT DEFAULT '', w INTEGER, h INTEGER, size INTEGER, created INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS images_entry ON images(entry_id)`
+  `CREATE INDEX IF NOT EXISTS images_entry ON images(entry_id)`,
+  `CREATE TABLE IF NOT EXISTS imports (
+     id TEXT PRIMARY KEY, version INTEGER NOT NULL, action TEXT NOT NULL, at INTEGER NOT NULL)`
 ];
 let schemaReady = false;
 async function ensureSchema(db) {
@@ -75,6 +78,7 @@ async function visibleEntries(db, email) {
 
 /* ---------- Hauptfunktion ---------- */
 export async function handle(request, env, opts = {}) {
+  const inbox = opts.inbox || INBOX;
   const db = env.DB;
   if (!db) return err(500, "Datenbank nicht verbunden (Binding DB fehlt).");
   const url = new URL(request.url);
@@ -237,6 +241,44 @@ export async function handle(request, env, opts = {}) {
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(r[1]),
         db.prepare("DELETE FROM images WHERE entry_id = ?1").bind(r[1])
       ]);
+      return json({ ok: true });
+    }
+  }
+
+  // Posteingang: von Claude vorbereitete Einträge
+  if (r[0] === "inbox") {
+    const valid = inbox.filter(x => x && /^[A-Za-z0-9_-]{1,64}$/.test(String(x.id || "")));
+    const { results: done } = await db.prepare("SELECT id, version, action, at FROM imports").all();
+    const state = x => {
+      const d = done.find(y => y.id === x.id), v = Number(x.version) || 1;
+      if (!d) return "neu";
+      if (d.version < v) return "aktualisiert";
+      return d.action === "dismissed" ? "verworfen" : "übernommen";
+    };
+    if (method === "GET" && !r[1]) {
+      const { results: existing } = await db.prepare("SELECT id FROM entries").all();
+      return json({ items: valid.map(x => ({ id: x.id, version: Number(x.version) || 1, prepared: x.prepared || "", cat: CATS.includes(x.cat) ? x.cat : "sonstiges",
+        title: str(x.title, LIMIT.title), body: str(x.body, LIMIT.body), dm_note: str(x.dm_note, LIMIT.note), note: str(x.note, 2000),
+        state: state(x), exists: existing.some(e => e.id === x.id) })) });
+    }
+    const item = valid.find(x => x.id === r[1]);
+    if (!item) return err(404, "Nicht im Posteingang.");
+    const v = Number(item.version) || 1;
+    if (method === "POST" && r[2] === "import") {
+      const cat = CATS.includes(item.cat) ? item.cat : "sonstiges";
+      // Sichtbarkeit, Kapitel, Freigaben und Titelbild bleiben bei bestehenden Einträgen unverändert
+      await db.batch([
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated) VALUES (?1,?2,?3,?4,?5,'dm',NULL,0,?6)
+          ON CONFLICT(id) DO UPDATE SET cat=excluded.cat, title=excluded.title, body=excluded.body, dm_note=excluded.dm_note, updated=excluded.updated`)
+          .bind(item.id, cat, str(item.title, LIMIT.title) || "Ohne Titel", str(item.body, LIMIT.body), str(item.dm_note, LIMIT.note), now()),
+        db.prepare(`INSERT INTO imports (id,version,action,at) VALUES (?1,?2,'imported',?3)
+          ON CONFLICT(id) DO UPDATE SET version=excluded.version, action=excluded.action, at=excluded.at`).bind(item.id, v, now())
+      ]);
+      return json({ ok: true, id: item.id });
+    }
+    if (method === "POST" && r[2] === "dismiss") {
+      await db.prepare(`INSERT INTO imports (id,version,action,at) VALUES (?1,?2,'dismissed',?3)
+        ON CONFLICT(id) DO UPDATE SET version=excluded.version, action=excluded.action, at=excluded.at`).bind(item.id, v, now()).run();
       return json({ ok: true });
     }
   }

@@ -24,7 +24,7 @@ http.createServer(async (req, res) => {
   if (url.pathname.startsWith("/api/")) {
     const chunks = []; for await (const c of req) chunks.push(c);
     const r = new Request(url, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks) });
-    const out = await handle(r, env, { verify });
+    const out = await handle(r, env, { verify, ...(process.env.TEST_INBOX ? { inbox: JSON.parse(process.env.TEST_INBOX) } : {}) });
     res.writeHead(out.status, Object.fromEntries(out.headers)); res.end(Buffer.from(await out.arrayBuffer())); return;
   }
   const file = url.pathname === "/" ? "/index.html" : url.pathname;

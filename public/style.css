@@ -251,3 +251,8 @@ figure.img.cover img{width:100%;max-height:420px;object-fit:cover}
 a.card.has-img{padding-top:0;overflow:hidden}
 .card-img{display:block;width:calc(100% + 36px);margin:0 -18px 10px;aspect-ratio:16/9;object-fit:cover;background:var(--panel)}
 @media print{ figure.img img{max-height:none;border:0} .drop-zone,.thumbs{display:none} }
+
+.inbox-banner{display:block;text-decoration:none;color:var(--ink);border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.inbox-banner:hover{background:var(--accent-soft)}
+.inbox-item h3{margin:6px 0 0}
+.inbox-item details.drop{margin:10px 0 0}

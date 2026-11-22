@@ -56,7 +56,7 @@ function setNav(){
     items.push(["#/",S.me?.isDM?"Spieleransicht":"Start"],["#/wiki","Wiki"],["#/azeroth","Azeroth"]);
     if(!S.me?.isDM) items.push(["#/charakter","Mein Charakter"]);
   }
-  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"]); }
+  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")]); }
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
@@ -217,11 +217,13 @@ async function viewChar(){
 async function loadOv(){ S.ov = await api("dm/overview"); return S.ov; }
 async function viewDmHome(){
   const ov = await loadOv();
+  try { await loadInbox(); setNav(); } catch(e) {}
   const pending = ov.users.filter(u=>u.status==="pending"), active = ov.users.filter(u=>u.status==="active");
   const visibleAll = ov.entries.filter(e=>e.vis==="all"||(e.vis==="chapter"&&ov.chapters.find(c=>c.id===e.chapter_id)?.unlocked)).length;
   const nextCh = ov.chapters.find(c=>!c.unlocked), lastCh=[...ov.chapters].filter(c=>c.unlocked).pop();
   const inNext = nextCh ? ov.entries.filter(e=>e.chapter_id===nextCh.id&&e.vis==="chapter").length : 0;
   main.innerHTML = `<p class="crumb">Spielleitung</p><h1>DM-Übersicht</h1>
+   ${S.inboxNew?`<a class="banner inbox-banner" href="#/dm/posteingang"><b>Von Claude vorbereitet:</b> ${S.inboxNew} ${S.inboxNew===1?"Eintrag wartet":"Einträge warten"} im Posteingang. Ansehen und übernehmen →</a>`:""}
    <div class="tiles">
     <div class="tile ${pending.length?"attn":""}"><b>${pending.length}</b><span>${pending.length===1?"Konto wartet":"Konten warten"} auf Freigabe</span></div>
     <div class="tile"><b>${active.length}</b><span>aktive Spielende</span></div>
@@ -387,6 +389,29 @@ async function viewDmEditor(id){
   const del=$("#del"); if(del) del.onclick=()=>confirmInline($("#delbox"),"Eintrag und seine Bilder endgültig löschen?",async()=>{ await api("dm/entries/"+e.id,"DELETE"); S.ov=null; toast("Gelöscht."); location.hash="#/dm/eintraege"; });
 }
 
+/* ---------- DM: Posteingang ---------- */
+async function loadInbox(){ const { items } = await api("dm/inbox"); S.inboxNew = items.filter(i=>i.state==="neu"||i.state==="aktualisiert").length; return items; }
+async function viewDmInbox(){
+  const items = await loadInbox(); setNav();
+  const open = items.filter(i=>i.state==="neu"||i.state==="aktualisiert"), rest = items.filter(i=>!open.includes(i));
+  const card = (i, act) => `<div class="card inbox-item" id="ib-${i.id}">
+     <div class="spread"><div><span class="pill ${i.state==="neu"?"ch-off":i.state==="aktualisiert"?"pl":i.state==="übernommen"?"all":"dm"}">${i.state}</span> <span class="sub">${catName(i.cat)}${i.prepared?" · vorbereitet "+esc(i.prepared):""}</span><h3>${esc(i.title)}</h3></div>
+      ${act?`<div class="row confirm" data-box="${i.id}"><button class="btn small" data-imp="${i.id}">${i.state==="aktualisiert"?"Aktualisieren":"Übernehmen"}</button><button class="btn ghost small" data-dis="${i.id}">Verwerfen</button></div>`
+        :(i.exists?`<a class="btn ghost small" href="#/dm/eintrag/${i.id}">Eintrag öffnen</a>`:"")}</div>
+     ${i.note?`<p class="sub">${esc(i.note)}</p>`:""}
+     ${act?`<details class="drop"><summary><span class="dt">Inhalt ansehen</span><span class="chev" aria-hidden="true"></span></summary><div class="drop-in">
+        <div class="prose">${md(i.body)||'<p class="sub">Kein Text für Spielende.</p>'}</div>
+        ${i.dm_note?`<fieldset class="secret"><legend>DM-Notiz</legend><div class="prose">${md(i.dm_note)}</div></fieldset>`:""}</div></details>`:""}
+   </div>`;
+  main.innerHTML = `<p class="crumb">Spielleitung</p><h1>Posteingang</h1>
+   <p class="lead">Hier landet, was du mit Claude vorbereitet oder nachbereitet hast: Sessions, NPCs, Orte, Gegenstände. Übernommene Einträge sind zuerst nur für dich sichtbar. Freigeben kannst du sie danach wie gewohnt im Eintrag. Wird ein bereits übernommener Eintrag überarbeitet, erscheint er hier als „aktualisiert“. Sichtbarkeit, Freigaben und Bilder bleiben dabei erhalten.</p>
+   ${open.length?`<div class="row" style="margin-bottom:12px"><button class="btn" id="all">Alle ${open.length} übernehmen</button></div><div class="stack">${open.map(i=>card(i,true)).join("")}</div>`:`<div class="card"><p>Keine neuen Einträge. Bereite im Chat mit Claude eine Session vor, dann erscheint sie hier.</p></div>`}
+   ${rest.length?`<h2>Erledigt</h2><div class="stack">${rest.map(i=>card(i,false)).join("")}</div>`:""}`;
+  main.querySelectorAll("[data-imp]").forEach(b=>b.onclick=async()=>{ await api("dm/inbox/"+b.dataset.imp+"/import","POST",{}); S.ov=null; toast("Übernommen, nur für dich sichtbar."); viewDmInbox(); });
+  main.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>confirmInline(main.querySelector(`[data-box="${b.dataset.dis}"]`),"Verwerfen?",async()=>{ await api("dm/inbox/"+b.dataset.dis+"/dismiss","POST",{}); toast("Verworfen."); viewDmInbox(); }));
+  const all=$("#all"); if(all) all.onclick=async()=>{ all.disabled=true; for(const i of open) await api("dm/inbox/"+i.id+"/import","POST",{}); S.ov=null; toast(open.length+" Einträge übernommen."); viewDmInbox(); };
+}
+
 /* ---------- DM: Kapitel ---------- */
 async function viewDmChapters(){
   const ov = await loadOv();
@@ -474,6 +499,7 @@ async function route(){
       if(p[1]==="eintraege") return await viewDmEntries();
       if(p[1]==="eintrag") return await viewDmEditor(p[2]||"neu");
       if(p[1]==="kapitel") return await viewDmChapters();
+      if(p[1]==="posteingang") return await viewDmInbox();
       if(p[1]==="spieler") return p[2] ? await viewDmPlayer(p[2]) : await viewDmPlayers();
       if(p[1]==="vorschau" && p[2]) return await viewPlayerHome(p[2]);
     }
