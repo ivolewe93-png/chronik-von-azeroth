@@ -49,7 +49,7 @@ Läuft kostenlos bei Cloudflare: **Pages** (Website), **D1** (Datenbank) und eig
    - Framework-Voreinstellung: **Keine**
    - Build-Befehl: *leer lassen*
    - Ausgabeverzeichnis: **`public`**
-4. **Speichern und bereitstellen.** Die Adresse sieht dann so aus: `https://chronik-von-azeroth.pages.dev`.
+4. **Speichern und bereitstellen.** Die Adresse sieht dann so aus: `https://azeroth-kampagne.pages.dev`.
 
 ### 3. Datenbank (D1)
 1. **Speicher & Datenbanken → D1 → Datenbank erstellen** (engl. *Storage & Databases → D1 → Create*), Name z. B. `azeroth`.
@@ -71,7 +71,7 @@ Optional, als zusätzliche Schranke vor der ganzen Seite: Cloudflare Access (unt
 2. **Einstellungen → Authentifizierung → Anmeldemethoden → Hinzufügen → One-time PIN** (engl. *Settings → Authentication → Login methods*).
 3. **Access → Anwendungen → Anwendung hinzufügen → Self-hosted** (engl. *Access → Applications → Add an application*):
    - Name: `Chronik von Azeroth`
-   - Domain: `chronik-von-azeroth.pages.dev`. Füge eine zweite Domain `*.chronik-von-azeroth.pages.dev` hinzu, damit auch Vorschau-Versionen geschützt sind.
+   - Domain: `azeroth-kampagne.pages.dev`. Füge eine zweite Domain `*.azeroth-kampagne.pages.dev` hinzu, damit auch Vorschau-Versionen geschützt sind.
    - Richtlinie: **Zulassen**, Einschließen: **Jeder** (Everyone). Jede E-Mail-Adresse kann so einen Code anfordern und ein Konto anlegen; sehen kann sie erst etwas, wenn du sie freigibst.
 
      Strenger geht es mit „Einschließen: E-Mails“ und den Adressen deiner Spielenden.
