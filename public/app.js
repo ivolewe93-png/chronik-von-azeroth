@@ -175,6 +175,15 @@ function viewAccount(){
 }
 /* ---------- Einstieg: Willkommen → Story → Banner → Charakter ---------- */
 const OB = { stage: "welcome", faction: "" };
+// Text überspringen: Banner bleibt offen und wird in der ersten Session gewählt
+async function skipIntro(){
+  try { const r = await api("register","POST",{ name: S.me.user?.name || "", faction: "offen" }); S.me.user = r.user; }
+  catch(e){ toast(e.message); return; }
+  try{ sessionStorage.removeItem("ob"); }catch(e){}
+  document.body.classList.remove("onboarding"); location.hash = "#/"; route();
+}
+const skipBtn = (id, cls="skipbtn") => S.me ? `<button type="button" class="${cls}" id="${id}">Text überspringen – Banner in der ersten Session wählen</button>` : "";
+const factionLabel = f => f==="horde"?"Horde":f==="alli"?"Allianz":f==="offen"?"Banner offen":"";
 try { const o = JSON.parse(sessionStorage.getItem("ob")||"null"); if(o) Object.assign(OB,o); } catch(e) {}
 function obSave(){ try{ sessionStorage.setItem("ob", JSON.stringify(OB)); }catch(e){} }
 function obGo(stage){ OB.stage = stage; obSave(); viewOnboarding(); window.scrollTo(0,0); }
@@ -197,14 +206,17 @@ function viewOnboarding(){
   const st = OB.stage;
   if(st==="welcome"){
     main.innerHTML = `<section class="hero tall"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1 class="big">${T("welcome.title")}</h1>
-      <div class="hero-text">${TM("welcome.text")}</div><button type="button" class="bigbtn" id="go">${T("welcome.button")}</button></div></section>`;
-    $("#go").onclick = () => { if(S.me) obGo("story"); else location.hash = "#/registrieren"; }; drawStars(); return;
+      <div class="hero-text">${TM("welcome.text")}</div><button type="button" class="bigbtn" id="go">${T("welcome.button")}</button>${skipBtn("skip1")}</div></section>`;
+    $("#go").onclick = () => { if(S.me) obGo("story"); else location.hash = "#/registrieren"; };
+    if($("#skip1")) $("#skip1").onclick = skipIntro; drawStars(); return;
   }
   if(st==="story"){
     main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Die Geschichte der Welt</p><h1>${T("story.title")}</h1>
-      <div class="hero-text">${md(TS("story.text").intro)}</div></div></section>
-      ${storyHTML()}${factionsHTML(true)}`;
+      <div class="hero-text">${md(TS("story.text").intro)}</div>${skipBtn("skip2")}</div></section>
+      ${storyHTML()}${factionsHTML(true)}
+      <div class="center" style="margin:-10px 0 30px">${skipBtn("skip3","btn ghost")}</div>`;
     main.querySelectorAll(".fbtn").forEach(b => b.onclick = () => { OB.faction = b.dataset.f; obGo("char"); });
+    ["#skip2","#skip3"].forEach(id => { if($(id)) $(id).onclick = skipIntro; });
     drawStars(); return;
   }
   // Charakter
@@ -361,7 +373,7 @@ async function viewDmHome(){
         <div class="confirm" id="unl"><button class="btn" data-id="${nextCh.id}" id="unlock-next">Kapitel freischalten</button></div>`:`<p class="sub">Alle Kapitel sind freigeschaltet.</p>`}`
       :`<p class="sub">Noch keine Kapitel. Lege unter <a href="#/dm/kapitel">Kapitel</a> den Ablauf deiner Kampagne an.</p>`}
     </div></section>
-    <section><h2>Wartende Konten</h2>${pending.length?`<div class="stack">${pending.map(u=>`<div class="card spread"><div><b>${esc(u.name)}</b> ${u.faction?`<span class="pill ${u.faction}">${u.faction==="horde"?"Horde":"Allianz"}</span>`:""}<br><span class="sub">${esc(u.email)} · seit ${when(u.created)}</span></div>
+    <section><h2>Wartende Konten</h2>${pending.length?`<div class="stack">${pending.map(u=>`<div class="card spread"><div><b>${esc(u.name)}</b> ${u.faction?`<span class="pill ${u.faction}">${factionLabel(u.faction)}</span>`:""}<br><span class="sub">${esc(u.email)} · seit ${when(u.created)}</span></div>
       <div class="row"><button class="btn small" data-approve="${esc(u.email)}">Freigeben</button><a class="btn ghost small" href="#/dm/spieler/${encodeURIComponent(u.email)}">Ansehen</a></div></div>`).join("")}</div>`:`<p class="sub">Niemand wartet.</p>`}</section>
    </div>
    <h2>Zuletzt bearbeitet</h2>${ov.entries.length?`<div class="tbl"><table><thead><tr><th>Eintrag</th><th>Kategorie</th><th>Sichtbar für</th><th>Geändert</th></tr></thead><tbody>
@@ -818,7 +830,7 @@ async function viewDmPlayers(){
    <p class="lead">Wer sich anmeldet, legt hier ein Konto an und wartet auf deine Freigabe. Pro Person verwaltest du Notizen und Einträge, die nur sie sieht.</p>
    ${list.length?`<div class="tbl"><table><thead><tr><th>Name</th><th>Status</th><th>Banner</th><th>Charakter</th><th>Zuletzt da</th><th class="noprint"></th></tr></thead><tbody>
    ${list.map(u=>`<tr><td><a href="#/dm/spieler/${encodeURIComponent(u.email)}">${esc(u.name)}</a><br><span class="sub">${esc(u.email)}</span></td><td>${statusPill(u.status)}</td>
-     <td>${u.faction?`<span class="pill ${u.faction}">${u.faction==="horde"?"Horde":"Allianz"}</span>`:'<span class="sub">–</span>'}</td>
+     <td>${u.faction?`<span class="pill ${u.faction}">${factionLabel(u.faction)}</span>`:'<span class="sub">–</span>'}</td>
      <td>${u.char&&charLine(u.char)?esc(charLine(u.char)):'<span class="sub">noch leer</span>'}</td>
      <td class="num">${when(u.last_seen)}</td>
      <td class="noprint">${u.status==="pending"?`<button class="btn small" data-approve="${esc(u.email)}">Freigeben</button>`:""}</td></tr>`).join("")}</tbody></table></div>`
@@ -833,6 +845,7 @@ async function viewDmPlayer(email){
   main.innerHTML = `<p class="crumb"><a href="#/dm/spieler">Spielende</a></p><div class="spread"><div><h1>${esc(u.name)}</h1><p class="sub">${esc(u.email)} · seit ${when(u.created)} · zuletzt da ${when(u.last_seen)}</p></div>
    <div class="row">${statusPill(u.status)}<a class="btn ghost small" href="#/dm/vorschau/${encodeURIComponent(u.email)}">Als ${esc(u.name)} ansehen</a></div></div>
    <div class="row confirm" id="stbox" style="margin:8px 0 6px">${u.status!=="active"?`<button class="btn small" data-st="active">Freigeben</button>`:""}${u.status!=="blocked"?`<button class="btn ghost small" data-st="blocked">Sperren</button>`:""}${u.status==="blocked"?`<button class="btn ghost small" data-st="pending">Sperre aufheben</button>`:""}<button class="btn ghost small" id="pwnew">Neues Passwort erzeugen</button><button class="btn danger small" id="rm">Konto löschen</button></div>
+   <div class="row" style="margin:0 0 8px"><label for="dm-fac" class="sub">Banner</label><select id="dm-fac" style="width:auto">${[["offen","noch offen"],["horde","Horde"],["alli","Allianz"]].map(([v,l])=>`<option value="${v}" ${(u.faction||"offen")===v?"selected":""}>${l}</option>`).join("")}</select></div>
    <div id="pwbox"></div>
    <div class="cols">
     <section><h2>Charakter</h2><div class="card">${r.char?.data&&(d.race||d.cls)?`<p><b>${esc(charLine(d))}</b></p><div class="summary flat">${summaryHTML(d,u.faction).html}</div>
@@ -848,6 +861,7 @@ async function viewDmPlayer(email){
       ${free.length?`<label for="gr">Eintrag zusätzlich für ${esc(u.name)} freigeben</label><div class="row"><select id="gr" style="flex:1">${free.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join("")}</select><button class="btn small" id="gr-add">Freigeben</button></div>`:""}
       <p class="sub">Freigaben für einzelne Personen verwaltest du auch direkt im Eintrag.</p></div></section>
    </div>`;
+  $("#dm-fac").onchange = async e => { await api("dm/users/"+encodeURIComponent(email),"PATCH",{faction:e.target.value}); S.ov=null; toast("Banner geändert."); };
   main.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{ await api("dm/users/"+encodeURIComponent(email),"PATCH",{status:b.dataset.st}); S.ov=null; toast("Status geändert."); viewDmPlayer(email); });
   $("#pwnew").onclick=()=>confirmInline($("#stbox"),`Neues Passwort für ${u.name} erzeugen? Das bisherige gilt dann nicht mehr.`,async()=>{
     const x=await api("dm/users/"+encodeURIComponent(email)+"/password","POST",{});

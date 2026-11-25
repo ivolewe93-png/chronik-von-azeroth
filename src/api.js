@@ -313,7 +313,7 @@ export async function handle(request, env, opts = {}) {
   if (path === "register" && method === "POST") {
     const name = str(body.name, LIMIT.name).trim();
     if (!name) return err(400, "Bitte gib einen Namen an.");
-    const faction = ["horde", "alli", ""].includes(body.faction) ? body.faction : "";
+    const faction = ["horde", "alli", "offen", ""].includes(body.faction) ? body.faction : "";
     if (user) {
       await db.prepare("UPDATE users SET name = ?1, faction = ?2 WHERE email = ?3").bind(name, faction, email).run();
     } else {
@@ -681,6 +681,7 @@ export async function handle(request, env, opts = {}) {
       if (status) await db.prepare("UPDATE users SET status=?1 WHERE email=?2").bind(status, target).run();
       if (status === "blocked") await db.prepare("DELETE FROM sessions WHERE email=?1").bind(target).run();
       if (typeof body.name === "string" && body.name.trim()) await db.prepare("UPDATE users SET name=?1 WHERE email=?2").bind(str(body.name, LIMIT.name).trim(), target).run();
+      if (["horde", "alli", "offen"].includes(body.faction)) await db.prepare("UPDATE users SET faction=?1 WHERE email=?2").bind(body.faction, target).run();
       return json({ ok: true });
     }
     if (method === "POST" && r[2] === "password") {

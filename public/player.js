@@ -95,9 +95,13 @@ async function viewCharSheet(){
   main.innerHTML = hubBar("#/charakter") + `<h1>${esc(d.name || "Mein Charakter")}</h1>
    ${has?`<p class="lead">${esc(charLine(d))}</p><div class="card sheet"><div class="summary flat">${summaryHTML(d, S.me.user?.faction).html}</div>
      ${d.look?`<h3>Aussehen</h3>${md(d.look)}`:""}${d.pers?`<h3>Persönlichkeit</h3>${md(d.pers)}`:""}${d.story?`<h3>Hintergrundgeschichte</h3>${md(d.story)}`:""}</div>`:'<p class="sub">Noch kein Charakter eingetragen.</p>'}
+   ${S.me.user?.faction==="offen"?`<div class="card banner-open"><h2>Dein Banner: noch offen</h2><p class="sub">Ihr entscheidet euch in der ersten Session. Danach wählst du hier Horde oder Allianz; erst dann richten sich die wählbaren Völker danach.</p>
+     <div class="row"><span class="confirm" id="fbox"><button type="button" class="btn small" data-fac="horde">Für die Horde</button><button type="button" class="btn small" data-fac="alli">Für die Allianz</button></span><a class="btn ghost small" href="#/azeroth">Die Geschichte lesen</a></div></div>`:""}
    <h2>Informationen</h2><div class="card prose">${char?.notes?md(char.notes):'<p class="sub">Hier kannst du alles festhalten, was dein Charakter weiß, will oder verbirgt. Klicke dazu auf „Charakter bearbeiten“.</p>'}</div>
    <div class="row noprint" style="margin:14px 0"><button class="btn" id="edit">Charakter bearbeiten</button><button class="btn ghost" onclick="print()">Drucken</button><span class="sub">${char?.updated?"Zuletzt gespeichert: "+when(char.updated):""}</span></div>
    <div id="editbox" hidden></div>`;
+  main.querySelectorAll("[data-fac]").forEach(b => b.onclick = () => confirmInline($("#fbox"), `${b.dataset.fac==="horde"?"Horde":"Allianz"} wählen? Ändern kann es danach nur die Spielleitung.`, async () => {
+    const r = await api("register","POST",{ name: S.me.user.name, faction: b.dataset.fac }); S.me.user = r.user; toast("Banner gewählt."); viewCharSheet(); }));
   $("#edit").onclick = () => { $("#editbox").hidden = false; $("#edit").hidden = true; viewCharEdit($("#editbox"), char); $("#editbox").scrollIntoView({behavior:"smooth"}); };
   if(location.hash.includes("bearbeiten")) $("#edit").click();
 }

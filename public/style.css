@@ -395,3 +395,9 @@ body.has-mdock .foot{padding-bottom:180px}
 .txf textarea{font-size:15px;line-height:1.55}
 .txprev{margin-top:8px;max-height:420px;overflow:auto}
 .facts,.fsec p strong,.fsec b{font-weight:600}
+
+/* Text überspringen */
+.skipbtn{display:block;margin:14px auto 0;background:none;border:0;color:inherit;opacity:.8;text-decoration:underline;font:inherit;font-size:15px;cursor:pointer;padding:6px}
+.skipbtn:hover,.skipbtn:focus-visible{opacity:1}
+.pill.offen{border-style:dashed}
+.banner-open{margin:14px 0;border-style:dashed}
