@@ -96,9 +96,9 @@ async function afterLogin(){
 function viewAuth(mode){
   document.body.classList.add("onboarding");
   const signup = mode!=="login";
-  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${T("ui.auth.kicker")}</p>
-     <h1 class="big">${T("ui.auth.title")}</h1>
-     <p>${signup?T("ui.auth.signup"):T("ui.auth.login")}</p></div></section>
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p>
+     <h1 class="big">${T("auth.title")}</h1>
+     <div class="hero-text">${TM("auth.text")}</div></div></section>
    <div class="tabs narrow" role="tablist"><a role="tab" href="#/registrieren" aria-selected="${signup}" class="${signup?"on":""}">Konto anlegen</a><a role="tab" href="#/anmelden" aria-selected="${!signup}" class="${signup?"":"on"}">Anmelden</a></div>
    <form id="auth" class="card regform narrow" novalidate>
     ${signup?`<label for="a-name">Spielername *</label><input type="text" id="a-name" required autocomplete="given-name" maxlength="60">`:""}
@@ -180,29 +180,29 @@ function obSave(){ try{ sessionStorage.setItem("ob", JSON.stringify(OB)); }catch
 function obGo(stage){ OB.stage = stage; obSave(); viewOnboarding(); window.scrollTo(0,0); }
 const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX"];
 function storyHTML(){
-  return `<div class="story">${LAND.sections.map((x,i)=>`<section class="lsec"><span class="ln">${ROMAN[i]}</span><div><h2>${x[0]}</h2><p>${x[1]}</p></div></section>`).join("")}</div>`;
+  return `<div class="story">${TS("story.text").parts.map((x,i)=>`<section class="lsec"><span class="ln">${ROMAN[i]||i+1}</span><div><h2>${x.h}</h2>${x.html}</div></section>`).join("")}</div>`;
 }
 function factionsHTML(withChoice){
-  const f = k => { const x=LAND.factions[k]; return `<section class="fsec ${k}"><h2>${x.name}</h2><p class="ftag">${x.tag}</p><p>${x.text}</p>
-    <p class="facts"><b>Völker:</b> ${x.peoples}.<br><b>Kernlande:</b> ${x.lands}.<br><b>Spielgefühl:</b> ${x.feel}.</p></section>`; };
-  return `<div class="story"><p class="kicker center">${T("ui.story.between")}</p>
-   ${LAND.overview.slice(1).map(o=>`<section class="lsec plain"><div><h2>${o[0]}</h2><p>${o[1]}</p></div></section>`).join("")}
+  const f = k => `<section class="fsec ${k}"><h2>${T(`fac.${k}.name`)}</h2><p class="ftag">${T(`fac.${k}.tag`)}</p>${TM(`fac.${k}.text`)}</section>`;
+  const sec = key => { const t = TS(key); return (t.intro?`<section class="lsec plain"><div>${md(t.intro)}</div></section>`:"") + t.parts.map(o=>`<section class="lsec plain"><div><h2>${o.h}</h2>${o.html}</div></section>`).join(""); };
+  return `<div class="story"><p class="kicker center">Zwei Banner, eine Welt</p>
+   ${sec("world.text")}
    <div class="fpair">${f("alli")}${f("horde")}</div>
-   <section class="lsec plain"><div><h2>${LAND.choice[0]}</h2><p>${LAND.choice[1]}</p></div></section></div>
-   ${withChoice?`<div class="choose-end"><p class="kicker">${T("ui.choice.kicker")}</p><h2>${T("ui.choice.title")}</h2>
-     <div class="choose"><button type="button" class="fbtn horde" data-f="horde" aria-pressed="${OB.faction==="horde"}">${LAND.horde.label}</button><button type="button" class="fbtn alli" data-f="alli" aria-pressed="${OB.faction==="alli"}">${LAND.alli.label}</button></div></div>`:""}`;
+   ${sec("choice.text")}</div>
+   ${withChoice?`<div class="choose-end"><p class="kicker">Deine Entscheidung</p><h2>${T("choice.question")}</h2>
+     <div class="choose"><button type="button" class="fbtn horde" data-f="horde" aria-pressed="${OB.faction==="horde"}">${T("fac.horde.button")}</button><button type="button" class="fbtn alli" data-f="alli" aria-pressed="${OB.faction==="alli"}">${T("fac.alli.button")}</button></div></div>`:""}`;
 }
 function viewOnboarding(){
   document.body.classList.add("onboarding");
   const st = OB.stage;
   if(st==="welcome"){
-    main.innerHTML = `<section class="hero tall"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${T("ui.welcome.kicker")}</p><h1 class="big">${T("ui.welcome.title")}</h1>
-      <p>${T("ui.welcome.sub")}</p><button type="button" class="bigbtn" id="go">${T("ui.welcome.button")}</button></div></section>`;
+    main.innerHTML = `<section class="hero tall"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1 class="big">${T("welcome.title")}</h1>
+      <div class="hero-text">${TM("welcome.text")}</div><button type="button" class="bigbtn" id="go">${T("welcome.button")}</button></div></section>`;
     $("#go").onclick = () => { if(S.me) obGo("story"); else location.hash = "#/registrieren"; }; drawStars(); return;
   }
   if(st==="story"){
-    main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${T("ui.story.kicker")}</p><h1>${T("ui.story.title")}</h1>
-      <p>${T("ui.story.sub")}</p></div></section>
+    main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Die Geschichte der Welt</p><h1>${T("story.title")}</h1>
+      <div class="hero-text">${md(TS("story.text").intro)}</div></div></section>
       ${storyHTML()}${factionsHTML(true)}`;
     main.querySelectorAll(".fbtn").forEach(b => b.onclick = () => { OB.faction = b.dataset.f; obGo("char"); });
     drawStars(); return;
@@ -211,7 +211,7 @@ function viewOnboarding(){
   if(!OB.faction){ return obGo("story"); }
   const F = LAND[OB.faction];
   const draft = (()=>{ try{ return JSON.parse(localStorage.getItem("char-draft")||"null"); }catch(e){ return null; } })() || {};
-  main.innerHTML = `<section class="hero ${OB.faction}"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${F.kicker}</p><h1>${F.greet}</h1><p>${F.cta}</p></div></section>
+  main.innerHTML = `<section class="hero ${OB.faction}"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${F.kicker}</p><h1>${T(`fac.${OB.faction}.greet`)}</h1><p>${T(`fac.${OB.faction}.question`)}</p></div></section>
    <form id="reg" class="card regform" novalidate>
     <h2>Dein Spielerprofil</h2>
     <label for="r-name">Spielername *</label><input type="text" id="r-name" maxlength="60" required value="${esc(S.me?.user?.name||draft._player||"")}" autocomplete="given-name">
@@ -259,15 +259,15 @@ function drawStars(){
 async function viewWaiting(){
   const blocked = S.me.user.status==="blocked";
   let line=""; if(!blocked){ try{ const {char}=await api("char"); line=charLine(char?.data); }catch(e){} }
-  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${blocked?"Zugang gesperrt":T("ui.wait.kicker")}</p><h1>${blocked?"Die Tore bleiben verschlossen":"Willkommen, "+esc(S.me.user.name)}</h1>
-   <p>${blocked?"Die Spielleitung hat dein Konto gesperrt. Sprich sie direkt an.":T("ui.wait.text")}</p></div></section>
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${blocked?"Zugang gesperrt":"Fast geschafft"}</p><h1>${blocked?"Die Tore bleiben verschlossen":"Willkommen, "+esc(S.me.user.name)}</h1>
+   <div class="hero-text">${blocked?"<p>Die Spielleitung hat dein Konto gesperrt. Sprich sie direkt an.</p>":TM("wait.text")}</div></div></section>
    ${blocked?"":`${line?`<div class="card center"><p class="sub">Dein Charakter</p><p><b>${esc(line)}</b></p></div>`:""}
    <div class="row center" style="margin-top:14px"><button class="btn ghost" id="again">Erneut prüfen</button><a class="btn ghost" href="#/charakter">Charakter bearbeiten</a><a class="btn ghost" href="#/azeroth">Die Geschichte lesen</a></div>`}`;
   drawStars();
   if(!blocked) $("#again").onclick=async()=>{ S.me=await api("me"); route(); };
 }
 function viewAzeroth(){
-  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${T("ui.welcome.kicker")}</p><h1>${T("ui.azeroth.title")}</h1><p>${T("ui.azeroth.sub")}</p></div></section>${storyHTML()}${factionsHTML(false)}`;
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1>${T("azeroth.title")}</h1><div class="hero-text">${TM("azeroth.text")}</div></div></section>${storyHTML()}${factionsHTML(false)}`;
   drawStars();
 }
 
@@ -653,7 +653,7 @@ function creditForm(box, c, onSave){
 }
 function renderFooter(){
   const f=$("#foot"); if(!f) return;
-  f.innerHTML = `<p>${T("ui.footer.notice")}</p><p><a href="#/bildnachweise">Bildnachweise</a></p>`;
+  f.innerHTML = `${TM("footer.text")}<p><a href="#/bildnachweise">Bildnachweise</a></p>`;
 }
 async function viewCredits(){
   await THEME.load();
@@ -664,7 +664,7 @@ async function viewCredits(){
   const byEntry = {}; items.forEach(it=>{ (byEntry[it.entry_id] ||= { title: it.entry, list: [] }).list.push(it); });
   const design = slot("bg","Seitenhintergrund") + slot("hero","Kopfbild");
   main.innerHTML = `<h1>Bildnachweise</h1>
-   <div class="card"><h2>Rechtlicher Hinweis</h2><p>${T("ui.footer.notice")}</p></div>
+   <div class="card"><h2>Rechtlicher Hinweis</h2>${TM("footer.text")}</div>
    ${design?`<h2>Gestaltung der Seite</h2><ul class="credits">${design}</ul>`:""}
    ${Object.keys(byEntry).length?`<h2>Bilder in der Chronik</h2>${Object.entries(byEntry).map(([id,g])=>`<h3><a href="#/eintrag/${esc(id)}">${esc(g.title)}</a></h3><ul class="credits">${g.list.map(it=>`<li><img class="cthumb" src="/api/images/${esc(it.id)}" alt="" loading="lazy"><div>${creditHTML(it.credit)}</div></li>`).join("")}</ul>`).join("")}`:""}
    ${!design && !Object.keys(byEntry).length?'<p class="sub">Bisher sind keine Bilder mit Nachweis hinterlegt.</p>':""}

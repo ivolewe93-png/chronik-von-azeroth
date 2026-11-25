@@ -390,3 +390,8 @@ body.has-mdock .foot{padding-bottom:180px}
 .txf:last-child{border-bottom:0}
 .txf textarea,.txf input{width:100%;margin-top:4px}
 .txf.changed .tx-st{border-color:var(--accent);color:var(--accent)}
+.hero-text p{margin:.4em auto;max-width:680px}
+.txhelp{font-size:15px;margin-bottom:14px}
+.txf textarea{font-size:15px;line-height:1.55}
+.txprev{margin-top:8px;max-height:420px;overflow:auto}
+.facts,.fsec p strong,.fsec b{font-weight:600}

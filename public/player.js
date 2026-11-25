@@ -81,7 +81,7 @@ async function viewHub(){
     "#/tagebuch": entries.filter(e=>e.cat==="ort").length+" Orte · "+my.journal.length+" Notizen", "#/verbindungen": my.contact.length+" Personen",
     "#/wiki": entries.length+" Einträge", "#/azeroth": "Die Welt und ihre Fraktionen" };
   const f = S.me.user?.faction;
-  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${f==="horde"?LAND.horde.kicker:f==="alli"?LAND.alli.kicker:T("ui.welcome.kicker")}</p>
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${f==="horde"?LAND.horde.kicker:f==="alli"?LAND.alli.kicker:"Chronik von Azeroth"}</p>
      <h1>Willkommen, ${esc(S.me.user?.name||"")}</h1><p>${esc(charLine(d)) || "Dein Abenteuer beginnt."}</p></div></section>
     <div class="hub">${HUB.map(([h,i,l])=>`<a class="hubtile" href="${h}">${icon(i,"big")}<b>${l}</b><span>${esc(cnt[h]||"")}</span></a>`).join("")}</div>
     ${recent.length?`<h2>Zuletzt freigegeben</h2><div class="cards">${recent.map(e=>entryCard(e)).join("")}</div>`:""}`;
