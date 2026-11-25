@@ -232,6 +232,13 @@ export async function handle(request, env, opts = {}) {
     return new Response(bin, { headers: { "content-type": mime, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
   }
 
+  /* ----- Eigene Texte der Spielleitung (öffentlich, weil schon Anmeldung und Start sie zeigen) ----- */
+  if (path === "texts" && method === "GET") {
+    const r = await db.prepare("SELECT value FROM settings WHERE key='texts'").first();
+    return new Response(JSON.stringify({ texts: r ? JSON.parse(r.value) : {} }), {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  }
+
   /* ----- Konto anlegen und anmelden (ohne Anmeldung erreichbar) ----- */
   if (path === "auth/signup" && method === "POST") {
     if (!sameOrigin(request, url)) return err(403, "Fremde Herkunft.");
@@ -413,6 +420,18 @@ export async function handle(request, env, opts = {}) {
   if (seg[0] !== "dm") return err(404, "Unbekannte Adresse.");
   if (!isDM) return err(403, "Nur für die Spielleitung.");
 
+  if (path === "dm/texts" && method === "PUT") {
+    const inp = body.texts && typeof body.texts === "object" ? body.texts : {};
+    const out = {};
+    for (const [k, v] of Object.entries(inp).slice(0, 400)) {
+      if (!/^[a-z0-9_.]{1,60}$/.test(k) || typeof v !== "string") continue;
+      const t = v.replace(/\r\n/g, "\n").slice(0, 6000);
+      if (t.trim()) out[k] = t;
+    }
+    await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('texts',?1,?2)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(out), now()).run();
+    return json({ ok: true, texts: out });
+  }
   // Musik für die Sessions: Liste von YouTube-Videos oder -Playlists pro Gebiet
   if (path === "dm/music" && method === "GET") {
     const r = await db.prepare("SELECT value FROM settings WHERE key='music'").first();

@@ -55,7 +55,7 @@ function setNav(){
   if(S.me?.user?.status==="active" || S.me?.isDM){
     items.push(["#/",S.me?.isDM?"Spieleransicht":"Mein Abenteuer"],["#/wiki","Wiki"],["#/azeroth","Azeroth"]);
   }
-  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/musik","Musik"],["#/dm/design","Design"]); }
+  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/musik","Musik"],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
@@ -67,11 +67,13 @@ function setNav(){
 
 /* ---------- Start & Registrierung ---------- */
 async function boot(){
+  const txLoad = TX.load();
   try { S.me = await api("me"); }
   catch(e){
     if(e.status!==401){ main.innerHTML = `<div class="banner warn"><b>Die Chronik ist nicht erreichbar.</b><br>${esc(e.message)}</div>`; return; }
     S.me = null; // nicht angemeldet: Einstieg oder Anmeldung
   }
+  await txLoad;
   window.addEventListener("hashchange", route);
   if(S.me?.isDM && (!location.hash || location.hash==="#/")) { location.hash="#/dm"; return; }
   route();
@@ -94,9 +96,9 @@ async function afterLogin(){
 function viewAuth(mode){
   document.body.classList.add("onboarding");
   const signup = mode!=="login";
-  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p>
-     <h1 class="big">Azeroth</h1>
-     <p>${signup?"Lege dein Konto an, um die Chronik zu betreten. Danach bleibst du 30 Tage angemeldet.":"Willkommen zurück. Melde dich mit deiner E-Mail und deinem Passwort an."}</p></div></section>
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${T("ui.auth.kicker")}</p>
+     <h1 class="big">${T("ui.auth.title")}</h1>
+     <p>${signup?T("ui.auth.signup"):T("ui.auth.login")}</p></div></section>
    <div class="tabs narrow" role="tablist"><a role="tab" href="#/registrieren" aria-selected="${signup}" class="${signup?"on":""}">Konto anlegen</a><a role="tab" href="#/anmelden" aria-selected="${!signup}" class="${signup?"":"on"}">Anmelden</a></div>
    <form id="auth" class="card regform narrow" novalidate>
     ${signup?`<label for="a-name">Spielername *</label><input type="text" id="a-name" required autocomplete="given-name" maxlength="60">`:""}
@@ -183,24 +185,24 @@ function storyHTML(){
 function factionsHTML(withChoice){
   const f = k => { const x=LAND.factions[k]; return `<section class="fsec ${k}"><h2>${x.name}</h2><p class="ftag">${x.tag}</p><p>${x.text}</p>
     <p class="facts"><b>Völker:</b> ${x.peoples}.<br><b>Kernlande:</b> ${x.lands}.<br><b>Spielgefühl:</b> ${x.feel}.</p></section>`; };
-  return `<div class="story"><p class="kicker center">Zwei Banner, eine Welt</p>
+  return `<div class="story"><p class="kicker center">${T("ui.story.between")}</p>
    ${LAND.overview.slice(1).map(o=>`<section class="lsec plain"><div><h2>${o[0]}</h2><p>${o[1]}</p></div></section>`).join("")}
    <div class="fpair">${f("alli")}${f("horde")}</div>
    <section class="lsec plain"><div><h2>${LAND.choice[0]}</h2><p>${LAND.choice[1]}</p></div></section></div>
-   ${withChoice?`<div class="choose-end"><p class="kicker">Deine Entscheidung</p><h2>Wem gehört deine Treue?</h2>
-     <div class="choose"><button type="button" class="fbtn horde" data-f="horde" aria-pressed="${OB.faction==="horde"}">Für die Horde</button><button type="button" class="fbtn alli" data-f="alli" aria-pressed="${OB.faction==="alli"}">Für die Allianz</button></div></div>`:""}`;
+   ${withChoice?`<div class="choose-end"><p class="kicker">${T("ui.choice.kicker")}</p><h2>${T("ui.choice.title")}</h2>
+     <div class="choose"><button type="button" class="fbtn horde" data-f="horde" aria-pressed="${OB.faction==="horde"}">${LAND.horde.label}</button><button type="button" class="fbtn alli" data-f="alli" aria-pressed="${OB.faction==="alli"}">${LAND.alli.label}</button></div></div>`:""}`;
 }
 function viewOnboarding(){
   document.body.classList.add("onboarding");
   const st = OB.stage;
   if(st==="welcome"){
-    main.innerHTML = `<section class="hero tall"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1 class="big">Azeroth</h1>
-      <p>Eine Welt, geformt von Titanen, gezeichnet vom Krieg</p><button type="button" class="bigbtn" id="go">Willkommen in Azeroth</button></div></section>`;
+    main.innerHTML = `<section class="hero tall"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${T("ui.welcome.kicker")}</p><h1 class="big">${T("ui.welcome.title")}</h1>
+      <p>${T("ui.welcome.sub")}</p><button type="button" class="bigbtn" id="go">${T("ui.welcome.button")}</button></div></section>`;
     $("#go").onclick = () => { if(S.me) obGo("story"); else location.hash = "#/registrieren"; }; drawStars(); return;
   }
   if(st==="story"){
-    main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Die Geschichte der Welt</p><h1>Höre, was man an den Feuern erzählt</h1>
-      <p>Lies, was man in ganz Azeroth über die Welt und ihre beiden großen Bündnisse weiß. Am Ende musst du wählen.</p></div></section>
+    main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${T("ui.story.kicker")}</p><h1>${T("ui.story.title")}</h1>
+      <p>${T("ui.story.sub")}</p></div></section>
       ${storyHTML()}${factionsHTML(true)}`;
     main.querySelectorAll(".fbtn").forEach(b => b.onclick = () => { OB.faction = b.dataset.f; obGo("char"); });
     drawStars(); return;
@@ -257,15 +259,15 @@ function drawStars(){
 async function viewWaiting(){
   const blocked = S.me.user.status==="blocked";
   let line=""; if(!blocked){ try{ const {char}=await api("char"); line=charLine(char?.data); }catch(e){} }
-  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${blocked?"Zugang gesperrt":"Fast geschafft"}</p><h1>${blocked?"Die Tore bleiben verschlossen":"Willkommen, "+esc(S.me.user.name)}</h1>
-   <p>${blocked?"Die Spielleitung hat dein Konto gesperrt. Sprich sie direkt an.":"Dein Konto wartet auf Freigabe durch die Spielleitung. Sobald sie dich freischaltet, siehst du hier alles, was für dich bestimmt ist."}</p></div></section>
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${blocked?"Zugang gesperrt":T("ui.wait.kicker")}</p><h1>${blocked?"Die Tore bleiben verschlossen":"Willkommen, "+esc(S.me.user.name)}</h1>
+   <p>${blocked?"Die Spielleitung hat dein Konto gesperrt. Sprich sie direkt an.":T("ui.wait.text")}</p></div></section>
    ${blocked?"":`${line?`<div class="card center"><p class="sub">Dein Charakter</p><p><b>${esc(line)}</b></p></div>`:""}
    <div class="row center" style="margin-top:14px"><button class="btn ghost" id="again">Erneut prüfen</button><a class="btn ghost" href="#/charakter">Charakter bearbeiten</a><a class="btn ghost" href="#/azeroth">Die Geschichte lesen</a></div>`}`;
   drawStars();
   if(!blocked) $("#again").onclick=async()=>{ S.me=await api("me"); route(); };
 }
 function viewAzeroth(){
-  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">Chronik von Azeroth</p><h1>Die Geschichte der Welt</h1><p>Was man an den Feuern und in den Hallen Azeroths erzählt.</p></div></section>${storyHTML()}${factionsHTML(false)}`;
+  main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${T("ui.welcome.kicker")}</p><h1>${T("ui.azeroth.title")}</h1><p>${T("ui.azeroth.sub")}</p></div></section>${storyHTML()}${factionsHTML(false)}`;
   drawStars();
 }
 
@@ -276,7 +278,7 @@ async function viewPlayerHome(asEmail){
   const recent = [...entries].sort((a,b)=>b.updated-a.updated).slice(0,6);
   const counts = CATS.map(c=>[c, entries.filter(e=>e.cat===c[0]).length]).filter(x=>x[1]);
   const pre = asEmail ? `<div class="banner preview noprint"><b>Vorschau:</b> So sieht ${esc(asEmail)} die Chronik. <a href="#/dm/spieler/${encodeURIComponent(asEmail)}">Zurück zum Spielerprofil</a></div>` : "";
-  main.innerHTML = pre+`<section class="hero"><p class="kicker">${S.me.user?.faction==="horde"&&!asEmail?"Am Feuer der Ältesten":S.me.user?.faction==="alli"&&!asEmail?"Aus den Archiven der Chronisten":"Chronik von Azeroth"}</p>
+  main.innerHTML = pre+`<section class="hero"><p class="kicker">${S.me.user?.faction==="horde"&&!asEmail?LAND.horde.kicker:S.me.user?.faction==="alli"&&!asEmail?LAND.alli.kicker:"Chronik von Azeroth"}</p>
     <h1>${asEmail?"Spieleransicht":"Willkommen, "+esc(S.me.user?.name||"")}</h1><p>${entries.length?`Hier steht alles, was die Spielleitung für ${asEmail?"diese Person":"dich"} freigegeben hat.`:"Noch ist die Chronik leer. Die Spielleitung schaltet nach und nach frei, was ihr erfahrt."}</p></section>
     ${recent.length?`<h2>Zuletzt freigegeben</h2><div class="cards">${recent.map(e=>entryCard(e,asEmail)).join("")}</div>`:""}
     ${counts.length?`<h2>Kategorien</h2><div class="cards">${counts.map(([c,n])=>`<a class="card" href="#/wiki/${c[0]}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${c[1]}</b><span>${n} ${n===1?"Eintrag":"Einträge"}</span></a>`).join("")}</div>`:""}`;
@@ -651,7 +653,7 @@ function creditForm(box, c, onSave){
 }
 function renderFooter(){
   const f=$("#foot"); if(!f) return;
-  f.innerHTML = `<p>${esc(THEME.NOTICE)}</p><p><a href="#/bildnachweise">Bildnachweise</a></p>`;
+  f.innerHTML = `<p>${T("ui.footer.notice")}</p><p><a href="#/bildnachweise">Bildnachweise</a></p>`;
 }
 async function viewCredits(){
   await THEME.load();
@@ -662,7 +664,7 @@ async function viewCredits(){
   const byEntry = {}; items.forEach(it=>{ (byEntry[it.entry_id] ||= { title: it.entry, list: [] }).list.push(it); });
   const design = slot("bg","Seitenhintergrund") + slot("hero","Kopfbild");
   main.innerHTML = `<h1>Bildnachweise</h1>
-   <div class="card"><h2>Rechtlicher Hinweis</h2><p>${esc(THEME.NOTICE)}</p></div>
+   <div class="card"><h2>Rechtlicher Hinweis</h2><p>${T("ui.footer.notice")}</p></div>
    ${design?`<h2>Gestaltung der Seite</h2><ul class="credits">${design}</ul>`:""}
    ${Object.keys(byEntry).length?`<h2>Bilder in der Chronik</h2>${Object.entries(byEntry).map(([id,g])=>`<h3><a href="#/eintrag/${esc(id)}">${esc(g.title)}</a></h3><ul class="credits">${g.list.map(it=>`<li><img class="cthumb" src="/api/images/${esc(it.id)}" alt="" loading="lazy"><div>${creditHTML(it.credit)}</div></li>`).join("")}</ul>`).join("")}`:""}
    ${!design && !Object.keys(byEntry).length?'<p class="sub">Bisher sind keine Bilder mit Nachweis hinterlegt.</p>':""}
@@ -887,6 +889,7 @@ async function route(){
       if(p[1]==="posteingang") return await viewDmInbox();
       if(p[1]==="design") return await viewDmDesign();
       if(p[1]==="musik") return await viewDmMusic();
+      if(p[1]==="texte") return await viewDmTexts();
       if(p[1]==="spieler") return p[2] ? await viewDmPlayer(p[2]) : await viewDmPlayers();
       if(p[1]==="vorschau" && p[2]) return await viewPlayerHome(p[2]);
     }

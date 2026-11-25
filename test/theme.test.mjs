@@ -105,3 +105,14 @@ test("Musikliste der Spielleitung", async () => {
   await call(env, "anna@example.com", "POST", "register", { name: "Anna" });
   r = await call(env, "anna@example.com", "GET", "dm/music"); assert.equal(r.status, 403);
 });
+
+test("Eigene Texte speichern und öffentlich lesen", async () => {
+  _resetSchemaFlag();
+  const env = { DB: makeD1(), DM_EMAIL: "dm@example.com" };
+  let r = await call(env, null, "GET", "texts"); assert.deepEqual(r.data.texts, {});
+  r = await call(env, "dm@example.com", "PUT", "dm/texts", { texts: { "land.sections.0.1": "Neuer <b>Text</b>", "ui.welcome.sub": "  ", "BÖSE KEY": "x", "ui.x": 5 } });
+  assert.deepEqual(r.data.texts, { "land.sections.0.1": "Neuer <b>Text</b>" });
+  r = await call(env, null, "GET", "texts"); assert.equal(r.data.texts["land.sections.0.1"], "Neuer <b>Text</b>");
+  await call(env, "anna@example.com", "POST", "register", { name: "Anna" });
+  r = await call(env, "anna@example.com", "PUT", "dm/texts", { texts: {} }); assert.equal(r.status, 403);
+});

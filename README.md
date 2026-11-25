@@ -129,6 +129,9 @@ Nach der Freigabe landen Spielende auf **Mein Abenteuer** mit Symbolen für:
 
 Die Daten liegen in der Tabelle `pdata` und gehören nur der jeweiligen Person; die Spielleitung sieht sie im Spielerprofil.
 
+## Texte selbst ändern
+Unter **DM → Texte** lassen sich alle festen Texte ändern: Anmeldung, Willkommen, die Kapitel der Geschichte, Überblick, beide Fraktionen mit Begrüßung, Warteseite, Seite Azeroth und Rechtshinweis. Die Standardtexte stehen in `public/texts.js` bzw. `public/data/story.js`; eigene Fassungen liegen in `settings` (Schlüssel `texts`), werden als reiner Text behandelt (kein HTML; Leerzeile = Absatz) und sind öffentlich abrufbar, weil schon die Anmeldung sie zeigt.
+
 ## Musik (nur Spielleitung)
 Unter **DM → Musik** legt die Spielleitung Gebiete mit YouTube-Links an (Video oder Playlist, gruppierbar, sortierbar). Ein Klick spielt das Gebiet ab; der kleine Player unten rechts bleibt beim Seitenwechsel stehen und spielt weiter. Modus „Gebiet wiederholen“ (Endlosschleife) oder „Liste durchlaufen“. Eingebettet wird über `youtube-nocookie.com`; die Liste liegt in `settings` (Schlüssel `music`) und ist nur für die Spielleitung abrufbar.
 

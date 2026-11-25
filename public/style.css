@@ -383,3 +383,10 @@ ul.zut li.miss b{color:#b23a2a}ul.zut li.ok b{color:var(--ok,#3c8a4a)}
 .mdock.small .md-err,.mdock.small .md-vol,.mdock.small .md-mode,.mdock.small .md-list{display:none}
 body.has-mdock .foot{padding-bottom:180px}
 @media (max-width:640px){.mdock{left:8px;right:8px;bottom:8px;flex-direction:column}.md-video,.md-video iframe{width:100%!important;height:auto;aspect-ratio:16/9}.md-body{min-width:0}}
+
+/* Texte bearbeiten */
+.txg{margin-bottom:10px}
+.txf{padding:10px 0;border-bottom:1px dashed var(--line)}
+.txf:last-child{border-bottom:0}
+.txf textarea,.txf input{width:100%;margin-top:4px}
+.txf.changed .tx-st{border-color:var(--accent);color:var(--accent)}
