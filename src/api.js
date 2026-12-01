@@ -667,9 +667,11 @@ export async function handle(request, env, opts = {}) {
       const cat = CATS.includes(item.cat) ? item.cat : "sonstiges";
       // Sichtbarkeit, Kapitel, Freigaben und Titelbild bleiben bei bestehenden Einträgen unverändert
       await db.batch([
-        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,sources) VALUES (?1,?2,?3,?4,?5,'dm',NULL,0,?6,?7)
-          ON CONFLICT(id) DO UPDATE SET cat=excluded.cat, title=excluded.title, body=excluded.body, dm_note=excluded.dm_note, updated=excluded.updated, sources=excluded.sources`)
-          .bind(item.id, cat, str(item.title, LIMIT.title) || "Ohne Titel", str(item.body, LIMIT.body), str(item.dm_note, LIMIT.note), now(), JSON.stringify(cleanSources(item.sources))),
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,sources,music) VALUES (?1,?2,?3,?4,?5,'dm',NULL,0,?6,?7,?8)
+          ON CONFLICT(id) DO UPDATE SET cat=excluded.cat, title=excluded.title, body=excluded.body, dm_note=excluded.dm_note, updated=excluded.updated, sources=excluded.sources,
+            music=COALESCE(excluded.music, entries.music)`)
+          .bind(item.id, cat, str(item.title, LIMIT.title) || "Ohne Titel", str(item.body, LIMIT.body), str(item.dm_note, LIMIT.note), now(), JSON.stringify(cleanSources(item.sources)),
+            cleanMusic(item.music).length ? JSON.stringify(cleanMusic(item.music)) : null),
         db.prepare(`INSERT INTO imports (id,version,action,at) VALUES (?1,?2,'imported',?3)
           ON CONFLICT(id) DO UPDATE SET version=excluded.version, action=excluded.action, at=excluded.at`).bind(item.id, v, now())
       ]);
