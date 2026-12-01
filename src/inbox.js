@@ -452,6 +452,62 @@ Die Landschaften wechseln oft abrupt: Schneebedeckte Gipfel liegen gleich neben 
 - `, "Übersichtseintrag für die ganze Welt. Ein gutes Titelbild ist eine Weltkarte; mit „Als Karte“ wird sie zoombar.\n\nDie Zeitangabe „vor rund drei Jahrzehnten“ für das Dunkle Portal ist bewusst grob gehalten, damit du die genaue Jahreszahl selbst festlegen kannst."),
   note: "Text für deinen Eintrag „Azeroth“, in eigenen Worten nach WoWWiki (Stand Classic, Chromies Zeitlinie), mit Quelle. Titelbild, Freigabe („für alle“) und Verknüpfungen bleiben erhalten." },
 
+{ ...item("claude-fraktion-zirkel-des-cenarius", "fraktion", "Zirkel des Cenarius", "", `## Auf einen Blick
+- **Was:** der neutrale Orden der Druiden Azeroths
+- **Sitz:** Nachthafen in der Mondlichtung
+- **Weitere Stützpunkte:** die Enklave des Cenarius in Darnassus, die Anhöhe der Ältesten in Donnerfels, Burg Cenarius in Silithus und kleinere Posten in vielen Wildnisgebieten
+- **Mitglieder:** vor allem Druiden der Nachtelfen und der Tauren, dazu Kundschafter, Gelehrte und Helfer aller Völker
+- **Ziel:** die Natur schützen und heilen, was dunkle Mächte ihr angetan haben
+- **Für Spielende:** Druiden beginnen mit Ruf beim Zirkel
+
+## Geschichte
+Der Zirkel trägt den Namen des Halbgotts Cenarius, des Herrn des Waldes. Er lehrte vor über zehntausend Jahren Malfurion Sturmgrimm, den ersten sterblichen Druiden, und mit ihm die ersten Druiden der Nachtelfen. Lange war der Zirkel eine reine Sache der Nachtelfen.
+
+Im Dritten Krieg fiel Cenarius im Kampf gegen die Orcs. Malfurion wandelt seither meist im Smaragdgrünen Traum, sodass andere die Führung übernommen haben. Nach dem Krieg öffnete der Zirkel die Mondlichtung für alle Druiden, und erstmals wurden auch Tauren aufgenommen. Nicht allen Nachtelfen gefällt das.
+
+## Heute
+Der Zirkel steht über dem Streit von Allianz und Horde. In der Mondlichtung ist jede Gewalt zwischen den Fraktionen verboten, und die Wächter von Nachthafen sorgen dafür. In Silithus halten Druiden und ihre Verbündeten von Burg Cenarius aus Wache über die Mauer, hinter der die Insektenheere der Qiraji schlafen. Zugleich sucht der Zirkel Helfer, die die wilden Grenzgebiete Kalimdors erkunden.
+
+Innerlich ist der Orden gespalten: Erzdruide Fandral Hirschhaupt hält wenig von den Tauren, Behüter Remulos dagegen hat sie willkommen geheißen und in alte Geheimnisse eingeweiht.
+
+## Wichtige Personen
+- Behüter Remulos (Sohn des Cenarius, Hüter der Mondlichtung)
+- Fandral Hirschhaupt (Erzdruide der Nachtelfen, Darnassus)
+- Hamuul Runentotem (Erzdruide der Tauren, Donnerfels)
+- Malfurion Sturmgrimm (erster Druide, im Smaragdgrünen Traum)
+
+## Was die Gruppe über den Zirkel weiß
+- `, "Zeitstand: WoW Classic in Chromies Zeitlinie.\n\nGeheimnisse für die DM: Fandral Hirschhaupt lässt Abenteurer Morgenkorn sammeln, angeblich für den Zirkel; was er wirklich damit vorhat, bleibt offen (später ist er der Albtraum verfallen). Sein Sohn Valstann fiel einst im Krieg gegen die Qiraji, das hat ihn verbittert.\n\nDie Mondlichtung ist ein idealer neutraler Treffpunkt für eine gemischte Gruppe aus Horde und Allianz. Weitere Spielorte: Düsterbruch (Feralas), Maraudon (Desolace), die grünen Drachen und der Smaragdgrüne Albtraum."),
+  sources: [
+    { title: "Warcraft Wiki: Cenarion Circle", url: "https://warcraft.wiki.gg/wiki/Cenarion_Circle", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic (Chromies Zeitlinie)" },
+    { title: "Warcraft Wiki: Keeper Remulos", url: "https://warcraft.wiki.gg/wiki/Keeper_Remulos", license: "CC BY-SA", note: "" },
+    { title: "Warcraft Wiki: Cenarion Hold", url: "https://warcraft.wiki.gg/wiki/Cenarion_Hold", license: "CC BY-SA", note: "" }],
+  note: "Neuer Fraktionseintrag zum Zirkel des Cenarius (Stand Classic, Chromies Zeitlinie), in eigenen Worten mit Quellen. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-fraktion-expedition-des-cenarius", "fraktion", "Expedition des Cenarius", "", `## Auf einen Blick
+- **Was:** die Forschungs- und Kundschaftertruppe des Zirkels des Cenarius
+- **Sitz:** wechselnde Lager in der Wildnis, Verbindung nach Nachthafen und Burg Cenarius
+- **Mitglieder:** Druiden, Kundschafter und Gelehrte der Nachtelfen und Tauren, dazu angeworbene Abenteurer aller Völker
+- **Ziel:** unbekannte Länder erkunden und erforschen, wie Pflanzen, Tiere und Geister dort leben
+- **Haltung:** neutral
+
+## Geschichte
+Der Zirkel des Cenarius hat lange vor allem die vertrauten Wälder Kalimdors behütet. Seit dem Dritten Krieg aber ist die Welt in Bewegung: Neue Völker treten auf, alte Länder öffnen sich, und überall finden sich Spuren von Dämonen, Seuche und fremder Magie. Darum hat der Zirkel eine Expedition ausgesandt, die dorthin geht, wo die Druiden selbst noch nicht waren.
+
+Was als kleine Gruppe begann, die dem Zirkel direkt unterstand, wird zunehmend eigenständig. Die Expedition trifft ihre Entscheidungen immer öfter vor Ort und nimmt Hilfe an, woher sie auch kommt.
+
+## Heute
+Die Expedition kartiert die wilden Grenzgebiete Kalimdors, etwa Silithus, Un'Goro und Feralas, sammelt Proben und warnt den Zirkel vor neuen Gefahren. Ihre Mitglieder sind oft monatelang unterwegs und auf Söldner, Führer und Träger angewiesen. Für Abenteurer bedeutet das Arbeit, Lohn und manchmal einen Blick auf Dinge, die noch niemand gesehen hat.
+
+## Wichtige Personen
+- noch offen
+
+## Was die Gruppe über die Expedition weiß
+- `, "Kanonisch wird die Expedition des Cenarius erst gegründet, als das Dunkle Portal wieder geöffnet wird, und zieht dann in die Scherbenwelt (Zuflucht des Cenarius in den Zangarmarschen, Leitung Ysiel Windsänger). Hier ist sie in Chromies Zeitlinie schon jetzt als Erkundungstrupp in Kalimdor unterwegs. Wenn deine Kampagne später durchs Dunkle Portal geht, ist die Expedition der natürliche Begleiter.\n\nIdeal als Auftraggeber für eine gemischte Gruppe: Die Expedition fragt nicht nach Horde oder Allianz, sondern nach Mut und Können. Eine eigene Leitfigur kannst du frei erfinden."),
+  sources: [
+    { title: "Warcraft Wiki: Cenarion Expedition", url: "https://warcraft.wiki.gg/wiki/Cenarion_Expedition", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
+  note: "Neuer Fraktionseintrag zur Expedition des Cenarius. Eigentlich erst ab The Burning Crusade, hier als Erkundungstrupp in Kalimdor in Chromies Zeitlinie (Erklärung in der DM-Notiz). Wird beim Übernehmen erst nur für dich sichtbar." },
+
 // ---------- Lore ----------
 
 { ...item("claude-lore-chromies-zeitlinie", "lore", "Chromies Zeitlinie", "", `## Auf einen Blick
