@@ -99,7 +99,7 @@ function mentions(e, pool, skip) {
     const re = new RegExp("(?<![\\p{L}\\p{N}])" + reEsc(String(t.title).trim()) + "(?![\\p{L}\\p{N}])", "iu");
     const m = re.exec(text); if (m) out.push([m.index, t]);
   }
-  return out.sort((a, b) => a[0] - b[0]).slice(0, 12).map(x => x[1]);
+  return out.sort((a, b) => a[0] - b[0]).slice(0, 40).map(x => x[1]);
 }
 // vis: was die Person sehen darf; all (nur Spielleitung): alle Einträge, Verborgene werden markiert
 function entryLinks(e, vis, all) {
