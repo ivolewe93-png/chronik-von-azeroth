@@ -471,7 +471,7 @@ Der Zirkel steht über dem Streit von Allianz und Horde. In der Mondlichtung ist
 Innerlich ist der Orden gespalten: Erzdruide Fandral Hirschhaupt hält wenig von den Tauren, Behüter Remulos dagegen hat sie willkommen geheißen und in alte Geheimnisse eingeweiht.
 
 ## Wichtige Personen
-- Behüter Remulos (Sohn des Cenarius, Hüter der Mondlichtung)
+- Remulos (Sohn des Cenarius, Hüter der Mondlichtung)
 - Fandral Hirschhaupt (Erzdruide der Nachtelfen, Darnassus)
 - Hamuul Runentotem (Erzdruide der Tauren, Donnerfels)
 - Malfurion Sturmgrimm (erster Druide, im Smaragdgrünen Traum)
@@ -482,7 +482,8 @@ Innerlich ist der Orden gespalten: Erzdruide Fandral Hirschhaupt hält wenig von
     { title: "Warcraft Wiki: Cenarion Circle", url: "https://warcraft.wiki.gg/wiki/Cenarion_Circle", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic (Chromies Zeitlinie)" },
     { title: "Warcraft Wiki: Keeper Remulos", url: "https://warcraft.wiki.gg/wiki/Keeper_Remulos", license: "CC BY-SA", note: "" },
     { title: "Warcraft Wiki: Cenarion Hold", url: "https://warcraft.wiki.gg/wiki/Cenarion_Hold", license: "CC BY-SA", note: "" }],
-  note: "Neuer Fraktionseintrag zum Zirkel des Cenarius (Stand Classic, Chromies Zeitlinie), in eigenen Worten mit Quellen. Wird beim Übernehmen erst nur für dich sichtbar." },
+  version: 2,
+  note: "Fraktionseintrag zum Zirkel des Cenarius (Stand Classic, Chromies Zeitlinie). Die wichtigen Personen haben jetzt eigene Einträge und verknüpfen sich automatisch. Wird beim Übernehmen erst nur für dich sichtbar." },
 
 { ...item("claude-fraktion-expedition-des-cenarius", "fraktion", "Expedition des Cenarius", "", `## Auf einen Blick
 - **Was:** die Forschungs- und Kundschaftertruppe des Zirkels des Cenarius
@@ -500,13 +501,115 @@ Was als kleine Gruppe begann, die dem Zirkel direkt unterstand, wird zunehmend e
 Die Expedition kartiert die wilden Grenzgebiete Kalimdors, etwa Silithus, Un'Goro und Feralas, sammelt Proben und warnt den Zirkel vor neuen Gefahren. Ihre Mitglieder sind oft monatelang unterwegs und auf Söldner, Führer und Träger angewiesen. Für Abenteurer bedeutet das Arbeit, Lohn und manchmal einen Blick auf Dinge, die noch niemand gesehen hat.
 
 ## Wichtige Personen
-- noch offen
+- Ysiel Windsänger (Leiterin der Expedition)
+- Mar'alith (Kommandantin von Burg Cenarius)
 
 ## Was die Gruppe über die Expedition weiß
-- `, "Kanonisch wird die Expedition des Cenarius erst gegründet, als das Dunkle Portal wieder geöffnet wird, und zieht dann in die Scherbenwelt (Zuflucht des Cenarius in den Zangarmarschen, Leitung Ysiel Windsänger). Hier ist sie in Chromies Zeitlinie schon jetzt als Erkundungstrupp in Kalimdor unterwegs. Wenn deine Kampagne später durchs Dunkle Portal geht, ist die Expedition der natürliche Begleiter.\n\nIdeal als Auftraggeber für eine gemischte Gruppe: Die Expedition fragt nicht nach Horde oder Allianz, sondern nach Mut und Können. Eine eigene Leitfigur kannst du frei erfinden."),
+- `, "Kanonisch wird die Expedition des Cenarius erst gegründet, als das Dunkle Portal wieder geöffnet wird, und zieht dann in die Scherbenwelt (Zuflucht des Cenarius in den Zangarmarschen, Leitung Ysiel Windsänger). Hier ist sie in Chromies Zeitlinie schon jetzt als Erkundungstrupp in Kalimdor unterwegs. Wenn deine Kampagne später durchs Dunkle Portal geht, ist die Expedition der natürliche Begleiter.\n\nIdeal als Auftraggeber für eine gemischte Gruppe: Die Expedition fragt nicht nach Horde oder Allianz, sondern nach Mut und Können. Ysiel Windsänger leitet sie kanonisch erst in der Scherbenwelt; hier führt sie den Trupp schon in Kalimdor."),
+  version: 2,
   sources: [
     { title: "Warcraft Wiki: Cenarion Expedition", url: "https://warcraft.wiki.gg/wiki/Cenarion_Expedition", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
-  note: "Neuer Fraktionseintrag zur Expedition des Cenarius. Eigentlich erst ab The Burning Crusade, hier als Erkundungstrupp in Kalimdor in Chromies Zeitlinie (Erklärung in der DM-Notiz). Wird beim Übernehmen erst nur für dich sichtbar." },
+  note: "Fraktionseintrag zur Expedition des Cenarius, jetzt mit Ysiel Windsänger und Mar'alith als wichtigen Personen. Eigentlich erst ab The Burning Crusade, hier als Erkundungstrupp in Kalimdor in Chromies Zeitlinie (Erklärung in der DM-Notiz). Wird beim Übernehmen erst nur für dich sichtbar." },
+
+// ---------- Personen um den Zirkel und die Expedition des Cenarius ----------
+
+{ ...item("claude-npc-cenarius", "npc", "Cenarius", "", `## Auf einen Blick
+- **Rolle:** Halbgott, Herr des Waldes
+- **Gestalt:** halb Hirsch, halb Nachtelf, mit gewaltigem Geweih
+- **Status:** gefallen im Dritten Krieg
+- **Bekannt als:** Namensgeber des Zirkels des Cenarius
+
+## Was man über ihn erzählt
+Cenarius gilt den Nachtelfen und Tauren als Schutzgeist der Wälder. Er lehrte einst die ersten Druiden, darunter Malfurion Sturmgrimm, die Wege der Natur. Im Dritten Krieg stellte er sich in Eschental den Orcs entgegen und fiel. Seine Kinder, die Hüter des Hains und die Dryaden, wachen weiter über die Wälder.
+
+## Was die Gruppe über ihn weiß
+- `, "Gefallen durch Grom Höllschrei, der damals vom Dämonenblut berauscht war. Das ist der Hauptgrund für den Hass zwischen Nachtelfen und Orcs in Eschental.\n\nOb und wie Cenarius zurückkehren kann, bleibt bewusst offen. Für Druiden eignet er sich als Stimme in Träumen oder Visionen."),
+  sources: [{ title: "Warcraft Wiki: Cenarius", url: "https://warcraft.wiki.gg/wiki/Cenarius", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld des Zirkels und der Expedition des Cenarius. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-remulos", "npc", "Remulos", "", `## Auf einen Blick
+- **Rolle:** Hüter der Mondlichtung, führendes Mitglied im Zirkel des Cenarius
+- **Volk:** Hüter des Hains, ein Sohn des Cenarius
+- **Anzutreffen:** am Schrein des Remulos in der Mondlichtung, nahe Nachthafen
+- **Erkennungszeichen:** halb Hirsch, halb Nachtelf, wie sein Vater, mit Ranken und Blättern im Haar
+
+## Was man über ihn weiß
+Remulos wacht über die Mondlichtung, den heiligsten Ort aller Druiden. Er ist besonnen und geduldig und denkt in Zeiträumen, die Sterblichen fremd sind. Nach dem Dritten Krieg setzte er sich dafür ein, dass auch Druiden der Tauren in den Zirkel aufgenommen werden. Wer die Mondlichtung betritt, steht unter seinem Schutz, solange er dort keinen Streit anfängt.
+
+## Was die Gruppe über ihn weiß
+- `, "Remulos liegt mit Fandral Hirschhaupt über Kreuz, weil er die Tauren aufgenommen und in alte Geheimnisse eingeweiht hat.\n\nGut als weiser Auftraggeber für Druiden oder für eine gemischte Gruppe. Er kann von Gefahren im Smaragdgrünen Traum wissen, ohne alles zu sagen."),
+  sources: [{ title: "Warcraft Wiki: Keeper Remulos", url: "https://warcraft.wiki.gg/wiki/Keeper_Remulos", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld des Zirkels und der Expedition des Cenarius. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-fandral-hirschhaupt", "npc", "Fandral Hirschhaupt", "", `## Auf einen Blick
+- **Rolle:** Erzdruide, Anführer der Druiden der Nachtelfen
+- **Volk:** Nachtelf
+- **Anzutreffen:** Enklave des Cenarius in Darnassus
+- **Zugehörigkeit:** Zirkel des Cenarius, Allianz
+
+## Was man über ihn weiß
+Fandral führt die Druiden der Nachtelfen, solange Malfurion Sturmgrimm fern ist. Unter seiner Leitung wuchs Teldrassil, der neue Weltenbaum vor der Nordküste Kalimdors, auf dem heute Darnassus steht. Er ist stolz, entschlossen und streng. Den Tauren im Zirkel begegnet er spürbar kühl.
+
+## Was die Gruppe über ihn weiß
+- `, "Spoiler, nur für dich: Fandral hat Teldrassil ohne den Segen der Drachen gepflanzt; der Baum ist nicht so rein, wie er scheint. Er lässt Abenteurer Morgenkorn sammeln, angeblich für Forschung. Sein Sohn Valstann fiel im Krieg gegen die Qiraji, das hat ihn verbittert. Später verfällt er dem Smaragdgrünen Albtraum.\n\nVorschlag: Gib den Spielenden zunächst nur das Bild eines strengen, aber verdienten Anführers."),
+  sources: [{ title: "Warcraft Wiki: Fandral Staghelm", url: "https://warcraft.wiki.gg/wiki/Fandral_Staghelm", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld des Zirkels und der Expedition des Cenarius. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-hamuul-runentotem", "npc", "Hamuul Runentotem", "", `## Auf einen Blick
+- **Rolle:** Erzdruide, Anführer der Druiden der Tauren
+- **Volk:** Taure, vom Stamm der Runentotem
+- **Anzutreffen:** Anhöhe der Ältesten in Donnerfels
+- **Zugehörigkeit:** Zirkel des Cenarius, Horde
+
+## Was man über ihn weiß
+Hamuul ist der erste Taure, der in den Zirkel des Cenarius aufgenommen wurde und den Rang eines Erzdruiden erreichte. Er gilt als ruhig, weise und freundlich und ist ein enger Vertrauter von Cairne Bluthuf. Viele junge Druiden der Horde gehen bei ihm in die Lehre.
+
+## Was die Gruppe über ihn weiß
+- `, "Hamuul spürt das Misstrauen von Fandral Hirschhaupt, bleibt aber höflich. Er ist ein natürlicher Ansprechpartner für Tauren-Druiden und ein Brückenbauer zwischen Horde und Nachtelfen."),
+  sources: [{ title: "Warcraft Wiki: Hamuul Runetotem", url: "https://warcraft.wiki.gg/wiki/Hamuul_Runetotem", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld des Zirkels und der Expedition des Cenarius. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-malfurion-sturmgrimm", "npc", "Malfurion Sturmgrimm", "", `## Auf einen Blick
+- **Rolle:** der erste Druide der Nachtelfen, Erzdruide
+- **Volk:** Nachtelf
+- **Status:** seit Längerem nicht mehr gesehen
+- **Bekannt als:** Schüler des Cenarius und Held des Krieges der Ahnen
+
+## Was man über ihn weiß
+Malfurion lernte vor über zehntausend Jahren bei Cenarius und brachte den Nachtelfen das Druidentum. In alten Liedern führt er sie gegen die Brennende Legion. Im Dritten Krieg kämpfte er am Berg Hyjal an der Seite von Tyrande Wisperwind. Seitdem heißt es, sein Geist wandle im Smaragdgrünen Traum, der Traumwelt der Druiden. Wann er zurückkehrt, weiß niemand.
+
+## Was die Gruppe über ihn weiß
+- `, "Malfurion ist im Smaragdgrünen Traum gefangen, der zunehmend vom Albtraum befallen wird; sein Körper ruht in den Grabhügeln von Sturmgrimm in der Mondlichtung. Die meisten Nachtelfen wissen nur, dass er fort ist.\n\nSein Zwillingsbruder ist Illidan, das ist für Nachtelfen ein heikles Thema."),
+  sources: [{ title: "Warcraft Wiki: Malfurion Stormrage", url: "https://warcraft.wiki.gg/wiki/Malfurion_Stormrage", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld des Zirkels und der Expedition des Cenarius. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-ysiel-windsaenger", "npc", "Ysiel Windsänger", "", `## Auf einen Blick
+- **Rolle:** Leiterin der Expedition des Cenarius
+- **Volk:** Nachtelfe, Druidin
+- **Anzutreffen:** meist unterwegs in den Grenzgebieten Kalimdors
+- **Zugehörigkeit:** Expedition des Cenarius
+
+## Was man über sie weiß
+Ysiel führt die Expedition mit viel Neugier und wenig Geduld für Hofgerede. Sie fragt Abenteurer nicht, ob sie zur Horde oder Allianz gehören, sondern ob sie anpacken können. Sie ist es gewohnt, Entscheidungen im Feld zu treffen, und schreibt dem Zirkel lieber Berichte, als auf Anweisungen zu warten.
+
+## Was die Gruppe über sie weiß
+- `, "In der offiziellen Geschichte leitet Ysiel die Expedition erst in der Scherbenwelt (Zuflucht des Cenarius). Hier ist sie schon in Kalimdor die Leiterin (Chromies Zeitlinie). Ihre Persönlichkeit ist weitgehend frei gestaltbar."),
+  sources: [{ title: "Warcraft Wiki: Ysiel Windsinger", url: "https://warcraft.wiki.gg/wiki/Ysiel_Windsinger", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld des Zirkels und der Expedition des Cenarius. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-maralith", "npc", "Mar'alith", "", `## Auf einen Blick
+- **Rolle:** Kommandantin von Burg Cenarius in Silithus
+- **Volk:** Nachtelfe
+- **Anzutreffen:** Burg Cenarius
+- **Zugehörigkeit:** Zirkel des Cenarius
+
+## Was man über sie weiß
+Mar'alith hält mit einer kleinen Truppe aus Druiden, Kundschaftern und Söldnern die Stellung in der Wüste von Silithus. Sie ist eine nüchterne Soldatin, die jede helfende Hand schätzt und keine Zeit für Streit zwischen den Fraktionen hat. Die Lage dort ist gefährlich: Riesige Insekten, die Silithiden, und Banden von Wüstenräubern machen das Land unsicher.
+
+## Was die Gruppe über sie weiß
+- `, "Burg Cenarius bewacht die Skarabäusmauer, hinter der die Qiraji und ihr Herr, der Alte Gott C'Thun, schlummern. Das sollten die Spielenden erst nach und nach erfahren."),
+  sources: [{ title: "Warcraft Wiki: Commander Mar%27alith", url: "https://warcraft.wiki.gg/wiki/Commander_Mar%27alith", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld des Zirkels und der Expedition des Cenarius. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
 
 // ---------- Lore ----------
 
