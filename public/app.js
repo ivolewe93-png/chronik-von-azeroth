@@ -54,13 +54,23 @@ function setNav(){
   const items = [];
   if(S.me?.user?.status==="active" || S.me?.isDM){
     if(!S.me?.isDM) items.push(["#/","Mein Abenteuer"]);
-    items.push(["#/wiki","Wiki"]);
+    items.push(["wiki"]);
   }
-  if(S.me?.isDM){ items.push(["sep"],["#/dm/eintraege","Einträge","dm"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/musik","Musik"],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
+  if(S.me?.isDM){ items.push(["sep"],["#/dm/eintraege","Einträge","dm"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
   const br=document.querySelector(".brand"); if(br) br.setAttribute("href", S.me?.isDM ? "#/dm" : "#/");
-  $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
+  const wikiOn = h.startsWith("#/wiki") || h.startsWith("#/eintrag/");
+  const wikiDD = `<div class="navdd"><button type="button" class="ddbtn ${wikiOn?"on":""}" id="wikibtn" aria-expanded="false" aria-controls="wikimenu">Wiki <span aria-hidden="true">▾</span></button>
+    <div class="ddmenu" id="wikimenu" hidden><a href="#/wiki" class="${h==="#/wiki"?"on":""}">Alle Einträge</a>${CATS.map(c=>`<a href="#/wiki/${c[0]}" class="${h.startsWith("#/wiki/"+c[0])?"on":""}">${c[1]}</a>`).join("")}</div></div>`;
+  $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' : i[0]==="wiki" ? wikiDD :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
+  const wb=$("#wikibtn"); if(wb){ const wm=$("#wikimenu");
+    const setDD = open => { wm.hidden=!open; wb.setAttribute("aria-expanded", open?"true":"false"); };
+    wb.onclick = ev => { ev.stopPropagation(); setDD(wm.hidden); };
+    wm.onclick = () => setDD(false);
+    if(!S.ddBound){ S.ddBound=true;
+      document.addEventListener("click", ev=>{ const m=$("#wikimenu"); if(m && !m.hidden && !ev.target.closest(".navdd")){ m.hidden=true; $("#wikibtn")?.setAttribute("aria-expanded","false"); } });
+      document.addEventListener("keydown", ev=>{ if(ev.key==="Escape"){ const m=$("#wikimenu"); if(m && !m.hidden){ m.hidden=true; $("#wikibtn")?.setAttribute("aria-expanded","false"); $("#wikibtn")?.focus(); } } }); } }
   $("#who").innerHTML = S.me ? `<a href="#/konto" class="${h==="#/konto"?"on":""}" title="Konto und Passwort">${S.me.isDM?"Spielleitung":esc(S.me.user?.name||S.me.email)}</a><a href="#" id="logout">Abmelden</a>`
     : (h==="#/anmelden" ? "" : `<a href="#/anmelden">Anmelden</a>`);
   const lo=$("#logout"); if(lo) lo.onclick = ev => { ev.preventDefault(); logout(); };
@@ -321,11 +331,13 @@ async function viewEntry(id, asEmail){
    <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">
+   ${e.music?.length?`<section class="entry-music noprint" aria-label="Musik"><span class="sub">♪ Musik</span>${e.music.map((t,i)=>`<button type="button" class="btn ghost small" data-emu="${i}">▶ ${esc(t.title)}</button>`).join("")}</section>`:""}
    <article class="prose">${md(e.body)}</article>
    ${e.sources?.length?`<section class="entry-src"><h2>Quellen</h2>${sourcesHTML(e.sources)}<p class="sub">Zusammenfassung in eigenen Worten. Alle Quellen auch unter <a href="#/bildnachweise">Quellen &amp; Bildnachweise</a>.</p></section>`:""}
    <p class="sub">Zuletzt geändert: ${when(e.updated)}</p></div>
    ${e.links?.length?`<aside class="entry-links noprint" aria-label="Verknüpfte Einträge"><h2>Siehe auch</h2>${e.links.map(l=>`<a class="lkbtn ${l.hidden?"hid":""}" href="#/eintrag/${encodeURIComponent(l.id)}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><span class="sub">${esc(l.label||catName(l.cat))}</span><b>${esc(l.title)}</b>${l.hidden?'<span class="lk-note">für Spielende noch verborgen</span>':""}</a>`).join("")}</aside>`:""}</div>`;
   if(maps.length) $("#mapbtn").onclick = () => openMap(maps, credits, e.title);
+  main.querySelectorAll("[data-emu]").forEach(b=>b.onclick=()=>{ MUSIC.tracks=e.music.map(t=>({...t, id:e.id+"-"+t.id, group:e.title})); playTrack(+b.dataset.emu); });
   if(!asEmail && !S.me.isDM){
     const row = main.querySelector(".row.noprint");
     if(e.cat==="npc"){ row.insertAdjacentHTML("afterbegin", `<a class="btn ghost small" href="#/verbindungen?neu=${encodeURIComponent(e.id)}">${icon("people")} Als Verbindung merken</a>`); }
@@ -364,7 +376,7 @@ async function viewDmHome(){
   const visibleAll = ov.entries.filter(e=>e.vis==="all"||(e.vis==="chapter"&&ov.chapters.find(c=>c.id===e.chapter_id)?.unlocked)).length;
   const nextCh = ov.chapters.find(c=>!c.unlocked), lastCh=[...ov.chapters].filter(c=>c.unlocked).pop();
   const inNext = nextCh ? ov.entries.filter(e=>e.chapter_id===nextCh.id&&e.vis==="chapter").length : 0;
-  main.innerHTML = `<p class="crumb">Spielleitung</p><h1>DM-Übersicht</h1>
+  main.innerHTML = `<p class="crumb">Spielleitung</p><div class="spread"><h1>DM-Übersicht</h1><div class="row noprint"><a class="btn ghost small" href="#/">Spieleransicht</a><a class="btn ghost small" href="#/dm/musik">♪ Musikliste</a></div></div>
    ${S.inboxNew?`<a class="banner inbox-banner" href="#/dm/posteingang"><b>Von Claude vorbereitet:</b> ${S.inboxNew} ${S.inboxNew===1?"Eintrag wartet":"Einträge warten"} im Posteingang. Ansehen und übernehmen →</a>`:""}
    <div class="tiles">
     <div class="tile ${pending.length?"attn":""}"><b>${pending.length}</b><span>${pending.length===1?"Konto wartet":"Konten warten"} auf Freigabe</span></div>
@@ -469,6 +481,11 @@ async function viewDmEditor(id){
    <fieldset><legend>Quellen</legend>
     <p class="sub">Woher die Informationen stammen. Erscheint unten im Eintrag und auf der Seite „Quellen &amp; Bildnachweise“.</p>
     <div id="src-list"></div><button type="button" class="btn ghost small" id="src-add">+ Quelle</button>
+   </fieldset>
+   <fieldset><legend>Musik</legend>
+    <p class="sub">Nur für dich: Im Eintrag erscheinen Knöpfe, mit denen du die Musik am Spieltisch abspielst. Spielende sehen und hören davon nichts.</p>
+    <div id="mu-list"></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn ghost small" id="mu-add">+ YouTube-Link</button><select id="mu-lib" aria-label="Aus der Musikliste übernehmen" style="flex:1" hidden></select></div>
    </fieldset>
    <fieldset id="recbox" ${e.cat==="rezept"?"":"hidden"}><legend>Rezept</legend>
     <div class="cgrid">
@@ -582,6 +599,20 @@ async function viewDmEditor(id){
     $("#src-list").querySelectorAll("[data-sx]").forEach(b=>b.onclick=()=>{ srcs.splice(+b.dataset.sx,1); drawSrc(); }); };
   $("#src-add").onclick = () => { srcs.push({title:"",url:"",license:"",note:""}); drawSrc(); $("#src-list").querySelector(`[data-st="${srcs.length-1}"]`).focus(); };
   drawSrc();
+  const ytUrl = t => t.yt ? "https://www.youtube.com/watch?v="+t.yt+(t.list?"&list="+t.list:"") : t.list ? "https://www.youtube.com/playlist?list="+t.list : "";
+  let mus = (e.music||[]).map(t=>({title:t.title,url:ytUrl(t)}));
+  const drawMu = () => { $("#mu-list").innerHTML = mus.map((x,i)=>`<div class="srcrow mu">
+      <input type="text" maxlength="80" value="${esc(x.title)}" data-mu="${i}" data-f="title" placeholder="Titel, z. B. Durotar" aria-label="Titel der Musik">
+      <input type="url" maxlength="300" value="${esc(x.url)}" data-mu="${i}" data-f="url" placeholder="https://www.youtube.com/watch?v=…" aria-label="YouTube-Link">
+      <a class="btn ghost small" href="${ytSearch(x.title||$("#e-title").value||"World of Warcraft")}" target="_blank" rel="noopener noreferrer">Suchen</a>
+      <button type="button" class="btn ghost small" data-mx="${i}" aria-label="Musik entfernen">✕</button></div>`).join("") || '<p class="sub">Keine Musik.</p>';
+    $("#mu-list").querySelectorAll("[data-mu]").forEach(i=>i.oninput=()=>mus[i.dataset.mu][i.dataset.f]=i.value);
+    $("#mu-list").querySelectorAll("[data-mx]").forEach(b=>b.onclick=()=>{ mus.splice(+b.dataset.mx,1); drawMu(); }); };
+  $("#mu-add").onclick = () => { mus.push({title:$("#e-title").value.trim(),url:""}); drawMu(); $("#mu-list").querySelector(`[data-mu="${mus.length-1}"][data-f=url]`).focus(); };
+  drawMu();
+  api("dm/music").then(r=>{ const lib=r.tracks||[]; if(!lib.length) return; const sel=$("#mu-lib"); sel.hidden=false;
+    sel.innerHTML=`<option value="">– aus deiner Musikliste übernehmen –</option>`+lib.map((t,i)=>`<option value="${i}">${esc((t.group?t.group+": ":"")+t.title)}</option>`).join("");
+    sel.onchange=()=>{ const t=lib[sel.value]; if(t){ mus.push({title:t.title,url:ytUrl(t)}); drawMu(); } sel.value=""; }; }).catch(()=>{});
   $("#lk-btn").onclick = () => { const v=$("#lk-add").value; if(!v) return; links.push({id:v,label:""}); drawLinks(); };
   $("#lk-add").ondblclick = () => $("#lk-btn").click();
   drawLinks();
@@ -600,8 +631,11 @@ async function viewDmEditor(id){
     const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
       players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value),
       links: links.map(l=>({id:l.id,label:l.label.trim()})), autolinks: $("#lk-auto").checked,
+      music: mus.map(x=>({title:x.title.trim(), ...(parseYouTube(x.url)||{})})).filter(x=>x.title&&(x.yt||x.list)),
       sources: srcs.map(x=>({title:x.title.trim(),url:x.url.trim(),license:x.license.trim(),note:x.note||""})).filter(x=>x.title||x.url),
       data: $("#e-cat").value==="rezept" ? { beruf:$("#r-beruf").value, rang:$("#r-rang").value, ergebnis:$("#r-erg").value, menge:Number($("#r-menge").value)||1, zutaten:zut.filter(z=>z.name.trim()) } : null };
+    const badMu = mus.find(x=>x.url.trim()&&!parseYouTube(x.url)); if(badMu){ toast("Kein gültiger YouTube-Link: "+(badMu.title||badMu.url)); return; }
+    if(mus.some(x=>x.url.trim()&&!x.title.trim())){ toast("Bitte jeder Musik einen Titel geben."); return; }
     if(vis==="players"&&!payload.players.length){ toast("Bitte mindestens eine Person auswählen."); return; }
     try{ await api("dm/entries/"+e.id,"PUT",payload); S.ov=null; toast("Gespeichert."); if(isNew) location.hash="#/dm/eintrag/"+e.id; else viewDmEditor(e.id); }
     catch(err){ toast(err.message); } };

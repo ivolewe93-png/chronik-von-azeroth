@@ -49,6 +49,7 @@ async function ensureSchema(db) {
   if (!cols.some(c => c.name === "data")) await db.prepare("ALTER TABLE entries ADD COLUMN data TEXT").run();
   if (!cols.some(c => c.name === "links")) await db.prepare("ALTER TABLE entries ADD COLUMN links TEXT").run();
   if (!cols.some(c => c.name === "sources")) await db.prepare("ALTER TABLE entries ADD COLUMN sources TEXT").run();
+  if (!cols.some(c => c.name === "music")) await db.prepare("ALTER TABLE entries ADD COLUMN music TEXT").run();
   if (!cols.some(c => c.name === "autolinks")) await db.prepare("ALTER TABLE entries ADD COLUMN autolinks INTEGER NOT NULL DEFAULT 1").run();
   const { results: ucols } = await db.prepare("PRAGMA table_info(users)").all();
   if (!ucols.some(c => c.name === "pw_hash")) await db.prepare("ALTER TABLE users ADD COLUMN pw_hash TEXT").run();
@@ -117,6 +118,21 @@ function cleanSources(a) {
     return { title: c(x && x.title, 160), url: /^https?:\/\/[^\s"']+$/i.test(u) ? u : "", license: c(x && x.license, 80), note: c(x && x.note, 300) }; })
     .filter(x => x.title || x.url);
 }
+// Musik zu einem Eintrag (nur für die Spielleitung): YouTube-Video oder -Playlist
+function cleanMusic(a) {
+  if (!Array.isArray(a)) return [];
+  const out = [];
+  for (const t of a.slice(0, 20)) {
+    if (!t || typeof t !== "object") continue;
+    const yt = /^[A-Za-z0-9_-]{11}$/.test(t.yt || "") ? t.yt : "";
+    const list = /^[A-Za-z0-9_-]{10,64}$/.test(t.list || "") ? t.list : "";
+    const title = typeof t.title === "string" ? t.title.replace(/[<>]/g, "").trim().slice(0, 80) : "";
+    if (!title || (!yt && !list)) continue;
+    out.push({ id: "m" + out.length, title, yt, list });
+  }
+  return out;
+}
+const parseMusic = v => { try { return cleanMusic(JSON.parse(v || "[]")); } catch (e) { return []; } };
 const parseSources = v => { try { return cleanSources(JSON.parse(v || "[]")); } catch (e) { return []; } };
 function forPlayer(e, vis, all) {
   const o = { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated, sources: parseSources(e.sources) };
@@ -459,6 +475,7 @@ export async function handle(request, env, opts = {}) {
     const all = isDM && !asWho ? new Map((await db.prepare("SELECT * FROM entries").all()).results.map(x => [x.id, x])) : null;
     const out = forPlayer(e, new Map(list.map(x => [x.id, x])), all);
     if (dmAll && dmAll.state(e)) out.hidden = dmAll.state(e);
+    if (dmAll) out.music = parseMusic(e.music);
     return json({ entry: out, credits, maps });
   }
   // Alle Bildnachweise der Einträge, die diese Person sehen darf
@@ -582,7 +599,7 @@ export async function handle(request, env, opts = {}) {
       const e = await db.prepare("SELECT * FROM entries WHERE id = ?1").bind(r[1]).first();
       if (!e) return err(404, "Nicht gefunden.");
       const { results } = await db.prepare("SELECT email FROM entry_players WHERE entry_id = ?1").bind(r[1]).all();
-      return json({ entry: { ...e, data: e.cat === "rezept" ? parseRecipe(e.data) : null, links: parseLinks(e.links), sources: parseSources(e.sources) }, players: results.map(x => x.email) });
+      return json({ entry: { ...e, data: e.cat === "rezept" ? parseRecipe(e.data) : null, links: parseLinks(e.links), sources: parseSources(e.sources), music: parseMusic(e.music) }, players: results.map(x => x.email) });
     }
     if (method === "PUT" || (method === "POST" && !r[1])) {
       const id = r[1] || newId();
@@ -597,11 +614,11 @@ export async function handle(request, env, opts = {}) {
       if (cover) { const im = await db.prepare("SELECT id FROM images WHERE id=?1 AND entry_id=?2").bind(cover, id).first(); if (!im) cover = null; }
       const players = Array.isArray(body.players) ? [...new Set(body.players.map(p => String(p).toLowerCase()))].slice(0, 200) : [];
       const stmts = [
-        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover,data,links,autolinks,sources) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover,data,links,autolinks,sources,music) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)
           ON CONFLICT(id) DO UPDATE SET cat=excluded.cat,title=excluded.title,body=excluded.body,dm_note=excluded.dm_note,
-          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover,data=excluded.data,links=excluded.links,autolinks=excluded.autolinks,sources=excluded.sources`)
+          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover,data=excluded.data,links=excluded.links,autolinks=excluded.autolinks,sources=excluded.sources,music=excluded.music`)
           .bind(id, cat, title, str(body.body, LIMIT.body), str(body.dm_note, LIMIT.note), vis, chapter, Number(body.sort) || 0, now(), cover,
-            cat === "rezept" ? JSON.stringify(cleanRecipe(body.data)) : null, JSON.stringify(cleanLinks(body.links, id)), body.autolinks === false ? 0 : 1, JSON.stringify(cleanSources(body.sources))),
+            cat === "rezept" ? JSON.stringify(cleanRecipe(body.data)) : null, JSON.stringify(cleanLinks(body.links, id)), body.autolinks === false ? 0 : 1, JSON.stringify(cleanSources(body.sources)), JSON.stringify(cleanMusic(body.music))),
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(id),
         ...players.map(p => db.prepare("INSERT INTO entry_players (entry_id,email) VALUES (?1,?2)").bind(id, p))
       ];
