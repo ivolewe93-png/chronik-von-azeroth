@@ -81,5 +81,23 @@ test("Verknüpfte Einträge nur zu sichtbaren Zielen", async () => {
   r = await call(env, "anna@example.com", "GET", "entries/org");
   assert.deepEqual(r.data.entry.links, [{ id: "thrall", label: "Kriegshäuptling", title: "Thrall", cat: "npc" }]);
   await call(env, "dm@example.com", "PATCH", "dm/entries/geheim", { vis: "all" });
-  r = await call(env, "anna@example.com", "GET", "entries"); assert.equal(r.data.entries.find(e => e.id === "org").links.length, 2);
+  r = await call(env, "anna@example.com", "GET", "entries/org"); assert.equal(r.data.entry.links.length, 2);
+  // Spielleitung sieht auch verborgene Ziele, markiert
+  await call(env, "dm@example.com", "PATCH", "dm/entries/geheim", { vis: "dm" });
+  r = await call(env, "dm@example.com", "GET", "entries/org"); assert.equal(r.data.entry.links.find(l => l.id === "geheim").hidden, true);
+  r = await call(env, "dm@example.com", "GET", "entries/org?as=anna@example.com"); assert.equal(r.data.entry.links.length, 1);
+});
+
+test("Im Text erwähnte Einträge werden automatisch verlinkt", async () => {
+  const env = await setup();
+  await call(env, "dm@example.com", "PUT", "dm/entries/thrall", { cat: "npc", title: "Thrall", body: "x", vis: "all" });
+  await call(env, "dm@example.com", "PUT", "dm/entries/org", { cat: "ort", title: "Orgrimmar", body: "x", vis: "all" });
+  await call(env, "dm@example.com", "PUT", "dm/entries/sen", { cat: "ort", title: "Sen'jin", body: "x", vis: "dm" });
+  await call(env, "dm@example.com", "PUT", "dm/entries/dur", { cat: "ort", title: "Durotar", vis: "all",
+    body: "Benannt von Thrall. Hauptstadt ist **Orgrimmar**; das Dorf Sen'jin. Thrallmar ist kein Treffer.", links: [{ id: "org", label: "Hauptstadt" }] });
+  let r = await call(env, "anna@example.com", "GET", "entries/dur");
+  assert.deepEqual(r.data.entry.links.map(l => [l.id, !!l.auto]), [["org", false], ["thrall", true]]);
+  r = await call(env, "dm@example.com", "GET", "entries/dur"); assert.equal(r.data.entry.links.find(l => l.id === "sen").hidden, true);
+  await call(env, "dm@example.com", "PUT", "dm/entries/dur", { cat: "ort", title: "Durotar", vis: "all", body: "Thrall", autolinks: false });
+  r = await call(env, "anna@example.com", "GET", "entries/dur"); assert.equal(r.data.entry.links.length, 0);
 });

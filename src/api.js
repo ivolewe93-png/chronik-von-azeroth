@@ -48,6 +48,7 @@ async function ensureSchema(db) {
   if (!cols.some(c => c.name === "cover")) await db.prepare("ALTER TABLE entries ADD COLUMN cover TEXT").run();
   if (!cols.some(c => c.name === "data")) await db.prepare("ALTER TABLE entries ADD COLUMN data TEXT").run();
   if (!cols.some(c => c.name === "links")) await db.prepare("ALTER TABLE entries ADD COLUMN links TEXT").run();
+  if (!cols.some(c => c.name === "autolinks")) await db.prepare("ALTER TABLE entries ADD COLUMN autolinks INTEGER NOT NULL DEFAULT 1").run();
   const { results: ucols } = await db.prepare("PRAGMA table_info(users)").all();
   if (!ucols.some(c => c.name === "pw_hash")) await db.prepare("ALTER TABLE users ADD COLUMN pw_hash TEXT").run();
   const { results: icols } = await db.prepare("PRAGMA table_info(images)").all();
@@ -88,9 +89,28 @@ function cleanLinks(a, self) {
   }
   return out;
 }
-function forPlayer(e, vis) {
+// Im Text erwähnte Einträge finden (ganzes Wort, Groß-/Kleinschreibung egal)
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function mentions(e, pool, skip) {
+  const out = [], text = String(e.body || "").replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
+  for (const t of pool) {
+    if (t.id === e.id || skip.has(t.id) || String(t.title).trim().length < 3) continue;
+    const re = new RegExp("(?<![\\p{L}\\p{N}])" + reEsc(String(t.title).trim()) + "(?![\\p{L}\\p{N}])", "iu");
+    const m = re.exec(text); if (m) out.push([m.index, t]);
+  }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, 12).map(x => x[1]);
+}
+// vis: was die Person sehen darf; all (nur Spielleitung): alle Einträge, Verborgene werden markiert
+function entryLinks(e, vis, all) {
+  const pool = all || vis, res = [];
+  for (const l of parseLinks(e.links)) { const t = pool.get(l.id); if (t) res.push({ id: l.id, label: l.label, title: t.title, cat: t.cat, ...(vis.has(l.id) ? {} : { hidden: true }) }); }
+  if (e.autolinks !== 0) for (const t of mentions(e, pool.values(), new Set(res.map(r => r.id))))
+    res.push({ id: t.id, label: "", title: t.title, cat: t.cat, auto: true, ...(vis.has(t.id) ? {} : { hidden: true }) });
+  return res;
+}
+function forPlayer(e, vis, all) {
   const o = { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated };
-  if (vis) o.links = parseLinks(e.links).filter(l => vis.has(l.id)).map(l => { const t = vis.get(l.id); return { id: l.id, label: l.label, title: t.title, cat: t.cat }; });
+  if (vis) o.links = entryLinks(e, vis, all);
   if (e.cat === "rezept") o.recipe = parseRecipe(e.data);
   return o;
 }
@@ -390,10 +410,11 @@ export async function handle(request, env, opts = {}) {
   if (path === "entries" && method === "GET") {
     const list = isDM && url.searchParams.get("as") ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
     const vis = new Map(list.map(x => [x.id, x]));
-    return json({ entries: list.map(x => forPlayer(x, vis)) });
+    return json({ entries: list.map(x => ({ ...forPlayer(x, vis), links: undefined })) });
   }
   if (seg[0] === "entries" && seg[1] && method === "GET") {
-    const list = await visibleEntries(db, email);
+    const asWho = isDM && url.searchParams.get("as") ? url.searchParams.get("as").toLowerCase() : null;
+    const list = await visibleEntries(db, asWho || email);
     const e = list.find(x => x.id === seg[1]);
     if (!e) return err(404, "Nicht gefunden.");
     const credits = {}, maps = [];
@@ -401,7 +422,8 @@ export async function handle(request, env, opts = {}) {
       const c = parseCredit(im.credit); if (c) credits[im.id] = c;
       if (im.is_map) maps.push({ id: im.id, name: im.name || "", w: im.w, h: im.h });
     }
-    return json({ entry: forPlayer(e, new Map(list.map(x => [x.id, x]))), credits, maps });
+    const all = isDM && !asWho ? new Map((await db.prepare("SELECT * FROM entries").all()).results.map(x => [x.id, x])) : null;
+    return json({ entry: forPlayer(e, new Map(list.map(x => [x.id, x])), all), credits, maps });
   }
   // Alle Bildnachweise der Einträge, die diese Person sehen darf
   if (path === "credits" && method === "GET") {
@@ -538,11 +560,11 @@ export async function handle(request, env, opts = {}) {
       if (cover) { const im = await db.prepare("SELECT id FROM images WHERE id=?1 AND entry_id=?2").bind(cover, id).first(); if (!im) cover = null; }
       const players = Array.isArray(body.players) ? [...new Set(body.players.map(p => String(p).toLowerCase()))].slice(0, 200) : [];
       const stmts = [
-        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover,data,links) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover,data,links,autolinks) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)
           ON CONFLICT(id) DO UPDATE SET cat=excluded.cat,title=excluded.title,body=excluded.body,dm_note=excluded.dm_note,
-          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover,data=excluded.data,links=excluded.links`)
+          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover,data=excluded.data,links=excluded.links,autolinks=excluded.autolinks`)
           .bind(id, cat, title, str(body.body, LIMIT.body), str(body.dm_note, LIMIT.note), vis, chapter, Number(body.sort) || 0, now(), cover,
-            cat === "rezept" ? JSON.stringify(cleanRecipe(body.data)) : null, JSON.stringify(cleanLinks(body.links, id))),
+            cat === "rezept" ? JSON.stringify(cleanRecipe(body.data)) : null, JSON.stringify(cleanLinks(body.links, id)), body.autolinks === false ? 0 : 1),
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(id),
         ...players.map(p => db.prepare("INSERT INTO entry_players (entry_id,email) VALUES (?1,?2)").bind(id, p))
       ];

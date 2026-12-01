@@ -312,15 +312,15 @@ async function viewWiki(cat, asEmail){
 }
 async function viewEntry(id, asEmail){
   let e;
-  if(asEmail){ const {entries}=await api("entries?as="+encodeURIComponent(asEmail)); e=entries.find(x=>x.id===id); if(!e){ main.innerHTML=`<div class="banner warn">Diesen Eintrag sieht ${esc(asEmail)} nicht.</div>`; return; } }
+  if(asEmail){ try{ const r=await api("entries/"+encodeURIComponent(id)+"?as="+encodeURIComponent(asEmail)); e=r.entry; } catch(x){ main.innerHTML=`<div class="banner warn">Diesen Eintrag sieht ${esc(asEmail)} nicht.</div>`; return; } }
   let credits = {}, maps = [];
   if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; maps=r.maps||[]; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
   main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">${catName(e.cat)}</p><h1>${esc(e.title)}</h1>
    <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
-   <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
+   <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">
    <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p></div>
-   ${e.links?.length?`<aside class="entry-links noprint" aria-label="Verknüpfte Einträge"><h2>Siehe auch</h2>${e.links.map(l=>`<a class="lkbtn" href="#/eintrag/${encodeURIComponent(l.id)}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><span class="sub">${esc(l.label||catName(l.cat))}</span><b>${esc(l.title)}</b></a>`).join("")}</aside>`:""}</div>`;
+   ${e.links?.length?`<aside class="entry-links noprint" aria-label="Verknüpfte Einträge"><h2>Siehe auch</h2>${e.links.map(l=>`<a class="lkbtn ${l.hidden?"hid":""}" href="#/eintrag/${encodeURIComponent(l.id)}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><span class="sub">${esc(l.label||catName(l.cat))}</span><b>${esc(l.title)}</b>${l.hidden?'<span class="lk-note">für Spielende noch verborgen</span>':""}</a>`).join("")}</aside>`:""}</div>`;
   if(maps.length) $("#mapbtn").onclick = () => openMap(maps, credits, e.title);
   if(!asEmail && !S.me.isDM){
     const row = main.querySelector(".row.noprint");
@@ -458,6 +458,7 @@ async function viewDmEditor(id){
    <div><label for="e-cat">Kategorie</label><select id="e-cat">${CATS.map(c=>`<option value="${c[0]}" ${c[0]===e.cat?"selected":""}>${c[1]}</option>`).join("")}</select></div></div>
    <fieldset><legend>Verknüpfte Einträge</legend>
     <p class="sub">Erscheinen als Buttons in einer Spalte neben dem Eintrag. Spielende sehen einen Button erst, wenn sie den Ziel-Eintrag selbst sehen dürfen.</p>
+    <label class="check"><input type="checkbox" id="lk-auto" ${e.autolinks===0?"":"checked"}> Im Text erwähnte Einträge automatisch verlinken <span class="sub">(z. B. steht „Thrall“ im Text, erscheint der Eintrag Thrall in der Spalte)</span></label>
     <div id="lk-list"></div>
     <div class="row" style="margin-top:8px"><select id="lk-add" aria-label="Eintrag verknüpfen" style="flex:1"></select><button type="button" class="btn ghost small" id="lk-btn">Verknüpfen</button></div>
    </fieldset>
@@ -580,7 +581,7 @@ async function viewDmEditor(id){
     const vis=main.querySelector("input[name=vis]:checked").value;
     const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
       players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value),
-      links: links.map(l=>({id:l.id,label:l.label.trim()})),
+      links: links.map(l=>({id:l.id,label:l.label.trim()})), autolinks: $("#lk-auto").checked,
       data: $("#e-cat").value==="rezept" ? { beruf:$("#r-beruf").value, rang:$("#r-rang").value, ergebnis:$("#r-erg").value, menge:Number($("#r-menge").value)||1, zutaten:zut.filter(z=>z.name.trim()) } : null };
     if(vis==="players"&&!payload.players.length){ toast("Bitte mindestens eine Person auswählen."); return; }
     try{ await api("dm/entries/"+e.id,"PUT",payload); S.ov=null; toast("Gespeichert."); if(isNew) location.hash="#/dm/eintrag/"+e.id; else viewDmEditor(e.id); }
