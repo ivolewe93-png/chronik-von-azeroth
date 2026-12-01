@@ -53,9 +53,11 @@ function setNav(){
   const h = location.hash || "#/";
   const items = [];
   if(S.me?.user?.status==="active" || S.me?.isDM){
-    items.push(["#/",S.me?.isDM?"Spieleransicht":"Mein Abenteuer"],["#/wiki","Wiki"]);
+    if(!S.me?.isDM) items.push(["#/","Mein Abenteuer"]);
+    items.push(["#/wiki","Wiki"]);
   }
   if(S.me?.isDM){ items.push(["sep"],["#/dm/eintraege","Einträge","dm"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/musik","Musik"],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
+  const br=document.querySelector(".brand"); if(br) br.setAttribute("href", S.me?.isDM ? "#/dm" : "#/");
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
