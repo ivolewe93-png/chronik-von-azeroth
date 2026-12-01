@@ -317,8 +317,10 @@ async function viewEntry(id, asEmail){
   if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; maps=r.maps||[]; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
   main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">${catName(e.cat)}</p><h1>${esc(e.title)}</h1>
    <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
+   <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
-   <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p>`;
+   <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p></div>
+   ${e.links?.length?`<aside class="entry-links noprint" aria-label="Verknüpfte Einträge"><h2>Siehe auch</h2>${e.links.map(l=>`<a class="lkbtn" href="#/eintrag/${encodeURIComponent(l.id)}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><span class="sub">${esc(l.label||catName(l.cat))}</span><b>${esc(l.title)}</b></a>`).join("")}</aside>`:""}</div>`;
   if(maps.length) $("#mapbtn").onclick = () => openMap(maps, credits, e.title);
   if(!asEmail && !S.me.isDM){
     const row = main.querySelector(".row.noprint");
@@ -454,6 +456,11 @@ async function viewDmEditor(id){
   <form id="ef">
    <div class="cols wide"><div><label for="e-title">Titel</label><input type="text" id="e-title" maxlength="200" required value="${esc(e.title)}"></div>
    <div><label for="e-cat">Kategorie</label><select id="e-cat">${CATS.map(c=>`<option value="${c[0]}" ${c[0]===e.cat?"selected":""}>${c[1]}</option>`).join("")}</select></div></div>
+   <fieldset><legend>Verknüpfte Einträge</legend>
+    <p class="sub">Erscheinen als Buttons in einer Spalte neben dem Eintrag. Spielende sehen einen Button erst, wenn sie den Ziel-Eintrag selbst sehen dürfen.</p>
+    <div id="lk-list"></div>
+    <div class="row" style="margin-top:8px"><select id="lk-add" aria-label="Eintrag verknüpfen" style="flex:1"></select><button type="button" class="btn ghost small" id="lk-btn">Verknüpfen</button></div>
+   </fieldset>
    <fieldset id="recbox" ${e.cat==="rezept"?"":"hidden"}><legend>Rezept</legend>
     <div class="cgrid">
      <div><label for="r-beruf">Beruf</label><select id="r-beruf"><option value="">– kein Beruf –</option>${ALL_PROFS.map(p=>`<option ${e.data?.beruf===p?"selected":""}>${p}</option>`).join("")}</select></div>
@@ -539,6 +546,26 @@ async function viewDmEditor(id){
   body.addEventListener("paste", ev=>{ const fs=[...(ev.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/")); if(fs.length){ ev.preventDefault(); upload(fs, true); } });
   $("#tpl").onclick=()=>{ const t=TEMPLATES[$("#e-cat").value]; if(!t){ toast("Für diese Kategorie gibt es keine Vorlage."); return; } if(!body.value.trim()) { body.value=t; prev(); body.focus(); } else insertAt(t); };
   drawThumbs(); prev();
+  let links = (e.links||[]).filter(l=>ov.entries.some(x=>x.id===l.id)).map(l=>({...l}));
+  const visTxt = x => x.vis==="all"?"für alle":x.vis==="chapter"?(ov.chapters.find(c=>c.id===x.chapter_id)?.unlocked?"Kapitel frei":"Kapitel gesperrt"):x.vis==="players"?"einzelne Spielende":"nur DM";
+  const drawLinks = () => {
+    $("#lk-list").innerHTML = links.length ? links.map((l,i)=>{ const x=ov.entries.find(y=>y.id===l.id);
+      return `<div class="lkrow"><div class="lk-t"><b>${esc(x.title)}</b> <span class="sub">${catName(x.cat)} · ${visTxt(x)}</span></div>
+        <input type="text" maxlength="60" value="${esc(l.label)}" data-ll="${i}" placeholder="Beschriftung (optional)" aria-label="Beschriftung für ${esc(x.title)}">
+        <button type="button" class="btn ghost small" data-lu="${i}" aria-label="Nach oben" ${i?"":"disabled"}>↑</button><button type="button" class="btn ghost small" data-ld="${i}" aria-label="Nach unten" ${i<links.length-1?"":"disabled"}>↓</button><button type="button" class="btn ghost small" data-lx="${i}" aria-label="Verknüpfung entfernen">✕</button></div>`; }).join("")
+      : '<p class="sub">Noch keine Verknüpfungen.</p>';
+    const used = new Set([e.id, ...links.map(l=>l.id)]);
+    $("#lk-add").innerHTML = `<option value="">– Eintrag wählen –</option>` + CATS.map(([c,n])=>{ const list=ov.entries.filter(x=>x.cat===c&&!used.has(x.id)).sort((a,b)=>a.title.localeCompare(b.title,"de"));
+      return list.length?`<optgroup label="${esc(n)}">${list.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join("")}</optgroup>`:""; }).join("");
+    $("#lk-list").querySelectorAll("[data-ll]").forEach(i=>i.oninput=()=>links[i.dataset.ll].label=i.value);
+    $("#lk-list").querySelectorAll("[data-lx]").forEach(b=>b.onclick=()=>{ links.splice(+b.dataset.lx,1); drawLinks(); });
+    const mv=(i,d)=>{ const [x]=links.splice(i,1); links.splice(i+d,0,x); drawLinks(); };
+    $("#lk-list").querySelectorAll("[data-lu]").forEach(b=>b.onclick=()=>mv(+b.dataset.lu,-1));
+    $("#lk-list").querySelectorAll("[data-ld]").forEach(b=>b.onclick=()=>mv(+b.dataset.ld,1));
+  };
+  $("#lk-btn").onclick = () => { const v=$("#lk-add").value; if(!v) return; links.push({id:v,label:""}); drawLinks(); };
+  $("#lk-add").ondblclick = () => $("#lk-btn").click();
+  drawLinks();
   let zut = (e.data?.zutaten||[]).map(z=>({...z}));
   const drawZut = () => { $("#r-zut").innerHTML = zut.map((z,i)=>`<div class="zrow"><input type="text" maxlength="80" value="${esc(z.name)}" data-zn="${i}" aria-label="Zutat ${i+1}" placeholder="Zutat"><input type="number" min="1" max="999" value="${z.qty}" data-zq="${i}" aria-label="Anzahl"><button type="button" class="btn ghost small" data-zd="${i}" aria-label="Zutat entfernen">✕</button></div>`).join("") || '<p class="sub">Noch keine Zutaten.</p>';
     $("#r-zut").querySelectorAll("[data-zn]").forEach(i=>i.oninput=()=>zut[i.dataset.zn].name=i.value);
@@ -553,6 +580,7 @@ async function viewDmEditor(id){
     const vis=main.querySelector("input[name=vis]:checked").value;
     const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
       players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value),
+      links: links.map(l=>({id:l.id,label:l.label.trim()})),
       data: $("#e-cat").value==="rezept" ? { beruf:$("#r-beruf").value, rang:$("#r-rang").value, ergebnis:$("#r-erg").value, menge:Number($("#r-menge").value)||1, zutaten:zut.filter(z=>z.name.trim()) } : null };
     if(vis==="players"&&!payload.players.length){ toast("Bitte mindestens eine Person auswählen."); return; }
     try{ await api("dm/entries/"+e.id,"PUT",payload); S.ov=null; toast("Gespeichert."); if(isNew) location.hash="#/dm/eintrag/"+e.id; else viewDmEditor(e.id); }

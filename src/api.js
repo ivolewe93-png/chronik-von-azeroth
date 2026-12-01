@@ -47,6 +47,7 @@ async function ensureSchema(db) {
   const { results: cols } = await db.prepare("PRAGMA table_info(entries)").all();
   if (!cols.some(c => c.name === "cover")) await db.prepare("ALTER TABLE entries ADD COLUMN cover TEXT").run();
   if (!cols.some(c => c.name === "data")) await db.prepare("ALTER TABLE entries ADD COLUMN data TEXT").run();
+  if (!cols.some(c => c.name === "links")) await db.prepare("ALTER TABLE entries ADD COLUMN links TEXT").run();
   const { results: ucols } = await db.prepare("PRAGMA table_info(users)").all();
   if (!ucols.some(c => c.name === "pw_hash")) await db.prepare("ALTER TABLE users ADD COLUMN pw_hash TEXT").run();
   const { results: icols } = await db.prepare("PRAGMA table_info(images)").all();
@@ -75,8 +76,21 @@ function dmEmails(env) {
 }
 
 /* Eintrag für Spielende: DM-Notiz und Rechteinfos entfernen */
-function forPlayer(e) {
+// Verknüpfte Einträge: [{id, label}] – Spielende sehen nur Ziele, die sie selbst sehen dürfen
+const parseLinks = v => { try { const a = JSON.parse(v || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+function cleanLinks(a, self) {
+  if (!Array.isArray(a)) return [];
+  const seen = new Set(), out = [];
+  for (const l of a.slice(0, 40)) {
+    const id = l && typeof l.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(l.id) ? l.id : null;
+    if (!id || id === self || seen.has(id)) continue; seen.add(id);
+    out.push({ id, label: typeof l.label === "string" ? l.label.replace(/[<>]/g, "").trim().slice(0, 60) : "" });
+  }
+  return out;
+}
+function forPlayer(e, vis) {
   const o = { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated };
+  if (vis) o.links = parseLinks(e.links).filter(l => vis.has(l.id)).map(l => { const t = vis.get(l.id); return { id: l.id, label: l.label, title: t.title, cat: t.cat }; });
   if (e.cat === "rezept") o.recipe = parseRecipe(e.data);
   return o;
 }
@@ -375,7 +389,8 @@ export async function handle(request, env, opts = {}) {
 
   if (path === "entries" && method === "GET") {
     const list = isDM && url.searchParams.get("as") ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
-    return json({ entries: list.map(forPlayer) });
+    const vis = new Map(list.map(x => [x.id, x]));
+    return json({ entries: list.map(x => forPlayer(x, vis)) });
   }
   if (seg[0] === "entries" && seg[1] && method === "GET") {
     const list = await visibleEntries(db, email);
@@ -386,7 +401,7 @@ export async function handle(request, env, opts = {}) {
       const c = parseCredit(im.credit); if (c) credits[im.id] = c;
       if (im.is_map) maps.push({ id: im.id, name: im.name || "", w: im.w, h: im.h });
     }
-    return json({ entry: forPlayer(e), credits, maps });
+    return json({ entry: forPlayer(e, new Map(list.map(x => [x.id, x]))), credits, maps });
   }
   // Alle Bildnachweise der Einträge, die diese Person sehen darf
   if (path === "credits" && method === "GET") {
@@ -508,7 +523,7 @@ export async function handle(request, env, opts = {}) {
       const e = await db.prepare("SELECT * FROM entries WHERE id = ?1").bind(r[1]).first();
       if (!e) return err(404, "Nicht gefunden.");
       const { results } = await db.prepare("SELECT email FROM entry_players WHERE entry_id = ?1").bind(r[1]).all();
-      return json({ entry: { ...e, data: e.cat === "rezept" ? parseRecipe(e.data) : null }, players: results.map(x => x.email) });
+      return json({ entry: { ...e, data: e.cat === "rezept" ? parseRecipe(e.data) : null, links: parseLinks(e.links) }, players: results.map(x => x.email) });
     }
     if (method === "PUT" || (method === "POST" && !r[1])) {
       const id = r[1] || newId();
@@ -523,11 +538,11 @@ export async function handle(request, env, opts = {}) {
       if (cover) { const im = await db.prepare("SELECT id FROM images WHERE id=?1 AND entry_id=?2").bind(cover, id).first(); if (!im) cover = null; }
       const players = Array.isArray(body.players) ? [...new Set(body.players.map(p => String(p).toLowerCase()))].slice(0, 200) : [];
       const stmts = [
-        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover,data) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover,data,links) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)
           ON CONFLICT(id) DO UPDATE SET cat=excluded.cat,title=excluded.title,body=excluded.body,dm_note=excluded.dm_note,
-          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover,data=excluded.data`)
+          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover,data=excluded.data,links=excluded.links`)
           .bind(id, cat, title, str(body.body, LIMIT.body), str(body.dm_note, LIMIT.note), vis, chapter, Number(body.sort) || 0, now(), cover,
-            cat === "rezept" ? JSON.stringify(cleanRecipe(body.data)) : null),
+            cat === "rezept" ? JSON.stringify(cleanRecipe(body.data)) : null, JSON.stringify(cleanLinks(body.links, id))),
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(id),
         ...players.map(p => db.prepare("INSERT INTO entry_players (entry_id,email) VALUES (?1,?2)").bind(id, p))
       ];

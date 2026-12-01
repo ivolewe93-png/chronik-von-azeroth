@@ -69,3 +69,17 @@ test("Rezepte mit Zutaten als Eintrag", async () => {
   assert.equal(e.recipe.beruf, "Alchemie"); assert.equal(e.recipe.zutaten[0].name, "Friedensblume");
   r = await call(env, "ben@example.com", "GET", "entries"); assert.ok(!r.data.entries.some(x => x.id === "r1"));
 });
+
+test("Verknüpfte Einträge nur zu sichtbaren Zielen", async () => {
+  const env = await setup();
+  await call(env, "dm@example.com", "PUT", "dm/entries/thrall", { cat: "npc", title: "Thrall", body: "x", vis: "all" });
+  await call(env, "dm@example.com", "PUT", "dm/entries/geheim", { cat: "ort", title: "Geheimversteck", body: "x", vis: "dm" });
+  let r = await call(env, "dm@example.com", "PUT", "dm/entries/org", { cat: "ort", title: "Orgrimmar", body: "x", vis: "all",
+    links: [{ id: "thrall", label: "Kriegshäuptling" }, { id: "geheim" }, { id: "org" }, { id: "thrall" }, { id: "../x" }] });
+  assert.equal(r.status, 200);
+  r = await call(env, "dm@example.com", "GET", "dm/entries/org"); assert.deepEqual(r.data.entry.links.map(l => l.id), ["thrall", "geheim"]);
+  r = await call(env, "anna@example.com", "GET", "entries/org");
+  assert.deepEqual(r.data.entry.links, [{ id: "thrall", label: "Kriegshäuptling", title: "Thrall", cat: "npc" }]);
+  await call(env, "dm@example.com", "PATCH", "dm/entries/geheim", { vis: "all" });
+  r = await call(env, "anna@example.com", "GET", "entries"); assert.equal(r.data.entries.find(e => e.id === "org").links.length, 2);
+});

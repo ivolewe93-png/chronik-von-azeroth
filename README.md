@@ -135,6 +135,9 @@ Unter **DM → Texte** hat jede Seite einen Fließtext und nur wenige kurze Feld
 ## Musik (nur Spielleitung)
 Unter **DM → Musik** legt die Spielleitung Gebiete mit YouTube-Links an (Video oder Playlist, gruppierbar, sortierbar). Ein Klick spielt das Gebiet ab; der kleine Player unten rechts bleibt beim Seitenwechsel stehen und spielt weiter. Modus „Gebiet wiederholen“ (Endlosschleife) oder „Liste durchlaufen“. Eingebettet wird über `youtube-nocookie.com`; die Liste liegt in `settings` (Schlüssel `music`) und ist nur für die Spielleitung abrufbar.
 
+## Verknüpfte Einträge
+Im Editor unter **Verknüpfte Einträge** andere Einträge auswählen, optional beschriften und sortieren. Sie erscheinen beim Eintrag als Buttons in einer eigenen Spalte „Siehe auch“ (auf dem Handy unter dem Text). Gespeichert in `entries.links`; Spielende bekommen nur Buttons zu Einträgen, die sie selbst sehen dürfen.
+
 ## Karten
 Im Eintrags-Editor lässt sich jedes hochgeladene Bild mit **„Als Karte“** markieren. Spielende sehen beim Eintrag dann den Knopf **„Karte ansehen“**: Vollbild mit Zoomen (Mausrad, zwei Finger, Doppelklick, +/−) und Verschieben. Mehrere Karten pro Eintrag erscheinen als Reiter. Die Karte ist nur sichtbar, wenn der Eintrag für die Person freigegeben ist.
 
