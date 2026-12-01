@@ -421,3 +421,6 @@ body.has-mdock .foot{padding-bottom:180px}
 .entry-src{margin-top:26px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
 .entry-src h2{font-size:1rem;margin:0 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 @media (max-width:640px){.srcrow{grid-template-columns:1fr auto}.srcrow input{grid-column:1}}
+/* Wiki für die Spielleitung: noch nicht freigegebene Einträge */
+.card.hid{border-style:dashed;opacity:.8}
+.hid-note{font-size:12px;color:var(--muted);margin-top:2px}

@@ -55,7 +55,7 @@ function setNav(){
   if(S.me?.user?.status==="active" || S.me?.isDM){
     items.push(["#/",S.me?.isDM?"Spieleransicht":"Mein Abenteuer"],["#/wiki","Wiki"]);
   }
-  if(S.me?.isDM){ items.push(["sep"],["#/dm","DM-Übersicht","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/musik","Musik"],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
+  if(S.me?.isDM){ items.push(["sep"],["#/dm/eintraege","Einträge","dm"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/musik","Musik"],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
@@ -287,21 +287,21 @@ function viewAzeroth(){
 async function viewPlayerHome(asEmail){
   const q = asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries";
   const { entries } = await api(q);
-  const recent = [...entries].sort((a,b)=>b.updated-a.updated).slice(0,6);
+  const recent = [...entries].filter(e=>!e.hidden).sort((a,b)=>b.updated-a.updated).slice(0,6);
   const counts = CATS.map(c=>[c, entries.filter(e=>e.cat===c[0]).length]).filter(x=>x[1]);
   const pre = asEmail ? `<div class="banner preview noprint"><b>Vorschau:</b> So sieht ${esc(asEmail)} die Chronik. <a href="#/dm/spieler/${encodeURIComponent(asEmail)}">Zurück zum Spielerprofil</a></div>` : "";
   main.innerHTML = pre+`<section class="hero"><p class="kicker">${S.me.user?.faction==="horde"&&!asEmail?LAND.horde.kicker:S.me.user?.faction==="alli"&&!asEmail?LAND.alli.kicker:"Chronik von Azeroth"}</p>
-    <h1>${asEmail?"Spieleransicht":"Willkommen, "+esc(S.me.user?.name||"")}</h1><p>${entries.length?`Hier steht alles, was die Spielleitung für ${asEmail?"diese Person":"dich"} freigegeben hat.`:"Noch ist die Chronik leer. Die Spielleitung schaltet nach und nach frei, was ihr erfahrt."}</p></section>
+    <h1>${asEmail?"Spieleransicht":"Willkommen, "+esc(S.me.user?.name||"")}</h1><p>${entries.length?`Hier steht alles, was die Spielleitung für ${asEmail?"diese Person":"dich"} freigegeben hat.`:"Noch ist die Chronik leer. Die Spielleitung schaltet nach und nach frei, was ihr erfahrt."}</p>${S.me.isDM&&!asEmail?`<p class="noprint"><a class="btn" href="#/dm">DM-Übersicht</a> <a class="btn ghost" href="#/wiki">Wiki mit allen Einträgen</a></p>`:""}</section>
     ${recent.length?`<h2>Zuletzt freigegeben</h2><div class="cards">${recent.map(e=>entryCard(e,asEmail)).join("")}</div>`:""}
     ${counts.length?`<h2>Kategorien</h2><div class="cards">${counts.map(([c,n])=>`<a class="card" href="#/wiki/${c[0]}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${c[1]}</b><span>${n} ${n===1?"Eintrag":"Einträge"}</span></a>`).join("")}</div>`:""}`;
 }
 function entryCard(e, asEmail){
-  return `<a class="card ${e.cover?"has-img":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}<b>${esc(e.title)}</b><span>${catName(e.cat)}</span></a>`;
+  return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}<b>${esc(e.title)}</b><span>${catName(e.cat)}</span>${e.hidden?`<span class="hid-note">🔒 ${esc(e.hidden)}</span>`:""}</a>`;
 }
 async function viewWiki(cat, asEmail){
   const { entries } = await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries");
   const list = cat ? entries.filter(e=>e.cat===cat) : entries;
-  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">Wiki</p><h1>${cat?catName(cat):"Alle Einträge"}</h1>
+  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">Wiki</p><h1>${cat?catName(cat):"Alle Einträge"}</h1>${S.me.isDM&&!asEmail?`<p class="sub noprint">Du siehst das Wiki wie deine Spielenden. Einträge mit 🔒 sind noch nicht für alle freigegeben und nur für dich sichtbar.</p>`:""}
    <div class="filters noprint"><input type="search" id="q" placeholder="Durchsuchen …" aria-label="Wiki durchsuchen">
    <select id="c" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATS.map(c=>`<option value="${c[0]}" ${c[0]===cat?"selected":""}>${c[1]}</option>`).join("")}</select></div>
    <div class="cards" id="list"></div>`;
@@ -315,7 +315,7 @@ async function viewEntry(id, asEmail){
   if(asEmail){ try{ const r=await api("entries/"+encodeURIComponent(id)+"?as="+encodeURIComponent(asEmail)); e=r.entry; } catch(x){ main.innerHTML=`<div class="banner warn">Diesen Eintrag sieht ${esc(asEmail)} nicht.</div>`; return; } }
   let credits = {}, maps = [];
   if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; maps=r.maps||[]; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
-  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">${catName(e.cat)}</p><h1>${esc(e.title)}</h1>
+  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}${e.hidden?`<div class="banner warn noprint">🔒 Noch nicht freigegeben (${esc(e.hidden)}). Deine Spielenden sehen diesen Eintrag nicht. <a href="#/dm/eintrag/${e.id}">Freigabe ändern</a></div>`:""}<p class="crumb">${catName(e.cat)}</p><h1>${esc(e.title)}</h1>
    <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">

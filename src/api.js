@@ -173,6 +173,24 @@ async function visibleEntries(db, email) {
   return results;
 }
 
+// Für die Spielleitung: alle Einträge und ob sie für Spielende schon sichtbar sind.
+// state(e) ist leer, wenn alle Spielenden den Eintrag sehen, sonst ein kurzer Hinweis.
+async function dmStates(db) {
+  const { results: list } = await db.prepare("SELECT * FROM entries ORDER BY cat, sort, title").all();
+  const { results: ch } = await db.prepare("SELECT id, title, unlocked FROM chapters").all();
+  const { results: pl } = await db.prepare("SELECT entry_id, COUNT(*) AS n FROM entry_players GROUP BY entry_id").all();
+  const chap = new Map(ch.map(c => [c.id, c])), np = new Map(pl.map(p => [p.entry_id, p.n]));
+  const state = e => {
+    if (e.vis === "all") return "";
+    const c = e.vis === "chapter" ? chap.get(e.chapter_id) : null;
+    if (c && c.unlocked) return "";
+    if (np.get(e.id)) return "nur für einzelne Spielende";
+    if (e.vis === "chapter") return "Kapitel noch gesperrt" + (c ? ": " + c.title : "");
+    return "nur für dich";
+  };
+  return { list, state };
+}
+
 /* ---------- Design ---------- */
 const seg0 = p => p.split("/")[0];
 // Nur bekannte Felder mit geprüften Werten gelangen in die Seite (kein freies CSS)
@@ -418,14 +436,20 @@ export async function handle(request, env, opts = {}) {
   }
 
   if (path === "entries" && method === "GET") {
-    const list = isDM && url.searchParams.get("as") ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
+    if (isDM && !url.searchParams.get("as")) {
+      // Spielleitung: alle Einträge wie im Wiki der Spielenden, Unveröffentlichte markiert
+      const st = await dmStates(db);
+      return json({ entries: st.list.map(x => ({ ...forPlayer(x, null), ...(st.state(x) ? { hidden: st.state(x) } : {}) })) });
+    }
+    const list = isDM ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
     const vis = new Map(list.map(x => [x.id, x]));
     return json({ entries: list.map(x => ({ ...forPlayer(x, vis), links: undefined })) });
   }
   if (seg[0] === "entries" && seg[1] && method === "GET") {
     const asWho = isDM && url.searchParams.get("as") ? url.searchParams.get("as").toLowerCase() : null;
-    const list = await visibleEntries(db, asWho || email);
-    const e = list.find(x => x.id === seg[1]);
+    const dmAll = isDM && !asWho ? await dmStates(db) : null;
+    const list = dmAll ? dmAll.list.filter(x => !dmAll.state(x)) : await visibleEntries(db, asWho || email);
+    const e = dmAll ? dmAll.list.find(x => x.id === seg[1]) : list.find(x => x.id === seg[1]);
     if (!e) return err(404, "Nicht gefunden.");
     const credits = {}, maps = [];
     for (const im of (await db.prepare("SELECT id, name, w, h, credit, is_map FROM images WHERE entry_id=?1 AND (credit IS NOT NULL OR is_map=1) ORDER BY created").bind(e.id).all()).results) {
@@ -433,7 +457,9 @@ export async function handle(request, env, opts = {}) {
       if (im.is_map) maps.push({ id: im.id, name: im.name || "", w: im.w, h: im.h });
     }
     const all = isDM && !asWho ? new Map((await db.prepare("SELECT * FROM entries").all()).results.map(x => [x.id, x])) : null;
-    return json({ entry: forPlayer(e, new Map(list.map(x => [x.id, x])), all), credits, maps });
+    const out = forPlayer(e, new Map(list.map(x => [x.id, x])), all);
+    if (dmAll && dmAll.state(e)) out.hidden = dmAll.state(e);
+    return json({ entry: out, credits, maps });
   }
   // Alle Bildnachweise der Einträge, die diese Person sehen darf
   if (path === "credits" && method === "GET") {
