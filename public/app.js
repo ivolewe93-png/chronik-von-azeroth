@@ -248,12 +248,23 @@ function viewOnboarding(){
     <h2>Dein Charakter</h2><p class="sub">Volk, Klasse und Stufe brauchen wir mindestens. Alles andere kannst du jetzt im Helfer oder später unter „Mein Charakter“ ergänzen. Gespielt wird mit eurem Papierbogen.</p>
     <div id="cform"></div>
     <p class="err" id="r-err" role="alert"></p>
-    <div class="spread"><button type="button" class="btn ghost" id="back">Zurück zur Wahl</button><button class="btn big" type="submit">Charakter speichern</button></div>
+    <div class="spread"><button type="button" class="btn ghost" id="back">Zurück zur Wahl</button><div class="row">${S.me?'<button type="button" class="btn ghost" id="skipchar">Charakter später erstellen</button>':""}<button class="btn big" type="submit">Charakter speichern</button></div></div>
+    ${S.me?'<p class="sub">Du kannst deinen Charakter auch später unter „Mein Abenteuer“ → „Charakter“ anlegen, zum Beispiel gemeinsam in der ersten Session.</p>':""}
     <p class="sub">${S.me?`Angemeldet als ${esc(S.me.email)} · `:`<a href="#/anmelden">Ich habe schon ein Konto</a> · `}Banner: ${OB.faction==="horde"?"Horde":"Allianz"}</p>
    </form>`;
   drawStars();
   const cf = bindCharForm($("#cform"), {...draft, faction: OB.faction==="horde"?"Horde":"Allianz"}, OB.faction, d => { try{ localStorage.setItem("char-draft", JSON.stringify({...d,_player:$("#r-name").value})); }catch(e){} });
   $("#back").onclick = () => obGo("story");
+  if($("#skipchar")) $("#skipchar").onclick = async () => {
+    const name = $("#r-name").value.trim(), pw = $("#r-pw") ? $("#r-pw").value : "";
+    if(!name){ $("#r-err").textContent = "Bitte gib noch deinen Namen an."; return; }
+    if(pw && pw.length<10){ $("#r-err").textContent = "Das Passwort braucht mindestens 10 Zeichen."; return; }
+    if(pw && pw!==$("#r-pw2").value){ $("#r-err").textContent = "Die beiden Passwörter stimmen nicht überein."; return; }
+    $("#r-err").textContent = ""; $("#skipchar").disabled = true;
+    try { await api("register","POST",{name, faction:OB.faction}); if(pw) await api("auth/password","POST",{password:pw});
+      toast("Gespeichert. Deinen Charakter kannst du später anlegen."); await afterLogin(); }
+    catch(err){ $("#r-err").textContent = err.message; $("#skipchar").disabled = false; }
+  };
   $("#reg").onsubmit = async ev => { ev.preventDefault();
     const d = cf.get(), name = $("#r-name").value.trim(), e = [];
     const mail = $("#r-mail") ? $("#r-mail").value.trim() : "", pw = $("#r-pw") ? $("#r-pw").value : null;
