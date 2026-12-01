@@ -14,24 +14,341 @@
 //   note: "…",               // kurze Erklärung für den Posteingang (was das ist, was sich geändert hat)
 //   sources: [{ title, url, license, note }]  // Textquellen, erscheinen unten im Eintrag und unter „Quellen & Bildnachweise“
 // }
+//
+// Zeitstand aller Einträge aus der Thrall-Reihe: World of Warcraft Classic.
+
+const WIKI = "https://wowwiki.fandom.com/de/wiki/";
+const src = (title, page) => [{ title: "WoWWiki (Fandom): " + title, url: WIKI + page, license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic" }];
+const NOTE_NEW = "Neuer Eintrag aus der Thrall-Reihe, in eigenen Worten zusammengefasst (Stand WoW Classic). Quelle ist hinterlegt. Wird beim Übernehmen erst nur für dich sichtbar.";
+const item = (id, cat, title, page, body, dm_note) => ({ id, version: 1, prepared: "2026-12-01", cat, title, body, dm_note, note: NOTE_NEW, sources: src(title, page) });
 
 export const INBOX = [
 {
- "id": "claude-npc-thrall",
- "version": 1,
- "prepared": "2026-12-01",
- "cat": "npc",
- "title": "Thrall",
- "body": "## Auf einen Blick\n- **Rolle:** ehemaliger Kriegshäuptling der Horde, Schamane\n- **Volk:** Orc, Sohn des Frostwolfhäuptlings Durotan und seiner Gefährtin Draka\n- **Eigentlicher Name:** Go'el. „Thrall“ bedeutet in der Sprache der Menschen „Sklave“.\n- **Zugehörigkeit:** Frostwolfclan, Horde, Irdener Ring\n- **Anzutreffen:** lange Zeit in Orgrimmar, in der Festung Grommash\n- **Erkennungszeichen:** blaue Augen (für Orcs selten), der mächtige Kriegshammer seines Vorgängers Orgrim Schicksalshammer\n\n## Herkunft\nThrall wurde als Säugling neben seinen ermordeten Eltern gefunden. Der Burgherr von Durnholde, Aedelas Schwarzmoor, zog ihn auf, um aus ihm einen Gladiator mit dem Verstand eines Menschen zu machen. Thrall wuchs in Gefangenschaft auf, wurde hart ausgebildet und oft misshandelt. Halt gab ihm die heimliche Freundschaft mit der jungen Taretha Foxton. Mit ihrer Hilfe gelang ihm schließlich die Flucht.\n\n## Weg zu seinem Volk\nIn Freiheit suchte Thrall nach seinen Wurzeln. Grom Höllschrei vom Kriegshymnenclan nahm ihn auf und lehrte ihn Sprache und Bräuche der Orcs. Im Alteracgebirge fand Thrall den Frostwolfclan. Der alte Schamane Drek'Thar erkannte in ihm den Sohn Durotans und führte ihn auf den Weg der Schamanen. Thrall war seit Jahrzehnten der erste Orc, den die Elemente wieder anerkannten.\n\n## Befreier und Kriegshäuptling\nGemeinsam mit Grom Höllschrei und Orgrim Schicksalshammer befreite Thrall die Orcs aus den Internierungslagern der Menschen. Als Orgrim im Kampf fiel, ernannte er Thrall zu seinem Nachfolger. Thrall übernahm Rüstung und Hammer des alten Helden. Bei der Erstürmung von Durnholde besiegte er Schwarzmoor. Danach führte er sein Volk in die Wälder, fort vom Krieg.\n\n## Neue Heimat in Kalimdor\nEiner Vision folgend brach Thrall mit der neuen Horde über das Meer nach Kalimdor auf. Unterwegs schlossen sich ihm die Dunkelspeertrolle unter Vol'jin an, in Kalimdor die Tauren unter Cairne Bluthuf. Am Berg Hyjal kämpfte die Horde Seite an Seite mit der Allianz und den Nachtelfen gegen die Brennende Legion. Grom Höllschrei befreite die Orcs dabei mit seinem Opfer vom Blutfluch der Dämonen.\n\nDanach gründete Thrall das karge Land **Durotar**, benannt nach seinem Vater, und die Hauptstadt **Orgrimmar**, benannt nach Orgrim Schicksalshammer. Mit Jaina Prachtmeer in Theramore schloss er einen Frieden, der immer wieder auf die Probe gestellt wurde.\n\n## Spätere Jahre\nThrall führte die Horde durch den Krieg gegen den Lichkönig in Nordend. Als die Elemente in Aufruhr gerieten, legte er das Amt des Kriegshäuptlings nieder und übergab es an Garrosh Höllschrei. Diese Wahl bereute er später bitter. Er schloss sich dem Irdenen Ring an, einer Vereinigung mächtiger Schamanen, und fand in der Schamanin Aggra eine Gefährtin.\n\n## Persönlichkeit\nThrall gilt als besonnener, ehrenhafter Anführer, der lieber verhandelt als kämpft, im Kampf aber gefürchtet ist. Seine Kindheit unter Menschen gab ihm ein Verständnis für beide Seiten. Viele in der Horde verehren ihn, manche halten ihn für zu nachgiebig gegenüber der Allianz.\n\n## Was die Gruppe über ihn weiß\n- ",
- "dm_note": "Stand der Zusammenfassung: Der Quellartikel reicht ungefähr bis Warlords of Draenor. Je nachdem, wann die Kampagne spielt, passe „Spätere Jahre“ an (z. B. Gefangennahme und Rückkehr, Sohn Durak, Rolle bei späteren Kriegen) oder kürze den Abschnitt, wenn die Gruppe davon noch nichts wissen soll.\n\nFreigabe-Tipp: Herkunft bis Neue Heimat ist in Azeroth weithin bekannt. „Spätere Jahre“ eher erst freigeben, wenn es zur Zeit der Kampagne passt.",
- "note": "Neuer NPC-Eintrag zu Thrall, in eigenen Worten zusammengefasst aus WoWWiki. Quelle ist hinterlegt und erscheint unten im Eintrag und unter „Quellen & Bildnachweise“. Wird beim Übernehmen erst nur für dich sichtbar.",
- "sources": [
-  {
-   "title": "WoWWiki (Fandom): Thrall",
-   "url": "https://wowwiki.fandom.com/de/wiki/Thrall",
-   "license": "CC BY-SA",
-   "note": ""
-  }
- ]
-}
+ id: "claude-npc-thrall",
+ version: 2,
+ prepared: "2026-12-01",
+ cat: "npc",
+ title: "Thrall",
+ body: `## Auf einen Blick
+- **Rolle:** Kriegshäuptling der Horde, Schamane
+- **Volk:** Orc, Sohn des Frostwolfhäuptlings Durotan und seiner Gefährtin Draka
+- **Eigentlicher Name:** Go'el. „Thrall“ bedeutet in der Sprache der Menschen „Sklave“.
+- **Zugehörigkeit:** Frostwolfclan, Horde
+- **Anzutreffen:** Orgrimmar, in der Festung Grommash
+- **Erkennungszeichen:** blaue Augen (für Orcs selten), die schwarze Rüstung und der mächtige Kriegshammer seines Vorgängers Orgrim Schicksalshammer
+
+## Herkunft
+Thrall wurde als Säugling neben seinen ermordeten Eltern gefunden. Der Burgherr von Durnholde, Aedelas Schwarzmoor, zog ihn auf, um aus ihm einen Gladiator mit dem Verstand eines Menschen zu machen. Thrall wuchs in Gefangenschaft auf, wurde hart ausgebildet und oft misshandelt. Halt gab ihm die heimliche Freundschaft mit der jungen Taretha Foxton. Mit ihrer Hilfe gelang ihm schließlich die Flucht.
+
+## Weg zu seinem Volk
+In Freiheit suchte Thrall nach seinen Wurzeln. Grom Höllschrei vom Kriegshymnenclan nahm ihn auf und lehrte ihn Sprache und Bräuche der Orcs. Im Alteracgebirge fand Thrall den Frostwolfclan. Der alte Schamane Drek'Thar erkannte in ihm den Sohn Durotans und führte ihn auf den Weg der Schamanen. Thrall war seit Jahrzehnten der erste Orc, den die Elemente wieder anerkannten.
+
+## Befreier und Kriegshäuptling
+Gemeinsam mit Grom Höllschrei und Orgrim Schicksalshammer befreite Thrall die Orcs aus den Internierungslagern der Menschen. Als Orgrim im Kampf fiel, ernannte er Thrall zu seinem Nachfolger. Thrall übernahm Rüstung und Hammer des alten Helden. Bei der Erstürmung von Durnholde besiegte er Schwarzmoor. Danach führte er sein Volk in die Wälder, fort vom Krieg.
+
+## Neue Heimat in Kalimdor
+Einer Vision folgend brach Thrall mit der neuen Horde über das Meer nach Kalimdor auf. Unterwegs schlossen sich ihm die Dunkelspeertrolle unter Vol'jin an, in Kalimdor die Tauren unter Cairne Bluthuf. Am Berg Hyjal kämpfte die Horde Seite an Seite mit der Allianz und den Nachtelfen gegen die Brennende Legion. Grom Höllschrei befreite die Orcs dabei mit seinem Opfer vom Blutfluch der Dämonen.
+
+Danach gründete Thrall das karge Land **Durotar**, benannt nach seinem Vater, und die Hauptstadt **Orgrimmar**, benannt nach Orgrim Schicksalshammer. Mit Jaina Prachtmeer in Theramore schloss er einen Frieden. Dieser hielt sogar, als Jainas Vater, Großadmiral Daelin Prachtmeer, mit seiner Flotte Durotar angriff und dabei fiel.
+
+## Die Horde heute
+Thrall regiert von Orgrimmar aus eine Horde aus Orcs, Trollen, Tauren und, in einem eher widerwilligen Bündnis, den Verlassenen aus Lordaeron. Sein Frieden mit der Allianz ist brüchig: In Eschental geraten Orcs und Nachtelfen wegen des Holzschlags immer wieder aneinander, und im Alteracgebirge kämpfen die Frostwölfe gegen die Zwerge des Sturmlanzenclans. Im Inneren bedroht ihn der Kult der Brennenden Klinge, Orcs, die sich erneut den Dämonen verschrieben haben.
+
+## Persönlichkeit
+Thrall gilt als besonnener, ehrenhafter Anführer, der lieber verhandelt als kämpft, im Kampf aber gefürchtet ist. Seine Kindheit unter Menschen gab ihm ein Verständnis für beide Seiten. Viele in der Horde verehren ihn, manche halten ihn für zu nachgiebig gegenüber der Allianz.
+
+## Was die Gruppe über ihn weiß
+- `,
+ dm_note: "Zeitstand: WoW Classic. Alles nach Classic (Nordend, Rücktritt, Garrosh, Irdener Ring, Aggra) ist bewusst weggelassen.\n\nFreigabe-Tipp: Herkunft bis Neue Heimat kennt in der Horde fast jeder. Die Allianz kennt eher die Version „Sklave, der seinen Herrn erschlagen hat“.\n\nIdeen: Eine Audienz in der Festung Grommash ist ein großes Ereignis. Thrall empfängt nur, wer einen guten Grund hat oder sich verdient gemacht hat. Die Brennende Klinge eignet sich als verdeckter Gegner innerhalb Orgrimmars (Flammenschlund unter der Stadt).",
+ note: "Überarbeitet (Version 2): Die Geschichte endet jetzt mit WoW Classic. „Spätere Jahre“ und der Irdene Ring sind raus, neu ist „Die Horde heute“. Achtung: Beim Übernehmen wird der Text ersetzt, auch eigene Notizen unter „Was die Gruppe über ihn weiß“. Sichtbarkeit und Bilder bleiben.",
+ sources: src("Thrall", "Thrall")
+},
+
+// ---------- Personen ----------
+
+item("claude-npc-durotan", "npc", "Durotan", "Durotan", `## Auf einen Blick
+- **Rolle:** einstiger Häuptling des Frostwolfclans
+- **Volk:** Orc, aus Nagrand auf Draenor
+- **Familie:** Gefährtin Draka, Sohn Go'el (Thrall)
+- **Status:** verstorben
+- **Erkennungszeichen:** begleitet von seinem Frostwolf Scharfzahn
+
+## Geschichte
+Durotan führte die Frostwölfe schon auf Draenor, der alten Heimatwelt der Orcs. Familie, Ehre und die alten Bräuche seines Clans waren ihm heilig. Als der Hexenmeister Gul'dan die Clans zur Horde vereinte und ihnen Dämonenblut anbot, ahnte Durotan Verrat. Er verbot seinem Clan, aus dem Kelch zu trinken, und so blieben die Frostwölfe als einer der wenigen Clans frei vom Blutfluch.
+
+Nach dem Ersten Krieg auf Azeroth verbannte Gul'dan den unbequemen Häuptling mit seinem Clan in das eisige Alteracgebirge. Als Draka ihm einen Sohn gebar, wollte Durotan seinen alten Freund Orgrim Schicksalshammer vor Gul'dans Machenschaften warnen. Auf dem Rückweg lauerten ihm Gul'dans Meuchelmörder auf und töteten ihn, Draka und Scharfzahn. Nur der Säugling überlebte.
+
+## Erbe
+Sein Sohn Thrall benannte das neue Land der Orcs in Kalimdor nach ihm: **Durotar**. Für die Frostwölfe ist Durotan bis heute ein Vorbild dafür, dass ein Orc seiner Wut widerstehen kann.
+
+## Was die Gruppe über ihn weiß
+- `, "Durotan ist in Classic lange tot. Er taugt für Erinnerungen, Geister- oder Visionsszenen, Lieder der Frostwölfe oder alte Ausrüstung mit Frostwolf-Wappen.\n\nWas kaum jemand weiß: Es war Gul'dans Schattenrat, nicht die Menschen, der ihn ermordet hat."),
+
+item("claude-npc-draka", "npc", "Draka", "Draka", `## Auf einen Blick
+- **Rolle:** Kriegerin des Frostwolfclans
+- **Volk:** Orc
+- **Familie:** Gefährtin Durotans, Mutter von Go'el (Thrall)
+- **Status:** verstorben
+
+## Geschichte
+Draka kam schwach und kränklich zur Welt, und viele im Clan gaben ihr kaum eine Chance. Sie kämpfte sich trotzdem zu einer der stärksten Kriegerinnen der Frostwölfe hoch. Später wurde sie Durotans Gefährtin und ging mit ihm durch das Dunkle Portal nach Azeroth und schließlich in die Verbannung ins Alteracgebirge. Gul'dan verachtete sie zutiefst.
+
+Mit ihrem neugeborenen Sohn begleitete sie Durotan auf seiner Reise zu Orgrim Schicksalshammer. Auf dem Rückweg fiel sie als Erste den Meuchelmördern Gul'dans zum Opfer.
+
+## Was die Gruppe über sie weiß
+- `, "Wie Durotan nur noch in Erinnerungen, Liedern oder Visionen spielbar. Drakas Geschichte (vom schwachen Kind zur gefürchteten Kriegerin) eignet sich gut als Vorbild für Orc-Spielfiguren."),
+
+item("claude-npc-aedelas-schwarzmoor", "npc", "Aedelas Schwarzmoor", "Aedelas_Schwarzmoor", `## Auf einen Blick
+- **Rolle:** einstiger Burgherr von Durnholde und Oberaufseher der Internierungslager
+- **Volk:** Mensch, aus Lordaeron
+- **Status:** tot, gefallen bei der Erstürmung von Durnholde
+
+## Geschichte
+Schwarzmoor war ein erfahrener Veteran des Zweiten Krieges. Auf seiner Familie lag ein Makel: Sein Vater, ein General Lordaerons, hatte das Reich verraten. Aedelas versuchte sein Leben lang, diese Schande durch militärische Erfolge auszugleichen. Heimlich trank er viel, und im Rausch war er launisch und grausam.
+
+Nach dem Krieg wurde er Oberaufseher über die Lager, in denen die besiegten Orcs festgehalten wurden, und leitete sie von Burg Durnholde aus. Auf einer Jagd fand er einen Orc-Säugling neben zwei toten Orcs und nahm ihn mit. Er nannte ihn Thrall, ließ ihn als Gladiator ausbilden und lesen lernen. Sein Plan: eines Tages mit einer Armee aus Orcs unter Thralls Führung selbst nach der Macht zu greifen.
+
+Als Thrall entkam und die Orcs befreite, griff er Durnholde an. Schwarzmoor fiel im Kampf gegen seinen ehemaligen Sklaven.
+
+## Was die Gruppe über ihn weiß
+- `, "In Classic tot. Sein Name ist unter Orcs ein Schimpfwort; unter älteren Soldaten Lordaerons erinnert man sich an ihn eher als fähigen, aber unberechenbaren Kommandanten.\n\nFür die DM: Er hat Taretha töten lassen, nachdem sie Thrall geholfen hatte. Gut als dunkles Detail, wenn die Gruppe Durnholde erkundet (Tagebücher, alte Bedienstete)."),
+
+item("claude-npc-taretha-foxton", "npc", "Taretha Foxton", "Taretha_Foxton", `## Auf einen Blick
+- **Rolle:** Thralls Freundin aus Kindertagen in Durnholde
+- **Volk:** Mensch
+- **Familie:** Tochter von Tammis Foxton, dem Sekretär Schwarzmoors
+- **Status:** verstorben
+
+## Geschichte
+Taretha, genannt „Tari“, wuchs in Durnholde auf. Schon als kleines Kind merkte sie als Einzige, dass der Orc-Säugling das Fleisch nicht essen konnte, weil er noch keine Zähne hatte. Daraufhin wurde ihre Mutter zu Thralls Amme, und Tari sah in ihm einen kleinen Bruder.
+
+Als beide älter waren, schmuggelte sie heimlich Briefe zwischen den Seiten der Bücher, die sie Thrall bringen musste. Über Jahre war sie seine einzige Freundin. Sie war es auch, die seine Flucht aus Durnholde vorbereitete, indem sie eine Ablenkung schuf. Diesen Mut bezahlte sie mit ihrem Leben.
+
+## Was die Gruppe über sie weiß
+- `, "Kaum jemand außerhalb von Durnholde und Thralls engstem Kreis kennt ihren Namen. Thrall spricht nur selten über sie. Wer ihren Namen in seiner Gegenwart nennt, erzeugt eine starke Reaktion."),
+
+item("claude-npc-grom-hoellschrei", "npc", "Grom Höllschrei", "Grom_H%C3%B6llschrei", `## Auf einen Blick
+- **Rolle:** einstiger Häuptling des Kriegshymnenclans
+- **Volk:** Orc, aus Nagrand auf Draenor
+- **Beiname:** Grommash, „Herz des Riesen“
+- **Status:** gefallen in Kalimdor
+- **Erkennungszeichen:** gewaltige Axt Blutschrei, tätowiertes Kinn
+
+## Geschichte
+Grom war ein wilder, unbeugsamer Krieger. Als Gul'dan den Orcs das Blut des Grubenlords Mannoroth anbot, trank Grom als Erster, und mit ihm sein ganzer Clan. Damit fiel der Blutfluch auf die Orcs.
+
+Nach dem Zweiten Krieg blieb der Kriegshymnenclan lange frei und kämpfte im Verborgenen weiter. Grom nahm den jungen Thrall auf, als dieser nach seinem Volk suchte, und wurde für ihn wie ein großer Bruder. Gemeinsam befreiten sie die Orcs.
+
+In Kalimdor erlag Grom in Eschental erneut der Gier nach Dämonenblut. Thrall konnte ihn retten, und Grom stellte sich Mannoroth selbst. Er tötete den Dämon und starb dabei. Mit Mannoroths Tod war der Blutfluch der Orcs gebrochen.
+
+## Erbe
+Die Festung Grommash in Orgrimmar trägt seinen Namen. In Eschental erinnert ein Denkmal an die Stelle, an der er Mannoroth bezwang.
+
+## Was die Gruppe über ihn weiß
+- `, "Für die Horde ein Held, der seine Schuld am Ende selbst getilgt hat. Für die Nachtelfen in Eschental ist er der Orc, der ihren Halbgott Cenarius erschlagen hat. Das sorgt in Eschental bis heute für bittere Feindschaft.\n\nNach Classic wird sein Sohn Garrosh wichtig; das ist hier bewusst weggelassen."),
+
+item("claude-npc-drekthar", "npc", "Drek'Thar", "Drek%27Thar", `## Auf einen Blick
+- **Rolle:** ältester Schamane und Anführer des Frostwolfclans
+- **Volk:** Orc
+- **Anzutreffen:** Alteracgebirge, in der Festung der Frostwölfe
+- **Erkennungszeichen:** von Geburt an blind, die Elemente sind seine Augen
+
+## Geschichte
+Drek'Thar war schon auf Draenor oberster Schamane der Frostwölfe und Durotans treuer Ratgeber. Er ging mit dem Clan in die Verbannung nach Alterac und führte ihn nach Durotans Tod.
+
+Als ein junger Orc aus den Menschenlagern bei den Frostwölfen auftauchte, erkannte Drek'Thar das Tuch, in das der Säugling einst gewickelt war, und damit Durotans Sohn. Er wurde Thralls Lehrer und führte ihn zu den Elementen.
+
+## Heute
+Der greise Schamane führt die Frostwölfe, die im Alteracgebirge geblieben sind. Dort tobt ein erbitterter Krieg gegen die Zwerge des Sturmlanzenclans, die in das Tal vorgedrungen sind. Drek'Thar ist der General der Horde in diesem Kampf.
+
+## Was die Gruppe über ihn weiß
+- `, "Gut als Mentor für Schamanen-Spielfiguren oder als Auftraggeber im Alteractal. Er ist alt, stur und spricht oft in Bildern der Elemente.\n\nDrek'Thar hat einst selbst auf die Macht der Hexenmeister gehofft. Er schämt sich dafür."),
+
+item("claude-npc-orgrim-schicksalshammer", "npc", "Orgrim Schicksalshammer", "Orgrim_Schicksalshammer", `## Auf einen Blick
+- **Rolle:** einstiger Kriegshäuptling der Horde
+- **Volk:** Orc, aus dem Schwarzfelsclan
+- **Status:** gefallen bei der Befreiung der Lager
+- **Erkennungszeichen:** schwarze Plattenrüstung und der gewaltige Schicksalshammer
+
+## Geschichte
+Orgrim war schon als Junge eng mit Durotan befreundet, obwohl ihre Clans einander misstrauten. Als Stellvertreter des Kriegshäuptlings Schwarzfaust durchschaute er Gul'dans Spiel. Er tötete Schwarzfaust im Zweikampf und übernahm die Führung der Horde.
+
+Im Zweiten Krieg führte er die Horde gegen die Allianz von Lordaeron und kam ihr gefährlich nahe. Gul'dans Verrat mitten im Feldzug kostete ihn den Sieg. Nach der Niederlage geriet er in Gefangenschaft, konnte aber fliehen und lebte lange zurückgezogen.
+
+Als Thrall begann, die Lager zu befreien, schloss sich der alte Kriegshäuptling ihm an. Bei einem Angriff auf ein Lager fiel er. Sterbend ernannte er Thrall zu seinem Nachfolger und vermachte ihm Rüstung und Hammer.
+
+## Erbe
+Die Hauptstadt der Horde, **Orgrimmar**, ist nach ihm benannt. Thrall trägt seine Rüstung und seinen Hammer bis heute.
+
+## Was die Gruppe über ihn weiß
+- `, "Für die Horde eine Legende, für alte Soldaten der Allianz der Feldherr, der Lordaeron fast zu Fall gebracht hätte. Veteranen des Zweiten Krieges (auf beiden Seiten) haben Geschichten über ihn."),
+
+item("claude-npc-voljin", "npc", "Vol'jin", "Vol%27jin", `## Auf einen Blick
+- **Rolle:** Anführer der Dunkelspeertrolle, Schattenjäger
+- **Volk:** Troll
+- **Familie:** Sohn des Schattenjägers Sen'jin
+- **Anzutreffen:** Orgrimmar, an Thralls Seite in der Festung Grommash
+
+## Geschichte
+Vol'jin wurde von seinem Vater Sen'jin zum Schattenjäger ausgebildet, der mit den Loa, den Geistern der Trolle, sprechen kann. Die Dunkelspeere lebten auf einer Insel in der Südsee, als Thralls Flotte dort im Sturm strandete. Sen'jin starb bei einem Überfall von Murlocs, sah aber zuvor in einer Vision, dass Thrall die Dunkelspeere in eine neue Heimat führen würde. Vol'jin übernahm die Führung, und die Trolle schlossen sich der Horde an.
+
+## Heute
+Die Dunkelspeere siedelten auf den Echoinseln vor der Küste Durotars und im Dorf Sen'jin. Doch der Hexendoktor Zalazane, einst Vol'jins Freund, hat sich mit dunkler Magie der Inseln bemächtigt und viele Trolle unter seinen Bann gezwungen. Vol'jin dient Thrall als Berater in Orgrimmar.
+
+## Was die Gruppe über ihn weiß
+- `, "Zalazane auf den Echoinseln ist ein guter früher Gegner für Horde-Gruppen in Durotar. Vol'jin selbst ist ruhig, klug und ein überzeugter Anhänger der Horde."),
+
+item("claude-npc-cairne-bluthuf", "npc", "Cairne Bluthuf", "Cairne_Bluthuf", `## Auf einen Blick
+- **Rolle:** Oberhäuptling der Tauren, Häuptling des Bluthufstamms
+- **Volk:** Taure
+- **Familie:** Sohn Baine
+- **Anzutreffen:** Donnerfels in Mulgore
+- **Erkennungszeichen:** hohes Alter, der Runenspeer der Bluthufe
+
+## Geschichte
+Cairne führte seinen Stamm als Nomaden durch Kalimdor, auf den Spuren der Kodos und in ständigem Kampf mit den Zentauren. Als Thrall mit seinen Orcs an der Küste landete, half die Horde den bedrängten Tauren gegen eine Zentaurenarmee. Cairne war beeindruckt von ihrer Ehre, wies Thrall den Weg zum Orakel und führte sein Volk ins grüne Mulgore.
+
+Seither ist er Thralls engster Verbündeter. Er kämpfte mit der Horde am Berg Hyjal und half später, den Angriff von Admiral Prachtmeer auf Durotar abzuwehren. Er vereinte die verstreuten Taurenstämme und gründete auf den Tafelbergen von Mulgore die Stadt Donnerfels.
+
+## Was die Gruppe über ihn weiß
+- `, "Cairne ist weise, väterlich und ein Ruhepol der Horde. Den Verlassenen gegenüber ist er misstrauisch, setzt sich aber für ihren Platz in der Horde ein.\n\nIn Mulgore schwelt der Streit mit den Grimmtotem-Tauren (Magatha), die Cairnes Kurs ablehnen. Guter Konfliktstoff."),
+
+item("claude-npc-jaina-prachtmeer", "npc", "Jaina Prachtmeer", "Jaina_Prachtmeer", `## Auf einen Blick
+- **Rolle:** Herrscherin von Theramore, Erzmagierin
+- **Volk:** Mensch, aus Kul Tiras
+- **Familie:** Tochter von Großadmiral Daelin Prachtmeer
+- **Anzutreffen:** Theramore in den Düstermarschen
+- **Zugehörigkeit:** Allianz, einst Kirin Tor in Dalaran
+
+## Geschichte
+Jaina wurde in Dalaran zur Magierin ausgebildet und war Lehrling des Erzmagiers Antonidas. Mit Prinz Arthas untersuchte sie die Seuche im Norden Lordaerons. Als Arthas die Stadt Stratholme niederbrannte, trennte sie sich von ihm.
+
+Einem geheimnisvollen Propheten folgend führte sie Überlebende aus Lordaeron über das Meer nach Kalimdor. Dort verbündete sie sich, gegen alle Gewohnheit, mit Thrall und den Nachtelfen und kämpfte am Berg Hyjal gegen die Brennende Legion.
+
+Danach gründete sie die Inselfestung Theramore. Als ihr Vater mit der Flotte von Kul Tiras kam, um die Orcs zu vernichten, stellte sie sich nicht auf seine Seite. Er fiel im Kampf gegen die Horde. Diese Entscheidung hängt ihr bis heute nach.
+
+## Was die Gruppe über sie weiß
+- `, "Jaina gilt in der Allianz als mächtigste Magierin ihrer Generation, aber auch als zu orcfreundlich. Ihr Frieden mit Thrall ist der Grund, warum Theramore und die Horde nicht im offenen Krieg sind.\n\nIn Kul Tiras sehen sie manche als Verräterin, weil sie ihrem Vater nicht beistand."),
+
+// ---------- Orte ----------
+
+item("claude-ort-durnholde", "ort", "Durnholde", "Burg_Durnholde", `## Auf einen Blick
+- **Region:** Vorgebirge des Hügellands, östlich von Tarrens Mühle (Östliche Königreiche)
+- **Kontrolle:** Ruine, besetzt vom Syndikat
+- **Bekannt für:** einstiges Zentrum der Internierungslager für Orcs, Thralls Gefängnis
+
+## Beschreibung
+Burg Durnholde war nach dem Zweiten Krieg das Herz des Lagersystems, in dem die besiegten Orcs festgehalten wurden. Von hier aus verwaltete Lord Aedelas Schwarzmoor alle Lager. Hier wuchs auch Thrall als Sklave und Gladiator auf.
+
+Nach seiner Flucht kehrte Thrall mit befreiten Orcs zurück. Mit der Kraft der Elemente brachen sie die Mauern, Schwarzmoor fiel, und das Lagersystem zerbrach. Heute ist Durnholde eine Ruine. Die Verbrecherbande des Syndikats hat sich darin eingenistet.
+
+## Wichtige Personen
+- Aedelas Schwarzmoor (einst Burgherr, tot)
+- Taretha Foxton (wuchs hier auf, tot)
+
+## Was die Gruppe über den Ort weiß
+- `, "Auch als „Burg Durnholde“ bekannt. Für Orcs ein symbolträchtiger Ort; für das Syndikat ein Versteck. In den Ruinen könnten noch Akten der Lagerverwaltung, Schwarzmoors Weinkeller oder die alte Gladiatorenarena zu finden sein."),
+
+item("claude-ort-alteracgebirge", "ort", "Alteracgebirge", "Alteracgebirge", `## Auf einen Blick
+- **Region:** nördliche Östliche Königreiche, zwischen Silberwald und Hügelland
+- **Kontrolle:** umkämpft: Oger, Syndikat, Frostwölfe und Zwerge des Sturmlanzenclans
+- **Bekannt für:** das gefallene Königreich Alterac, das Exil der Frostwölfe
+
+## Beschreibung
+Ein raues, verschneites Bergland. Hier lag einst das Königreich Alterac. Sein letzter König, Aiden Perenolde, ließ im Zweiten Krieg die Horde durch seine Pässe ziehen. Das Königreich wurde dafür von der Allianz zerschlagen. In den Ruinen der Stadt hausen heute Oger und das Syndikat, das von den alten Adelsfamilien Alteracs angeführt wird.
+
+Tief in den Bergen liegt das Alteractal. Dorthin verbannte Gul'dan einst die Frostwölfe, und dort fand Thrall sein Volk. Heute kämpfen die Frostwölfe im Tal gegen die Zwerge des Sturmlanzenclans, die dort nach Erz und Relikten graben.
+
+## Wichtige Personen
+- Drek'Thar (Anführer der Frostwölfe)
+
+## Was die Gruppe über den Ort weiß
+- `, "Das Alteractal ist in Classic das große Schlachtfeld. Für Abenteuer eignen sich: Streifzüge gegen das Syndikat, Ogerhöhlen, Ruinen von Alterac, das Dorf Strahnbad am Ostrand."),
+
+item("claude-ort-kalimdor", "ort", "Kalimdor", "Kalimdor", `## Auf einen Blick
+- **Region:** westlicher Kontinent Azeroths
+- **Kontrolle:** im Norden Nachtelfen, in der Mitte die Horde, dazu Theramore (Allianz) und viele wilde Gebiete
+- **Bekannt für:** uralte Wälder, weite Steppen, die neue Heimat der Horde
+
+## Beschreibung
+Der Name bedeutet „Land des ewigen Sternenlichts“. Einst war Kalimdor der einzige Kontinent der Welt. Als er vor Jahrtausenden zerbrach, entstanden auch die Östlichen Königreiche. Lange herrschten hier die Nachtelfen, abgeschieden vom Rest der Welt.
+
+Seit dem Dritten Krieg hat sich das geändert. Im Norden liegen die Wälder der Nachtelfen: Teldrassil, Dunkelküste und Eschental mit dem heiligen Berg Hyjal. In der Mitte liegen die Gebiete der Horde: Durotar, das Brachland und Mulgore. Im Süden erstrecken sich Wüsten, Dschungel und Sümpfe. An der Ostküste behauptet sich die Menschenfestung Theramore.
+
+## Wichtige Orte
+- Durotar und Orgrimmar (Horde)
+- Mulgore und Donnerfels (Tauren)
+- Berg Hyjal (heiliger Berg der Nachtelfen)
+- Theramore (Allianz)
+
+## Was die Gruppe über den Kontinent weiß
+- `, "Übersichtseintrag. Lohnt sich als Karte („Als Karte“-Bild) mit den wichtigsten Gebieten."),
+
+item("claude-ort-berg-hyjal", "ort", "Berg Hyjal", "Berg_Hyjal", `## Auf einen Blick
+- **Region:** Nordkalimdor, zwischen Eschental, Teufelswald und Winterquell
+- **Kontrolle:** Nachtelfen und Druiden des Cenarischen Zirkels
+- **Bekannt für:** den Weltenbaum Nordrassil, die Schlacht gegen den Dämonenfürsten Archimonde
+
+## Beschreibung
+Ein gewaltiger, heiliger Berg. Nach dem Krieg der Ahnen vor über zehntausend Jahren pflanzten die Drachenaspekte auf seinem Gipfel den Weltenbaum Nordrassil über einem neuen Brunnen der Ewigkeit. Der Baum schenkte den Nachtelfen Unsterblichkeit.
+
+Am Ende des Dritten Krieges griff die Brennende Legion unter Archimonde den Berg an. Menschen, Orcs und Nachtelfen kämpften Seite an Seite. Schließlich opferten die Nachtelfen die Macht des Weltenbaums, um Archimonde zu vernichten. Seitdem sind sie sterblich. Nordrassil ist schwer verwundet, steht aber noch.
+
+## Wichtige Personen
+- Jaina Prachtmeer, Thrall und Cairne Bluthuf kämpften hier gemeinsam
+
+## Was die Gruppe über den Ort weiß
+- `, "In Classic ist der Berg für Reisende weitgehend gesperrt; Wächter der Nachtelfen und Druiden lassen niemanden durch. Gut für eine besondere Queste, eine Vision oder als Ort, von dem man nur erzählt."),
+
+item("claude-ort-durotar", "ort", "Durotar", "Durotar", `## Auf einen Blick
+- **Region:** Ostküste Zentralkalimdors
+- **Kontrolle:** Horde
+- **Bekannt für:** Heimat der Orcs, Hauptstadt Orgrimmar
+
+## Beschreibung
+Ein rotes, trockenes Land aus Felsen, Schluchten und spärlicher Steppe. Thrall benannte es nach seinem Vater Durotan. Das Land ist hart, und gerade deshalb passt es für viele Orcs zu einem Volk, das sich seine Freiheit hart erkämpft hat.
+
+Im Norden liegt die Hauptstadt Orgrimmar. Junge Orcs und Trolle werden im Tal der Prüfungen ausgebildet. Am Klingenhügel steht eine Garnison der Horde, an der Küste das Dorf Sen'jin der Dunkelspeertrolle. Vor der Küste liegen die Echoinseln.
+
+Gefahren gibt es genug: Skorpide, Raptoren und Stacheleber, im Süden Überreste der Flotte von Kul Tiras in der Tiragardefeste und im Verborgenen der Dämonenkult der Brennenden Klinge.
+
+## Wichtige Personen
+- Thrall (in Orgrimmar)
+- Vol'jin (Dunkelspeertrolle)
+
+## Was die Gruppe über den Ort weiß
+- `, "Klassisches Startgebiet für Horde-Gruppen. Abenteuerideen: Zalazane auf den Echoinseln, Spione der Brennenden Klinge in der Höhle bei Klingenhügel, Kul'Tiras-Überreste in der Tiragardefeste."),
+
+item("claude-ort-orgrimmar", "ort", "Orgrimmar", "Orgrimmar", `## Auf einen Blick
+- **Region:** Norden Durotars, am Fuß der Berge zur Grenze nach Azshara
+- **Kontrolle:** Horde, Sitz des Kriegshäuptlings
+- **Bekannt für:** Hauptstadt der Orcs und der Horde, Festung Grommash
+
+## Beschreibung
+Thrall gründete die Stadt mit Hilfe der Tauren und benannte sie nach Orgrim Schicksalshammer. Aus einem Lager mit Zelten und Palisaden wurde in wenigen Jahren eine echte Hauptstadt, eingebettet in eine Schlucht mit Bergen als natürlicher Mauer.
+
+Die Stadt ist in Täler gegliedert: das Tal der Stärke mit Händlern und Bank, das Tal der Ehre für Krieger, das Tal der Geister für Trolle und Schamanen, das Tal der Weisheit mit der Festung Grommash und die Kluft der Schatten, in der Hexenmeister und zwielichtige Gestalten wohnen. Auch Tauren und Verlassene haben hier ihren Platz. Zeppeline verbinden Orgrimmar mit Unterstadt und Grom'gol, Windreiter mit ganz Kalimdor.
+
+## Wichtige Personen
+- Thrall (Kriegshäuptling)
+- Vol'jin (Dunkelspeertrolle)
+
+## Was die Gruppe über den Ort weiß
+- `, "Unter der Stadt liegt der Flammenschlund, ein Höhlensystem, in dem die Brennende Klinge und Troggs hausen. Klassischer erster Dungeon für Horde-Gruppen.\n\nIm Text von Thrall ist der Ort als „Orgrimmar“ geschrieben; so verknüpft er sich automatisch."),
+
+item("claude-ort-theramore", "ort", "Theramore", "Theramore", `## Auf einen Blick
+- **Region:** Ostküste der Düstermarschen, Kalimdor
+- **Kontrolle:** Allianz, regiert von Jaina Prachtmeer
+- **Bekannt für:** einzige große Menschenfestung in Kalimdor, Hafen und Zufluchtsort
+
+## Beschreibung
+Eine befestigte Stadt auf einer felsigen Insel vor den Sümpfen. Gegründet wurde sie von Jaina Prachtmeer und Flüchtlingen aus Lordaeron, die mit den Schiffen von Kul Tiras über das Meer kamen. Gepflasterte Straßen, Wachtürme und ein Magierturm prägen das Bild.
+
+Nach dem Dritten Krieg sicherte Thrall Theramore Frieden zu. Seitdem ist die Stadt Handelshafen und Zuflucht, aber auch ein Ort voller Spannungen: Viele Bewohner haben in den Kriegen gegen die Orcs gekämpft und trauen dem Frieden nicht. Das Banner der Stadt zeigt einen Anker.
+
+## Wichtige Personen
+- Jaina Prachtmeer (Herrscherin)
+
+## Was die Gruppe über den Ort weiß
+- `, "In den Düstermarschen ringsum lauern Sumpfbewohner, Oger und der Hort des schwarzen Drachen Onyxia. Theramore ist ein guter Ort für Intrigen zwischen Friedensbefürwortern und Hardlinern (Reste der Prachtmeer-Loyalisten).")
 ];
