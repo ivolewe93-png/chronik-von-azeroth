@@ -135,7 +135,8 @@ function cleanMusic(a) {
 const parseMusic = v => { try { return cleanMusic(JSON.parse(v || "[]")); } catch (e) { return []; } };
 const parseSources = v => { try { return cleanSources(JSON.parse(v || "[]")); } catch (e) { return []; } };
 function forPlayer(e, vis, all) {
-  const o = { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated, sources: parseSources(e.sources) };
+  // Textquellen bleiben bei der Spielleitung (Spoilerschutz); sie werden nur in DM-Antworten ergänzt
+  const o = { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated };
   if (vis) o.links = entryLinks(e, vis, all);
   if (e.cat === "rezept") o.recipe = parseRecipe(e.data);
   return o;
@@ -475,7 +476,7 @@ export async function handle(request, env, opts = {}) {
     const all = isDM && !asWho ? new Map((await db.prepare("SELECT * FROM entries").all()).results.map(x => [x.id, x])) : null;
     const out = forPlayer(e, new Map(list.map(x => [x.id, x])), all);
     if (dmAll && dmAll.state(e)) out.hidden = dmAll.state(e);
-    if (dmAll) out.music = parseMusic(e.music);
+    if (dmAll) { out.music = parseMusic(e.music); out.sources = parseSources(e.sources); }
     return json({ entry: out, credits, maps });
   }
   // Alle Bildnachweise der Einträge, die diese Person sehen darf
@@ -483,7 +484,8 @@ export async function handle(request, env, opts = {}) {
     const list = await visibleEntries(db, email), ids = new Map(list.map(x => [x.id, x.title]));
     const { results } = await db.prepare("SELECT id, entry_id, name, credit FROM images WHERE credit IS NOT NULL ORDER BY created").all();
     const items = results.filter(r => ids.has(r.entry_id)).map(r => ({ id: r.id, entry_id: r.entry_id, entry: ids.get(r.entry_id), name: r.name, credit: parseCredit(r.credit) })).filter(r => r.credit);
-    const texts = list.map(e => ({ entry_id: e.id, entry: e.title, sources: parseSources(e.sources) })).filter(x => x.sources.length);
+    const texts = isDM ? (await db.prepare("SELECT id, title, sources FROM entries ORDER BY title").all()).results
+      .map(e => ({ entry_id: e.id, entry: e.title, sources: parseSources(e.sources) })).filter(x => x.sources.length) : [];
     return json({ items, texts });
   }
   // Eigene Spielerdaten: Inventar, Verbindungen, Reisetagebuch, Berufe

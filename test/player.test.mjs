@@ -107,8 +107,11 @@ test("Quellen am Eintrag und im Quellenverzeichnis", async () => {
   let r = await call(env, "dm@example.com", "PUT", "dm/entries/thrall", { cat: "npc", title: "Thrall", body: "x", vis: "all",
     sources: [{ title: "WoWWiki: Thrall", url: "https://wowwiki.fandom.com/de/wiki/Thrall", license: "CC BY-SA" }, { title: "Böse", url: "javascript:alert(1)" }, { title: "" }] });
   r = await call(env, "dm@example.com", "GET", "dm/entries/thrall"); assert.equal(r.data.entry.sources.length, 2); assert.equal(r.data.entry.sources[1].url, "");
-  r = await call(env, "anna@example.com", "GET", "entries/thrall"); assert.equal(r.data.entry.sources[0].license, "CC BY-SA");
-  r = await call(env, "anna@example.com", "GET", "credits"); assert.equal(r.data.texts[0].entry, "Thrall");
-  await call(env, "dm@example.com", "PATCH", "dm/entries/thrall", { vis: "dm" });
+  // Spoilerschutz: Spielende sehen keine Textquellen, die Spielleitung schon
+  r = await call(env, "anna@example.com", "GET", "entries/thrall"); assert.equal(r.data.entry.sources, undefined);
+  r = await call(env, "anna@example.com", "GET", "entries"); assert.equal(r.data.entries[0].sources, undefined);
   r = await call(env, "anna@example.com", "GET", "credits"); assert.equal(r.data.texts.length, 0);
+  r = await call(env, "dm@example.com", "GET", "entries/thrall"); assert.equal(r.data.entry.sources[0].license, "CC BY-SA");
+  r = await call(env, "dm@example.com", "GET", "credits"); assert.equal(r.data.texts[0].entry, "Thrall");
+  r = await call(env, "dm@example.com", "GET", "entries/thrall?as=anna@example.com"); assert.equal(r.data.entry.sources, undefined);
 });

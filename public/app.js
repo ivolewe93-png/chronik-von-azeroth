@@ -350,7 +350,7 @@ async function viewEntry(id, asEmail){
    <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">
    ${e.music?.length?`<section class="entry-music noprint" aria-label="Musik"><span class="sub">♪ Musik</span>${e.music.map((t,i)=>`<button type="button" class="btn ghost small" data-emu="${i}">▶ ${esc(t.title)}</button>`).join("")}</section>`:""}
    <article class="prose">${md(e.body)}</article>
-   ${e.sources?.length?`<section class="entry-src"><h2>Quellen</h2>${sourcesHTML(e.sources)}<p class="sub">Zusammenfassung in eigenen Worten. Alle Quellen auch unter <a href="#/bildnachweise">Quellen &amp; Bildnachweise</a>.</p></section>`:""}
+   ${e.sources?.length?`<section class="entry-src noprint"><h2>Quellen <span class="sub">(nur für dich sichtbar)</span></h2>${sourcesHTML(e.sources)}<p class="sub">Spielende sehen keine Quellen, damit sie sich nicht vorab spoilern. Alle Quellen auch unter <a href="#/bildnachweise">Quellen &amp; Bildnachweise</a>.</p></section>`:""}
    <p class="sub">Zuletzt geändert: ${when(e.updated)}</p></div>
    ${e.links?.length?`<aside class="entry-links noprint" aria-label="Verknüpfte Einträge"><h2>Siehe auch</h2>${e.links.map(l=>`<a class="lkbtn ${l.hidden?"hid":""}" href="#/eintrag/${encodeURIComponent(l.id)}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><span class="sub">${esc(l.label||catName(l.cat))}</span><b>${esc(l.title)}</b>${l.hidden?'<span class="lk-note">für Spielende noch verborgen</span>':""}</a>`).join("")}</aside>`:""}</div>`;
   if(maps.length) $("#mapbtn").onclick = () => openMap(maps, credits, e.title);
@@ -496,7 +496,7 @@ async function viewDmEditor(id){
     <div class="row" style="margin-top:8px"><select id="lk-add" aria-label="Eintrag verknüpfen" style="flex:1"></select><button type="button" class="btn ghost small" id="lk-btn">Verknüpfen</button></div>
    </fieldset>
    <fieldset><legend>Quellen</legend>
-    <p class="sub">Woher die Informationen stammen. Erscheint unten im Eintrag und auf der Seite „Quellen &amp; Bildnachweise“.</p>
+    <p class="sub">Woher die Informationen stammen. Nur für dich sichtbar (unten im Eintrag und unter „Quellen &amp; Bildnachweise“); Spielende sehen keine Quellen.</p>
     <div id="src-list"></div><button type="button" class="btn ghost small" id="src-add">+ Quelle</button>
    </fieldset>
    <fieldset><legend>Musik</legend>
@@ -771,7 +771,7 @@ function creditForm(box, c, onSave){
 }
 function renderFooter(){
   const f=$("#foot"); if(!f) return;
-  f.innerHTML = `${TM("footer.text")}<p><a href="#/bildnachweise">Quellen &amp; Bildnachweise</a></p>`;
+  f.innerHTML = `${TM("footer.text")}<p><a href="#/bildnachweise">${S.me?.isDM?"Quellen &amp; Bildnachweise":"Bildnachweise"}</a></p>`;
 }
 async function viewCredits(){
   await THEME.load();
@@ -781,7 +781,7 @@ async function viewCredits(){
   if(S.me && (S.me.isDM || S.me.user?.status==="active")){ try{ const r = await api("credits"); items = r.items; texts = r.texts||[]; }catch(e){} }
   const byEntry = {}; items.forEach(it=>{ (byEntry[it.entry_id] ||= { title: it.entry, list: [] }).list.push(it); });
   const design = slot("bg","Seitenhintergrund") + slot("hero","Kopfbild");
-  main.innerHTML = `<h1>Quellen &amp; Bildnachweise</h1>
+  main.innerHTML = `<h1>${S.me?.isDM?"Quellen &amp; Bildnachweise":"Bildnachweise"}</h1>
    ${texts.length?`<h2>Textquellen</h2>${texts.map(t=>`<h3><a href="#/eintrag/${esc(t.entry_id)}">${esc(t.entry)}</a></h3>${sourcesHTML(t.sources)}`).join("")}<p class="sub">Die Einträge fassen diese Quellen in eigenen Worten zusammen.</p>`:""}
    <div class="card"><h2>Rechtlicher Hinweis</h2>${TM("footer.text")}</div>
    ${design?`<h2>Gestaltung der Seite</h2><ul class="credits">${design}</ul>`:""}
