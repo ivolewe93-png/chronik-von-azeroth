@@ -50,8 +50,13 @@ test("Registrierung, Freigabe und Sichtbarkeit", async () => {
   assert.equal(r.data.user.status, "pending");
   await call(env, B, "POST", "register", { name: "Ben", faction: "alli" });
   r = await call(env, A, "GET", "entries"); assert.equal(r.status, 403);
-  // Charakter darf schon vor der Freigabe gespeichert werden
+  // Charakterbogen ist ein freischaltbarer Inhalt: erst gesperrt, nach Freigabe auch vor der Kontofreigabe nutzbar
+  r = await call(env, A, "PUT", "char", { data: { race: "orc" } }); assert.equal(r.status, 403);
+  r = await call(env, A, "GET", "me"); assert.equal(r.data.features.charCreator, false);
+  assert.equal((await call(env, "dm@example.com", "DELETE", "dm/entries/feature-charakter")).status, 400);
+  await call(env, "dm@example.com", "PATCH", "dm/entries/feature-charakter", { vis: "all" });
   r = await call(env, A, "PUT", "char", { data: { race: "orc", cls: "schamane", level: 1 } }); assert.equal(r.status, 200);
+  await call(env, "dm@example.com", "PATCH", "dm/entries/feature-charakter", { vis: "dm" });
   r = await call(env, A, "GET", "char"); assert.equal(r.data.char.data.cls, "schamane");
 
   // Spielende kommen nicht in den DM-Bereich
@@ -117,6 +122,8 @@ test("Charakterbereich und DM-Notizen", async () => {
   const env = ENV(); const DM = "dm@example.com", A = "anna@example.com";
   await call(env, A, "POST", "register", { name: "Anna" });
   await call(env, DM, "PATCH", "dm/users/" + encodeURIComponent(A), { status: "active" });
+  await call(env, DM, "PATCH", "dm/entries/feature-charakter", { vis: "all" });
+  assert.equal((await call(env, A, "GET", "me")).data.features.charCreator, true);
   let r = await call(env, A, "PUT", "char", { data: { name: "Grommash Jr.", race: "Orc" }, notes: "Mein Ziel" });
   assert.equal(r.status, 200);
   r = await call(env, A, "GET", "char"); assert.equal(r.data.char.data.race, "Orc");

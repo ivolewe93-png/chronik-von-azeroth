@@ -56,8 +56,14 @@ async function ensureSchema(db) {
   const { results: icols } = await db.prepare("PRAGMA table_info(images)").all();
   if (!icols.some(c => c.name === "credit")) await db.prepare("ALTER TABLE images ADD COLUMN credit TEXT").run();
   if (!icols.some(c => c.name === "is_map")) await db.prepare("ALTER TABLE images ADD COLUMN is_map INTEGER NOT NULL DEFAULT 0").run();
+  // Charakterbogen als freischaltbarer Inhalt: ein fester Eintrag, dessen Sichtbarkeit die Spielleitung wie bei jedem Eintrag steuert
+  await db.prepare(`INSERT OR IGNORE INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated) VALUES (?1,'regeln','Charakterbogen',?2,?3,'dm',NULL,0,?4)`)
+    .bind(FEATURE_CHAR, "## Dein Charakter\nHier legst du deinen Charakter an: Volk, Klasse, Werte und Hintergrund. Der Helfer rechnet die wichtigsten Werte für dich aus. Danach kannst du deinen fertigen Charakterbogen ausdrucken.",
+      "Dieser Eintrag schaltet den Charakterbogen frei. Sichtbarkeit wie bei jedem Eintrag: Nur DM = niemand außer dir, Für alle, mit Kapitel oder für einzelne Spielende. Löschen lässt er sich nicht.", now()).run();
   schemaReady = true;
 }
+const FEATURE_CHAR = "feature-charakter";
+async function hasCharFeature(db, email) { return (await visibleEntries(db, email)).some(e => e.id === FEATURE_CHAR); }
 export function _resetSchemaFlag() { schemaReady = false; } // nur für Tests
 
 const CATS = ["kampagne", "npc", "ort", "fraktion", "gegenstand", "rezept", "lore", "regeln", "sonstiges"];
@@ -387,7 +393,8 @@ export async function handle(request, env, opts = {}) {
 
   /* ----- für alle Angemeldeten ----- */
   if (path === "me" && method === "GET") {
-    return json({ email, isDM, via, hasPassword: !!(user && user.pw_hash), user: user ? { name: user.name, faction: user.faction, status: user.status } : null });
+    const charCreator = isDM || (!!user && user.status === "active" && await hasCharFeature(db, email));
+    return json({ email, isDM, via, hasPassword: !!(user && user.pw_hash), user: user ? { name: user.name, faction: user.faction, status: user.status } : null, features: { charCreator } });
   }
   if (path === "register" && method === "POST") {
     const name = str(body.name, LIMIT.name).trim();
@@ -428,6 +435,7 @@ export async function handle(request, env, opts = {}) {
     return json({ char: c ? { data: JSON.parse(c.data || "{}"), notes: c.notes, updated: c.updated } : null });
   }
   if (path === "char" && method === "PUT") {
+    if (!isDM && !await hasCharFeature(db, email)) return err(403, "Der Charakterbogen ist noch nicht freigeschaltet.");
     const data = JSON.stringify(body.data || {}).slice(0, LIMIT.body);
     const notes = str(body.notes, LIMIT.note);
     await db.prepare(`INSERT INTO chars (email,data,notes,updated) VALUES (?1,?2,?3,?4)
@@ -637,6 +645,7 @@ export async function handle(request, env, opts = {}) {
       return json({ ok: true });
     }
     if (method === "DELETE" && r[1]) {
+      if (r[1] === FEATURE_CHAR) return err(400, "Den Eintrag „Charakterbogen“ kannst du nicht löschen, nur verbergen oder freigeben.");
       await db.batch([
         db.prepare("DELETE FROM entries WHERE id = ?1").bind(r[1]),
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(r[1]),

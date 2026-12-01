@@ -100,7 +100,7 @@ async function viewCharSheet(){
    ${S.me.user?.faction==="offen"?`<div class="card banner-open"><h2>Dein Banner: noch offen</h2><p class="sub">Ihr entscheidet euch in der ersten Session. Danach wählst du hier Horde oder Allianz; erst dann richten sich die wählbaren Völker danach.</p>
      <div class="row"><span class="confirm" id="fbox"><button type="button" class="btn small" data-fac="horde">Für die Horde</button><button type="button" class="btn small" data-fac="alli">Für die Allianz</button></span><a class="btn ghost small" href="#/azeroth">Die Geschichte lesen</a></div></div>`:""}
    <h2>Informationen</h2><div class="card prose">${char?.notes?md(char.notes):'<p class="sub">Hier kannst du alles festhalten, was dein Charakter weiß, will oder verbirgt. Klicke dazu auf „Charakter bearbeiten“.</p>'}</div>
-   <div class="row noprint" style="margin:14px 0"><button class="btn" id="edit">Charakter bearbeiten</button><button class="btn ghost" onclick="print()">Drucken</button><span class="sub">${char?.updated?"Zuletzt gespeichert: "+when(char.updated):""}</span></div>
+   <div class="row noprint" style="margin:14px 0"><button class="btn" id="edit">Charakter bearbeiten</button><a class="btn ghost" href="#/charakter/bogen">Charakterbogen drucken</a><span class="sub">${char?.updated?"Zuletzt gespeichert: "+when(char.updated):""}</span></div>
    <div id="editbox" hidden></div>`;
   main.querySelectorAll("[data-fac]").forEach(b => b.onclick = () => confirmInline($("#fbox"), `${b.dataset.fac==="horde"?"Horde":"Allianz"} wählen? Ändern kann es danach nur die Spielleitung.`, async () => {
     const r = await api("register","POST",{ name: S.me.user.name, faction: b.dataset.fac }); S.me.user = r.user; toast("Banner gewählt."); viewCharSheet(); }));

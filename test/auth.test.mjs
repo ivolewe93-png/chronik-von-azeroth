@@ -39,6 +39,7 @@ test("Konto anlegen, Sitzung, abmelden, wieder anmelden", async () => {
   r = await call(env, "GET", "me", undefined, { cookie: c });
   assert.equal(r.data.email, "anna@example.com"); assert.equal(r.data.via, "session"); assert.equal(r.data.hasPassword, true);
   // Charakter speichern geht mit Sitzung
+  await env.DB.prepare("UPDATE entries SET vis='all' WHERE id='feature-charakter'").run(); // Charakterbogen freigeben
   r = await call(env, "PUT", "char", { data: { race: "orc" } }, { cookie: c }); assert.equal(r.status, 200);
   // ohne passende Herkunft wird eine ändernde Anfrage abgelehnt
   r = await call(env, "PUT", "char", { data: {} }, { cookie: c, origin: null }); assert.equal(r.status, 403);

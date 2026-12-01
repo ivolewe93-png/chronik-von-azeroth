@@ -8,8 +8,9 @@ const CATS = [
 // Kampagne & Sessions ist Material der Spielleitung und erscheint nicht im Wiki der Spielenden
 const wikiCats = asEmail => S.me?.isDM && !asEmail ? CATS : CATS.filter(c => c[0] !== "kampagne");
 // Abschaltbare Funktionen. Charaktererstellung ist stillgelegt; auf true setzen, um sie wieder einzuschalten.
-const FEATURES = { charCreator: false };
-const PLAYER_START = () => FEATURES.charCreator ? "#/" : "#/wiki";
+// Der Charakterbogen ist ein freischaltbarer Inhalt (Eintrag „Charakterbogen“, ID feature-charakter); der Server meldet, ob er freigegeben ist.
+const FEATURES = { get charCreator(){ return !!S.me?.features?.charCreator; }, onboarding: false };
+const PLAYER_START = () => "#/wiki";
 const catName = c => (CATS.find(x => x[0] === c) || [c, c])[1];
 const $ = s => document.querySelector(s);
 const main = $("#main");
@@ -354,6 +355,9 @@ async function viewEntry(id, asEmail){
    <p class="sub">Zuletzt geändert: ${when(e.updated)}</p></div>
    ${e.links?.length?`<aside class="entry-links noprint" aria-label="Verknüpfte Einträge"><h2>Siehe auch</h2>${e.links.map(l=>`<a class="lkbtn ${l.hidden?"hid":""}" href="#/eintrag/${encodeURIComponent(l.id)}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><span class="sub">${esc(l.label||catName(l.cat))}</span><b>${esc(l.title)}</b>${l.hidden?'<span class="lk-note">für Spielende noch verborgen</span>':""}</a>`).join("")}</aside>`:""}</div>`;
   if(maps.length) $("#mapbtn").onclick = () => openMap(maps, credits, e.title);
+  if(e.id==="feature-charakter"){ main.querySelector("article.prose").insertAdjacentHTML("afterend", S.me.isDM && !asEmail
+      ? `<div class="card noprint"><p><b>Freischaltung:</b> Über die Sichtbarkeit dieses Eintrags bestimmst du, wer den Charakterbogen nutzen kann (für alle, mit einem Kapitel oder für einzelne Spielende).</p><div class="row"><a class="btn" href="#/dm/eintrag/feature-charakter">Freigabe ändern</a><a class="btn ghost" href="#/charakter">Charaktererstellung ansehen</a></div></div>`
+      : !asEmail ? `<div class="row noprint" style="margin:14px 0"><a class="btn big" href="#/charakter">Zu meinem Charakter</a><a class="btn ghost" href="#/charakter/bogen">Charakterbogen drucken</a></div>` : ""); }
   main.querySelectorAll("[data-emu]").forEach(b=>b.onclick=()=>{ MUSIC.tracks=e.music.map(t=>({...t, id:e.id+"-"+t.id, group:e.title})); playTrack(+b.dataset.emu); });
   if(!asEmail && !S.me.isDM){
     const row = main.querySelector(".row.noprint");
@@ -368,6 +372,19 @@ async function viewEntry(id, asEmail){
     if(!cap){ cap=document.createElement("figcaption"); fig.appendChild(cap); }
     const sm=document.createElement("small"); sm.className="credit"; sm.innerHTML=creditHTML(c); cap.appendChild(sm);
   });
+}
+/* Druckansicht des Charakterbogens: eigene Seite, beim Drucken nur der Bogen */
+async function viewPrintSheet(dmEmail){
+  let d, notes="", player="", faction="", items=[], back;
+  if(dmEmail){ const r=await api("dm/users/"+encodeURIComponent(dmEmail)); d=r.char?.data||{}; notes=r.char?.notes||""; player=r.user?.name||""; faction=r.user?.faction||""; back=`#/dm/spieler/${encodeURIComponent(dmEmail)}`; }
+  else { const { char } = await api("char"); d=char?.data||{}; notes=char?.notes||""; player=S.me.user?.name||""; faction=S.me.user?.faction||""; back="#/charakter";
+    try{ const my=await api("my"); items=(my.item||[]); }catch(e){} }
+  document.body.classList.add("print-sheet");
+  main.innerHTML = `<div class="sheet-tools noprint"><a class="btn ghost" href="${back}">← Zurück</a><button class="btn" id="pr">Drucken / als PDF speichern</button>
+    <span class="sub">Tipp: Im Druckdialog „Hintergrundgrafiken“ aus und A4 wählen. Leere Felder füllst du am Tisch mit dem Stift aus.</span></div>
+    ${!(d.race||d.cls)?'<div class="banner warn noprint">Noch kein Charakter eingetragen. Du bekommst einen leeren Bogen zum Ausfüllen.</div>':""}
+    ${sheetHTML(d,{player, faction, notes, items})}`;
+  $("#pr").onclick = () => print();
 }
 async function viewChar(){
   const { char } = await api("char");
@@ -955,7 +972,7 @@ async function viewDmPlayer(email){
    <div class="row" style="margin:0 0 8px"><label for="dm-fac" class="sub">Banner</label><select id="dm-fac" style="width:auto">${[["offen","noch offen"],["horde","Horde"],["alli","Allianz"]].map(([v,l])=>`<option value="${v}" ${(u.faction||"offen")===v?"selected":""}>${l}</option>`).join("")}</select></div>
    <div id="pwbox"></div>
    <div class="cols">
-    <section><h2>Charakter</h2><div class="card">${r.char?.data&&(d.race||d.cls)?`<p><b>${esc(charLine(d))}</b></p><div class="summary flat">${summaryHTML(d,u.faction).html}</div>
+    <section><h2>Charakter</h2><div class="card">${r.char?.data&&(d.race||d.cls)?`<p><b>${esc(charLine(d))}</b> <a class="btn ghost small noprint" href="#/dm/spieler/${encodeURIComponent(u.email)}/bogen">Charakterbogen drucken</a></p><div class="summary flat">${summaryHTML(d,u.faction).html}</div>
        ${d.look?`<h4>Aussehen</h4>${md(d.look)}`:""}${d.pers?`<h4>Persönlichkeit</h4>${md(d.pers)}`:""}${d.story?`<h4>Hintergrundgeschichte</h4>${md(d.story)}`:""}`:'<p class="sub">Noch nichts eingetragen.</p>'}</div>
      <h2>Notizen der Person</h2><div class="card prose">${r.char?.notes?md(r.char.notes):'<p class="sub">Keine.</p>'}</div>
      <h2>Berufe</h2><div class="card">${r.my?.prof?.length?`<ul>${r.my.prof.map(x=>`<li><b>${esc(x.name)}</b> <span class="sub">${esc(x.rank)}</span>${x.note?` – ${esc(x.note)}`:""}</li>`).join("")}</ul>`:'<p class="sub">Keine.</p>'}</div>
@@ -992,13 +1009,13 @@ async function route(){
   const p = pathPart.split("/").filter(Boolean).map(decodeURIComponent);
   window.scrollTo(0,0);
   try{
-    document.body.classList.remove("onboarding");
+    document.body.classList.remove("onboarding","print-sheet");
     if(p[0]==="anmelden" || p[0]==="registrieren") return S.me ? afterLogin() : viewAuth(p[0]==="anmelden"?"login":"signup");
     if(p[0]==="einrichten") return S.me ? afterLogin() : viewDmSetup();
     if(p[0]==="bildnachweise") return await viewCredits();
     if(!S.me) return viewAuth("signup");
     if(!S.me.isDM && (!S.me.user || !S.me.user.faction)){
-      if(FEATURES.charCreator) return viewOnboarding();
+      if(FEATURES.onboarding) return viewOnboarding();
       // Ohne Charaktererstellung: Banner bleibt offen, direkt weiter ins Wiki
       const r = await api("register","POST",{ name: S.me.user?.name || S.me.email.split("@")[0], faction: "offen" }); S.me.user = r.user;
       try{ sessionStorage.removeItem("ob"); }catch(e){}
@@ -1017,14 +1034,14 @@ async function route(){
       if(p[1]==="design") return await viewDmDesign();
       if(p[1]==="musik") return await viewDmMusic();
       if(p[1]==="texte") return await viewDmTexts();
-      if(p[1]==="spieler") return p[2] ? await viewDmPlayer(p[2]) : await viewDmPlayers();
+      if(p[1]==="spieler") return p[2] ? (p[3]==="bogen" ? await viewPrintSheet(p[2]) : await viewDmPlayer(p[2])) : await viewDmPlayers();
       if(p[1]==="vorschau" && p[2]) return await viewPlayerHome(p[2]);
     }
     const asE = S.me.isDM ? as : null;
     if(p[0]==="wiki") return await viewWiki(p[1]||"", asE);
     if(p[0]==="eintrag" && p[1]) return await viewEntry(p[1], asE);
     if(!S.me.isDM){
-      if(p[0]==="charakter"){ if(!FEATURES.charCreator){ location.hash = PLAYER_START(); return; } return await viewCharSheet(); }
+      if(p[0]==="charakter"){ if(!FEATURES.charCreator){ location.hash = PLAYER_START(); return; } return p[1]==="bogen" ? await viewPrintSheet() : await viewCharSheet(); }
       if(p[0]==="inventar") return await viewInventory();
       if(p[0]==="berufe") return await viewProfessions();
       if(p[0]==="tagebuch") return await viewJournal(p[1]);

@@ -439,3 +439,51 @@ body.has-mdock .foot{padding-bottom:180px}
 /* Musik im Eintrag */
 .entry-music{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
 .srcrow.mu{grid-template-columns:1fr 1.6fr auto auto}
+/* ---------- Druckbarer Charakterbogen ---------- */
+.csheet{--sk:#2b2118;--sl:#6b5a45;--sb:#b9a985;background:#fffdf8;color:var(--sk);font-size:12.5px;line-height:1.35}
+.csheet .spage{border:1px solid var(--sb);border-radius:10px;padding:14px 16px;margin:0 0 18px;background:#fffdf8}
+.csheet h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 4px;color:var(--sl);font-family:inherit}
+.csheet ul.tight{margin:0;padding-left:16px}.csheet ul.tight li{margin:1px 0}
+.csheet p{margin:2px 0}
+.shead{display:grid;gap:8px;margin-bottom:10px}
+.sname{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.sgrid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 10px}
+.sf .sv{border-bottom:1px solid var(--sk);min-height:18px;font-weight:600;padding:0 2px}
+.sf.big .sv{font-size:18px;font-family:var(--display)}
+.sf .sl{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--sl)}
+.scombat,.shp,.scoins{display:grid;gap:6px;margin-bottom:8px}
+.scombat{grid-template-columns:repeat(7,1fr)}.shp{grid-template-columns:repeat(5,1fr)}.scoins{grid-template-columns:repeat(5,1fr)}
+.sbox{border:1.5px solid var(--sk);border-radius:8px;padding:3px 6px;text-align:center;min-height:46px;display:flex;flex-direction:column;justify-content:space-between}
+.sbox .sl{font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:var(--sl)}
+.sbox .sv{font-size:16px;font-weight:700}
+.sbox.shield{border-radius:8px 8px 22px 22px}.sbox.insp{border-style:dashed}
+.scols{display:grid;grid-template-columns:230px 1fr;gap:12px}.scols.even{grid-template-columns:1fr 1fr}
+.sab{border:1px solid var(--sb);border-radius:8px;padding:4px 7px;margin-bottom:6px}
+.sab-h{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--sb);padding-bottom:2px;margin-bottom:2px}
+.sab-h b{flex:1;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.sab-mod{font-size:17px;font-weight:700;border:1.5px solid var(--sk);border-radius:50%;width:34px;height:34px;display:grid;place-items:center}
+.sab-sc{font-size:11px;border:1px solid var(--sb);border-radius:6px;padding:0 5px}
+.srow{display:flex;align-items:center;gap:5px;font-size:11.5px}
+.srow .sn{margin-left:auto;font-weight:600;min-width:22px;text-align:right}
+.sck{width:9px;height:9px;border:1px solid var(--sk);border-radius:50%;display:inline-block;flex:none}
+.sck.on{background:var(--sk)}
+.shint{font-size:9.5px;color:var(--sl)}
+.sblock{border:1px solid var(--sb);border-radius:8px;padding:5px 8px;margin-bottom:8px}
+.sblock.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sline{border-bottom:1px solid #d8cdb4;height:17px}
+.stab{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed}.stab th{text-align:left;font-weight:600;color:var(--sl);border-bottom:1px solid var(--sk);white-space:nowrap;font-size:9.5px;text-transform:uppercase;letter-spacing:.03em;font-family:inherit}
+.stab th:first-child{width:22%}.stab.spells th:first-child{width:12%}.stab.spells th:nth-child(3){width:16%}
+.stab td{border-bottom:1px solid #d8cdb4;height:17px}
+.sfoot{font-size:9px;color:var(--sl);text-align:center;margin-top:6px}
+.sheet-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+@media (max-width:760px){ .scols,.scols.even{grid-template-columns:1fr} .scombat{grid-template-columns:repeat(4,1fr)} .sgrid4{grid-template-columns:repeat(2,1fr)} }
+@media print{
+  @page{size:A4;margin:9mm}
+  body.print-sheet .top, body.print-sheet .foot, body.print-sheet .sheet-tools, body.print-sheet #mdock{display:none!important}
+  body.print-sheet main{padding:0;max-width:none}
+  .csheet .spage{border:0;padding:0;margin:0;break-after:page}
+  .csheet .spage:last-child{break-after:auto}
+  .csheet{font-size:10.5px}
+  .scols{grid-template-columns:200px 1fr} .scols.even{grid-template-columns:1fr 1fr} .scombat{grid-template-columns:repeat(7,1fr)} .sgrid4{grid-template-columns:repeat(4,1fr)}
+  .sblock,.sab{break-inside:avoid}
+}

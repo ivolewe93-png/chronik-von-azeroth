@@ -133,3 +133,68 @@ function bindCharForm(root, d, fallbackFaction, onChange){
   root.innerHTML = charForm(d, {faction: fac()}); fill();
   return { get: () => d, fits: () => raceFits(d.race, fac()) };
 }
+
+/* ---------- Druckbarer Charakterbogen ----------
+   Eigene Gestaltung nach dem Aufbau des D&D-Charakterbogens 2024 (Fertigkeiten unter den Attributen,
+   Heldenhafte Inspiration, Einstimmung, Münzen, Zauberliste). Werte, die der Helfer kennt, sind vorausgefüllt,
+   alles andere bleibt zum Ausfüllen mit dem Stift frei. */
+const SKILLS = { str:["Athletik"], dex:["Akrobatik","Fingerfertigkeit","Heimlichkeit"], con:[],
+  int:["Arkane Kunde","Geschichte","Nachforschungen","Naturkunde","Religion"],
+  wis:["Heilkunde","Mit Tieren umgehen","Motiv erkennen","Überlebenskunst","Wahrnehmung"],
+  cha:["Auftreten","Einschüchtern","Täuschen","Überzeugen"] };
+const AB_LONG = { str:"Stärke", dex:"Geschicklichkeit", con:"Konstitution", int:"Intelligenz", wis:"Weisheit", cha:"Charisma" };
+function sheetHTML(d, { player="", faction="", notes="", items=[] } = {}){
+  d = normChar(d); const x = calc(d); const fac = factionOf(d, faction) || (faction==="offen" ? "offen" : "");
+  const m = k => Math.floor((x.tot[k]-10)/2), sg = n => (n>=0?"+":"")+n;
+  const saves = x.b ? x.b.saves.split(",").map(s=>s.trim()) : [];
+  const f = (label, val="", cls="") => `<div class="sf ${cls}"><div class="sv">${val?esc(String(val)):"&nbsp;"}</div><div class="sl">${label}</div></div>`;
+  const box = (label, val="", cls="") => `<div class="sbox ${cls}"><div class="sl">${label}</div><div class="sv">${val?esc(String(val)):"&nbsp;"}</div></div>`;
+  const lines = n => Array.from({length:n},()=>'<div class="sline"></div>').join("");
+  const abil = AB.map(([k])=>{ const sv = saves.includes(AB_LONG[k]);
+    return `<div class="sab"><div class="sab-h"><b>${AB_LONG[k]}</b><span class="sab-mod">${sg(m(k))}</span><span class="sab-sc">${x.tot[k]}</span></div>
+      <div class="srow"><span class="sck ${sv?"on":""}"></span>Rettungswurf<span class="sn">${sg(m(k)+(sv?x.prof:0))}</span></div>
+      ${SKILLS[k].map(s=>`<div class="srow"><span class="sck"></span>${s}<span class="sn">${sg(m(k))}</span></div>`).join("")}</div>`; }).join("");
+  const traits = x.sp ? x.sp.traits.map(t=>`<li><b>${esc(t[0])}</b>: ${t[1]}</li>`).join("") : "";
+  const feats = x.feats.map(r=>`<li><b>${r[0]}</b> ${esc(r[1])}</li>`).join("");
+  const lang = [fac==="Horde"?"Orcisch":fac==="Allianz"?"Gemeinsprache":"", d.lang1, d.lang2].filter(Boolean).map(esc).join(", ");
+  const inv = items.length ? `<ul class="tight">${items.map(i=>`<li>${i.qty>1?i.qty+"× ":""}${esc(i.name)}${i.equipped?" (angelegt)":""}</li>`).join("")}</ul>${lines(4)}` : lines(9);
+  return `<div class="csheet">
+  <section class="spage">
+    <header class="shead">
+      <div class="sname">${f("Name des Charakters", d.name, "big")}${f("Spieler/in", player)}</div>
+      <div class="sgrid4">${f("Volk", [raceName(d.race), d.raceOpt].filter(Boolean).join(" · "))}${f("Klasse", className(d.cls))}${f("Spezialisierung", x.spec?x.spec[0]:"")}${f("Stufe", x.lvl)}
+        ${f("Hintergrund", d.background)}${f("Gesinnung", d.alignment)}${f("Banner", fac==="offen"?"noch offen":fac)}${f("Erfahrungspunkte")}</div>
+    </header>
+    <div class="scombat">${box("Rüstungsklasse","","shield")}${box("Initiative", sg(m("dex")))}${box("Bewegung", x.sp?x.sp.speed.replace(/ \(.*\)/,""):"")}${box("Größe", x.sp?x.sp.size.replace(/ \(.*\)/,""):"")}${box("Übungsbonus", "+"+x.prof)}${box("Passive Wahrnehmung", 10+m("wis"))}${box("Heldenhafte Inspiration","","insp")}</div>
+    <div class="shp">${box("Trefferpunkte (max.)", x.hp!==null?x.hp:"")}${box("Aktuelle TP")}${box("Temporäre TP")}${box("Trefferwürfel", x.b?x.lvl+x.b.hd:"")}${box("Todesrettungswürfe","✓ ○○○  ✗ ○○○")}</div>
+    <div class="scols">
+      <div class="sabil">${abil}<p class="shint">Kästchen ankreuzen, wenn du geübt bist, und dann den Übungsbonus (+${x.prof}) dazurechnen.</p></div>
+      <div class="sright">
+        <div class="sblock"><h3>Waffen und Schadenszauber</h3><table class="stab"><thead><tr><th>Name</th><th>Angriff / SG</th><th>Schaden und Art</th><th>Notizen</th></tr></thead><tbody>${"<tr><td></td><td></td><td></td><td></td></tr>".repeat(6)}</tbody></table></div>
+        <div class="sblock"><h3>Klassenmerkmale</h3>${feats?`<ul class="tight">${feats}</ul>`:lines(6)}</div>
+        <div class="sblock"><h3>Volksmerkmale</h3>${traits?`<ul class="tight">${traits}</ul>`:lines(4)}</div>
+        <div class="sblock two"><div><h3>Übung mit Rüstung und Waffen</h3><p>${x.b?esc(x.b.armor):""}</p>${lines(2)}</div><div><h3>Sprachen und Werkzeuge</h3><p>${lang}</p>${lines(2)}</div></div>
+        <div class="sblock"><h3>Talente</h3>${lines(3)}</div>
+      </div>
+    </div>
+  </section>
+  <section class="spage">
+    <div class="scols even">
+      <div>
+        <div class="sblock"><h3>Aussehen</h3>${d.look?md(d.look):lines(4)}</div>
+        <div class="sblock"><h3>Persönlichkeit</h3>${d.pers?md(d.pers):lines(4)}</div>
+        <div class="sblock"><h3>Hintergrundgeschichte</h3>${d.story?md(d.story):lines(7)}</div>
+        <div class="sblock"><h3>Notizen</h3>${notes?md(notes):lines(5)}</div>
+      </div>
+      <div>
+        <div class="sblock"><h3>Ausrüstung</h3>${inv}</div>
+        <div class="sblock"><h3>Einstimmung auf magische Gegenstände</h3><div class="sline">1.</div><div class="sline">2.</div><div class="sline">3.</div></div>
+        <div class="sblock"><h3>Münzen</h3><div class="scoins">${["KM","SM","EM","GM","PM"].map(c=>box(c)).join("")}</div></div>
+        <div class="sblock"><h3>Zauberwirken</h3><div class="scoins">${box("Attribut")}${box("Modifikator")}${box("Zauber-SG")}${box("Zauberangriff")}</div>
+          <p class="shint">Zauberplätze je Grad: 1 ☐☐☐☐ · 2 ☐☐☐ · 3 ☐☐☐ · 4 ☐☐☐ · 5 ☐☐☐ · 6 ☐☐ · 7 ☐☐ · 8 ☐ · 9 ☐</p>
+          <table class="stab spells"><thead><tr><th>Grad</th><th>Zaubertrick / Zauber</th><th>K / R / M</th><th>Notizen</th></tr></thead><tbody>${"<tr><td></td><td></td><td></td><td></td></tr>".repeat(12)}</tbody></table></div>
+      </div>
+    </div>
+    <p class="sfoot">Chronik von Azeroth · Charakterbogen für D&amp;D World of Warcraft und das Player's Handbook (2024). Eigene Gestaltung nach dem Aufbau des offiziellen Bogens.</p>
+  </section></div>`;
+}
