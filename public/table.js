@@ -75,7 +75,12 @@ function drawInit(){
         <td><input type="text" value="${esc(r.cond)}" data-f="cond" data-i="${i}" placeholder="z. B. vergiftet" aria-label="Zustände"></td>
         <td><button class="btn ghost small" data-del="${i}" aria-label="Entfernen">✕</button></td></tr>`).join("")}</tbody></table></div>`
       : '<p class="sub">Noch niemand in der Initiative. Füge unten Teilnehmende hinzu, unter „Charaktere“ deine Gruppe oder unter „Monster“ Gegner.</p>'}
-    <form id="addrow" class="card noprint" style="margin-top:14px"><h3>Teilnehmende hinzufügen</h3><div class="addgrid">
+    <form id="addrow" class="card noprint" style="margin-top:14px"><h3>Teilnehmende hinzufügen</h3>
+      ${(() => { const pcs = TBL.ov ? partyChars().filter(({u}) => !rows.some(r => r.ref === u.email)) : [];
+        return TBL.ov ? `<div class="row" style="margin-bottom:10px"><select id="a-pc" aria-label="Charakter der Spielenden wählen" style="flex:1"><option value="">${pcs.length ? "Charakter der Spielenden wählen …" : "Alle Charaktere sind schon in der Initiative"}</option>${pcs.map(({u,d})=>`<option value="${esc(u.email)}">${esc(d.name || u.name)}${d.name?` (${esc(u.name)})`:""}${(d.race||d.cls)?" · "+esc([raceName(d.race), className(d.cls)].filter(Boolean).join(" ")):""}</option>`).join("")}</select>
+          <label class="inl">Initiative <input type="number" id="a-pcinit" placeholder="Wurf" style="width:80px"></label><button type="button" class="btn" id="a-pcadd" ${pcs.length?"":"disabled"}>Charakter hinzufügen</button>
+          ${pcs.length>1?`<button type="button" class="btn ghost" id="a-pcall">Alle Charaktere</button>`:""}</div><p class="sub" style="margin-top:-4px">Oder frei eintragen, zum Beispiel für NSC und Monster ohne Bogen:</p>` : ""; })()}
+      <div class="addgrid">
       <div><label for="a-name">Name</label><input type="text" id="a-name" maxlength="80" required></div>
       <div><label for="a-kind">Art</label><select id="a-kind"><option value="monster">Monster</option><option value="npc">NSC</option><option value="pc">SC</option></select></div>
       <div><label for="a-init">Initiative</label><input type="number" id="a-init" value="10"></div>
@@ -99,6 +104,13 @@ function drawInit(){
   main.querySelectorAll("[data-tmp]").forEach(b => b.onclick = () => { const r = rows[+b.dataset.tmp]; r.temp = Math.max(r.temp, amt(b.dataset.tmp)); redraw(); });
   main.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const i = +b.dataset.del; rows.splice(i, 1); if (t.turn > i) t.turn--; redraw(); });
   main.querySelectorAll("[data-showmon]").forEach(a => a.onclick = ev => { ev.preventDefault(); TBL.editId = null; TBL.showId = a.dataset.showmon; location.hash = "#/dm/tisch/mon"; });
+  const pcRow = (email, init) => { const c = partyChars().find(x => x.u.email === email); if (!c) return null; const st = charStats(c.d), pt = (typeof SES !== "undefined" && SES.party && SES.party[email]) || {};
+    const max = st?.hp ?? 0, hp = pt.hp ?? max;
+    return { id:newRowId(), name: c.d.name || c.u.name, kind:"pc", init: init, dex: st ? st.init : 0, hp, max, temp: pt.temp || 0, ac: pt.ac || "", cond: (pt.cond||[]).join(", "), ref: email }; };
+  const placePc = list => { const cur = rows[t.turn]; list.filter(Boolean).forEach(r => rows.push(r)); sortRows(rows); t.turn = Math.max(0, rows.indexOf(cur)); redraw(); };
+  if ($("#a-pcadd")) $("#a-pcadd").onclick = () => { const e = $("#a-pc").value; if (!e) { toast("Bitte einen Charakter wählen."); return; }
+    const v = $("#a-pcinit").value.trim(); placePc([pcRow(e, v === "" ? 0 : parseInt(v, 10) || 0)]); };
+  if ($("#a-pcall")) $("#a-pcall").onclick = () => placePc(partyChars().filter(({u}) => !rows.some(r => r.ref === u.email)).map(({u}) => pcRow(u.email, 0)));
   $("#addrow").onsubmit = ev => { ev.preventDefault(); const hp = parseInt($("#a-hp").value, 10) || 0;
     rows.push({ id:newRowId(), name:$("#a-name").value.trim(), kind:$("#a-kind").value, init:parseInt($("#a-init").value, 10) || 0, dex:0, hp, max:hp, temp:0, ac:$("#a-ac").value.trim(), cond:"", ref:"" });
     const cur = rows[t.turn]; sortRows(rows); t.turn = Math.max(0, rows.indexOf(cur)); redraw(); $("#a-name").focus(); };

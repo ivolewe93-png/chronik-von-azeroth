@@ -126,3 +126,16 @@ test("Spieltisch: Monster und Initiative nur für die Spielleitung", async () =>
   r = await call(env, "dm@example.com", "GET", "dm/tracker"); assert.equal(r.data.tracker.rows[1].name, "Thrall");
   r = await call(env, "anna@example.com", "PUT", "dm/tracker", { tracker: {} }); assert.equal(r.status, 403);
 });
+
+test("Sessions: anlegen, starten, nur eine läuft, Gruppe", async () => {
+  const env = await setup();
+  let r = await call(env, "anna@example.com", "GET", "dm/sessions"); assert.equal(r.status, 403);
+  r = await call(env, "dm@example.com", "PUT", "dm/sessions/s1", { session: { title: "Session 1", status: "laeuft", events: [{ id: "e1", kind: "encounter", title: "Kobolde", monsters: [{ id: "kob", count: 3 }], entries: ["x", "<bad>"] }, { title: "" }], active: "e1" } });
+  assert.equal(r.status, 200); assert.equal(r.data.session.events.length, 1); assert.deepEqual(r.data.session.events[0].entries, ["x"]); assert.equal(r.data.session.active, "e1");
+  await call(env, "dm@example.com", "PUT", "dm/sessions/s2", { session: { title: "Session 2", status: "laeuft" } });
+  r = await call(env, "dm@example.com", "GET", "dm/sessions");
+  assert.deepEqual(r.data.sessions.filter(x => x.status === "laeuft").map(x => x.id), ["s2"]);
+  r = await call(env, "dm@example.com", "PUT", "dm/party", { party: { "anna@example.com": { cond: ["Vergiftet"], exh: 9, insp: true, pp: 15 }, "kein-mail": {} } });
+  assert.equal(r.data.party["anna@example.com"].exh, 6); assert.equal(Object.keys(r.data.party).length, 1);
+  r = await call(env, "anna@example.com", "GET", "dm/party"); assert.equal(r.status, 403);
+});

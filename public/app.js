@@ -62,13 +62,14 @@ function setNav(){
     if(!S.me?.isDM) items.push(["#/","Mein Abenteuer"]);
     items.push(["wiki"]);
   }
-  if(S.me?.isDM){ items.push(["sep"],["#/dm/tisch","Spieltisch","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
+  if(S.me?.isDM && S.live) items.push([`#/dm/session/${S.live.id}/live`, `● Live${S.live.active?": "+esc(S.live.active.length>18?S.live.active.slice(0,17)+"…":S.live.active):""}`, "live"]);
+  if(S.me?.isDM){ items.push(["sep"],["#/dm/sessions","Sessions","dm"],["#/dm/tisch","Spieltisch"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
   const br=document.querySelector(".brand"); if(br) br.setAttribute("href", S.me?.isDM ? "#/dm" : S.me ? PLAYER_START() : "#/");
   const wikiOn = h.startsWith("#/wiki") || h.startsWith("#/eintrag/");
   const wikiDD = `<div class="navdd"><button type="button" class="ddbtn ${wikiOn?"on":""}" id="wikibtn" aria-expanded="false" aria-controls="wikimenu">Wiki <span aria-hidden="true">▾</span></button>
     <div class="ddmenu" id="wikimenu" hidden><a href="#/wiki" class="${h==="#/wiki"?"on":""}">Alle Einträge</a>${wikiCats().map(c=>`<a href="#/wiki/${c[0]}" class="${h.startsWith("#/wiki/"+c[0])?"on":""}">${c[1]}</a>`).join("")}</div></div>`;
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' : i[0]==="wiki" ? wikiDD :
-    `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
+    `<a href="${i[0]}" class="${(i[2]==="live"?h===i[0]:(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0]))||(i[0]==="#/dm/sessions"&&h.startsWith("#/dm/session/")&&!h.endsWith("/live"))))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
   const wb=$("#wikibtn"); if(wb){ const wm=$("#wikimenu");
     const setDD = open => { wm.hidden=!open; wb.setAttribute("aria-expanded", open?"true":"false"); };
@@ -1014,6 +1015,7 @@ async function route(){
     if(p[0]==="einrichten") return S.me ? afterLogin() : viewDmSetup();
     if(p[0]==="bildnachweise") return await viewCredits();
     if(!S.me) return viewAuth("signup");
+    if(S.me.isDM && S.live===undefined){ await loadLive(); setNav(); }
     if(!S.me.isDM && (!S.me.user || !S.me.user.faction)){
       if(FEATURES.onboarding) return viewOnboarding();
       // Ohne Charaktererstellung: Banner bleibt offen, direkt weiter ins Wiki
@@ -1034,6 +1036,8 @@ async function route(){
       if(p[1]==="design") return await viewDmDesign();
       if(p[1]==="musik") return await viewDmMusic();
       if(p[1]==="tisch") return await viewDmTable(p[2]||"");
+      if(p[1]==="sessions") return await viewDmSessions();
+      if(p[1]==="session" && p[2]) return p[3]==="live" ? await viewDmLive(p[2]) : await viewDmSession(p[2]);
       if(p[1]==="texte") return await viewDmTexts();
       if(p[1]==="spieler") return p[2] ? (p[3]==="bogen" ? await viewPrintSheet(p[2]) : await viewDmPlayer(p[2])) : await viewDmPlayers();
       if(p[1]==="vorschau" && p[2]) return await viewPlayerHome(p[2]);

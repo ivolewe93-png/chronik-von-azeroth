@@ -166,3 +166,9 @@ Unter „Mein Abenteuer“ → „Charakter“ → „Charakterbogen drucken“ 
 
 ## Spieltisch (nur Spielleitung)
 `#/dm/tisch` mit drei Reitern: Initiative-Tracker (Runden, Züge, Schaden/Heilung/temporäre TP, Zustände, Monster würfeln), Charaktere der Gruppe (Kurzwerte, Bogen, zur Initiative) und Monsterbögen (eigene Statblöcke anlegen, drucken, mehrfach in die Initiative). Gespeichert in `settings` (`tracker`, `monsters`).
+
+## Sessions (nur Spielleitung)
+`#/dm/sessions`: Sessions vorbereiten mit einem Ablauf aus Events und Encountern (Notizen, verknüpfte Wiki-Einträge, Monster, Musik). „Session starten“ öffnet den Live-Modus `#/dm/session/<id>/live`:
+- links die Gruppe mit TP, RK, passiver Wahrnehmung/Nachforschung/Motiv erkennen (10 + Modifikator, per Klick anpassbar), Zuständen, Erschöpfung, Konzentration und Inspiration (gespeichert in `settings.party`, bleibt über Sessions hinweg),
+- rechts der Ablauf: Event/Encounter starten, darin arbeiten (Encounter mit eingebautem Initiative-Tracker und „Kampf vorbereiten“), dann „Abschließen“ (mit kurzem Ergebnis) oder „Pausieren“.
+Alles wird sofort gespeichert. Während eine Session läuft, zeigt die obere Leiste „● Live …“; darüber kommt man aus jedem Bereich zurück, der Encounter-Stand bleibt erhalten. Es läuft immer höchstens eine Session.

@@ -30,6 +30,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pdata (
      id TEXT PRIMARY KEY, email TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS pdata_owner ON pdata (email, kind)`,
+  `CREATE TABLE IF NOT EXISTS play_sessions (
+     id TEXT PRIMARY KEY, title TEXT NOT NULL, data TEXT, status TEXT NOT NULL DEFAULT 'geplant', sort INTEGER DEFAULT 0, updated INTEGER)`,
   `CREATE TABLE IF NOT EXISTS settings (
      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sessions (
@@ -532,6 +534,70 @@ export async function handle(request, env, opts = {}) {
     await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('texts',?1,?2)
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(out), now()).run();
     return json({ ok: true, texts: out });
+  }
+  // Sessions: vorbereiten, live leiten, Events/Encounter nacheinander abarbeiten (nur Spielleitung)
+  if (seg[0] === "dm" && seg[1] === "sessions") {
+    const SST = ["geplant", "laeuft", "abgeschlossen"], EST = ["offen", "aktiv", "erledigt"];
+    const ids = (a, max) => (Array.isArray(a) ? a : []).map(String).filter(x => /^[A-Za-z0-9_-]{1,64}$/.test(x)).slice(0, max);
+    const cleanSession = (b) => {
+      const d = b && typeof b === "object" ? b : {};
+      const events = (Array.isArray(d.events) ? d.events : []).slice(0, 80).map((e, i) => e && typeof e === "object" ? {
+        id: /^[A-Za-z0-9_-]{1,40}$/.test(e.id || "") ? e.id : "ev" + i + now().toString(36),
+        kind: e.kind === "encounter" ? "encounter" : "event", title: cs(e.title, 120), notes: cs(e.notes, 20000), result: cs(e.result, 8000),
+        entries: ids(e.entries, 30), status: EST.includes(e.status) ? e.status : "offen",
+        monsters: (Array.isArray(e.monsters) ? e.monsters : []).slice(0, 20).map(m => ({ id: cs(m && m.id, 40), count: Math.max(1, Math.min(20, parseInt(m && m.count, 10) || 1)) })).filter(m => m.id),
+        music: (Array.isArray(e.music) ? e.music : []).slice(0, 10).map(t => ({ title: cs(t && t.title, 80), yt: /^[A-Za-z0-9_-]{11}$/.test(t && t.yt || "") ? t.yt : "", list: /^[A-Za-z0-9_-]{10,64}$/.test(t && t.list || "") ? t.list : "" })).filter(t => t.title && (t.yt || t.list))
+      } : null).filter(e => e && e.title);
+      const active = events.some(e => e.id === d.active) ? d.active : null;
+      return { title: cs(d.title, 120) || "Neue Session", date: cs(d.date, 20), prep: cs(d.prep, 30000), live: cs(d.live, 30000), recap: cs(d.recap, 20000),
+        status: SST.includes(d.status) ? d.status : "geplant", events, active, startedAt: Number(d.startedAt) || null, endedAt: Number(d.endedAt) || null };
+    };
+    if (method === "GET" && !seg[2]) {
+      const { results } = await db.prepare("SELECT id, title, data, status, sort, updated FROM play_sessions ORDER BY sort, updated DESC").all();
+      return json({ sessions: results.map(r => { let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {}
+        const ev = Array.isArray(d.events) ? d.events : [];
+        return { id: r.id, title: r.title, status: r.status, date: d.date || "", updated: r.updated, sort: r.sort, events: ev.length, done: ev.filter(e => e.status === "erledigt").length,
+          active: d.active ? (ev.find(e => e.id === d.active) || {}).title || "" : "" }; }) });
+    }
+    const id = seg[2];
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id || "")) return err(400, "Ungültige ID.");
+    if (method === "GET") {
+      const r0 = await db.prepare("SELECT * FROM play_sessions WHERE id=?1").bind(id).first();
+      if (!r0) return err(404, "Nicht gefunden.");
+      let d = {}; try { d = JSON.parse(r0.data || "{}"); } catch (e) {}
+      return json({ session: { id, ...cleanSession({ ...d, title: r0.title, status: r0.status }), sort: r0.sort } });
+    }
+    if (method === "PUT") {
+      const d = cleanSession(body.session);
+      if (JSON.stringify(d).length > 400000) return err(413, "Die Session ist zu groß.");
+      const stmts = [];
+      // Es läuft höchstens eine Session
+      if (d.status === "laeuft") stmts.push(db.prepare("UPDATE play_sessions SET status='geplant' WHERE status='laeuft' AND id<>?1").bind(id));
+      stmts.push(db.prepare(`INSERT INTO play_sessions (id,title,data,status,sort,updated) VALUES (?1,?2,?3,?4,?5,?6)
+        ON CONFLICT(id) DO UPDATE SET title=excluded.title, data=excluded.data, status=excluded.status, sort=excluded.sort, updated=excluded.updated`)
+        .bind(id, d.title, JSON.stringify(d), d.status, Number(body.session && body.session.sort) || 0, now()));
+      await db.batch(stmts);
+      return json({ ok: true, session: { id, ...d } });
+    }
+    if (method === "DELETE") { await db.prepare("DELETE FROM play_sessions WHERE id=?1").bind(id).run(); return json({ ok: true }); }
+  }
+  // Gruppe am Tisch: Zustände, aktuelle TP und eigene Werte je Spielendem (bleibt über Sessions hinweg)
+  if (path === "dm/party" && method === "GET") {
+    const r0 = await db.prepare("SELECT value FROM settings WHERE key='party'").first();
+    let v; try { v = JSON.parse(r0?.value || "{}"); } catch (e) { v = {}; }
+    return json({ party: v && typeof v === "object" ? v : {} });
+  }
+  if (path === "dm/party" && method === "PUT") {
+    const inp = body.party && typeof body.party === "object" ? body.party : {}, out = {};
+    const n = (v) => { const x = parseInt(v, 10); return Number.isFinite(x) ? Math.max(-999, Math.min(9999, x)) : null; };
+    for (const [k, v] of Object.entries(inp).slice(0, 60)) {
+      if (!/^[^\s@]{1,64}@[^\s@]{1,190}$/.test(k) || !v || typeof v !== "object") continue;
+      out[k.toLowerCase()] = { cond: (Array.isArray(v.cond) ? v.cond : []).map(c => cs(c, 40)).filter(Boolean).slice(0, 20), exh: Math.max(0, Math.min(6, parseInt(v.exh, 10) || 0)),
+        insp: !!v.insp, conc: cs(v.conc, 60), hp: n(v.hp), temp: Math.max(0, n(v.temp) || 0), ac: cs(v.ac, 10), pp: n(v.pp), pinv: n(v.pinv), pins: n(v.pins), note: cs(v.note, 500) };
+    }
+    await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('party',?1,?2)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(out), now()).run();
+    return json({ ok: true, party: out });
   }
   // Spieltisch: Monsterbögen und Initiative-Tracker (nur Spielleitung)
   if ((path === "dm/monsters" || path === "dm/tracker") && method === "GET") {
