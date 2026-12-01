@@ -48,6 +48,7 @@ async function ensureSchema(db) {
   if (!cols.some(c => c.name === "cover")) await db.prepare("ALTER TABLE entries ADD COLUMN cover TEXT").run();
   if (!cols.some(c => c.name === "data")) await db.prepare("ALTER TABLE entries ADD COLUMN data TEXT").run();
   if (!cols.some(c => c.name === "links")) await db.prepare("ALTER TABLE entries ADD COLUMN links TEXT").run();
+  if (!cols.some(c => c.name === "sources")) await db.prepare("ALTER TABLE entries ADD COLUMN sources TEXT").run();
   if (!cols.some(c => c.name === "autolinks")) await db.prepare("ALTER TABLE entries ADD COLUMN autolinks INTEGER NOT NULL DEFAULT 1").run();
   const { results: ucols } = await db.prepare("PRAGMA table_info(users)").all();
   if (!ucols.some(c => c.name === "pw_hash")) await db.prepare("ALTER TABLE users ADD COLUMN pw_hash TEXT").run();
@@ -108,8 +109,17 @@ function entryLinks(e, vis, all) {
     res.push({ id: t.id, label: "", title: t.title, cat: t.cat, auto: true, ...(vis.has(t.id) ? {} : { hidden: true }) });
   return res;
 }
+// Textquellen eines Eintrags: [{title, url, license, note}]
+function cleanSources(a) {
+  if (!Array.isArray(a)) return [];
+  const c = (v, n) => typeof v === "string" ? v.replace(/[<>]/g, "").trim().slice(0, n) : "";
+  return a.slice(0, 20).map(x => { const u = c(x && x.url, 500);
+    return { title: c(x && x.title, 160), url: /^https?:\/\/[^\s"']+$/i.test(u) ? u : "", license: c(x && x.license, 80), note: c(x && x.note, 300) }; })
+    .filter(x => x.title || x.url);
+}
+const parseSources = v => { try { return cleanSources(JSON.parse(v || "[]")); } catch (e) { return []; } };
 function forPlayer(e, vis, all) {
-  const o = { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated };
+  const o = { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated, sources: parseSources(e.sources) };
   if (vis) o.links = entryLinks(e, vis, all);
   if (e.cat === "rezept") o.recipe = parseRecipe(e.data);
   return o;
@@ -430,7 +440,8 @@ export async function handle(request, env, opts = {}) {
     const list = await visibleEntries(db, email), ids = new Map(list.map(x => [x.id, x.title]));
     const { results } = await db.prepare("SELECT id, entry_id, name, credit FROM images WHERE credit IS NOT NULL ORDER BY created").all();
     const items = results.filter(r => ids.has(r.entry_id)).map(r => ({ id: r.id, entry_id: r.entry_id, entry: ids.get(r.entry_id), name: r.name, credit: parseCredit(r.credit) })).filter(r => r.credit);
-    return json({ items });
+    const texts = list.map(e => ({ entry_id: e.id, entry: e.title, sources: parseSources(e.sources) })).filter(x => x.sources.length);
+    return json({ items, texts });
   }
   // Eigene Spielerdaten: Inventar, Verbindungen, Reisetagebuch, Berufe
   if (seg[0] === "my") {
@@ -545,7 +556,7 @@ export async function handle(request, env, opts = {}) {
       const e = await db.prepare("SELECT * FROM entries WHERE id = ?1").bind(r[1]).first();
       if (!e) return err(404, "Nicht gefunden.");
       const { results } = await db.prepare("SELECT email FROM entry_players WHERE entry_id = ?1").bind(r[1]).all();
-      return json({ entry: { ...e, data: e.cat === "rezept" ? parseRecipe(e.data) : null, links: parseLinks(e.links) }, players: results.map(x => x.email) });
+      return json({ entry: { ...e, data: e.cat === "rezept" ? parseRecipe(e.data) : null, links: parseLinks(e.links), sources: parseSources(e.sources) }, players: results.map(x => x.email) });
     }
     if (method === "PUT" || (method === "POST" && !r[1])) {
       const id = r[1] || newId();
@@ -560,11 +571,11 @@ export async function handle(request, env, opts = {}) {
       if (cover) { const im = await db.prepare("SELECT id FROM images WHERE id=?1 AND entry_id=?2").bind(cover, id).first(); if (!im) cover = null; }
       const players = Array.isArray(body.players) ? [...new Set(body.players.map(p => String(p).toLowerCase()))].slice(0, 200) : [];
       const stmts = [
-        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover,data,links,autolinks) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,cover,data,links,autolinks,sources) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)
           ON CONFLICT(id) DO UPDATE SET cat=excluded.cat,title=excluded.title,body=excluded.body,dm_note=excluded.dm_note,
-          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover,data=excluded.data,links=excluded.links,autolinks=excluded.autolinks`)
+          vis=excluded.vis,chapter_id=excluded.chapter_id,sort=excluded.sort,updated=excluded.updated,cover=excluded.cover,data=excluded.data,links=excluded.links,autolinks=excluded.autolinks,sources=excluded.sources`)
           .bind(id, cat, title, str(body.body, LIMIT.body), str(body.dm_note, LIMIT.note), vis, chapter, Number(body.sort) || 0, now(), cover,
-            cat === "rezept" ? JSON.stringify(cleanRecipe(body.data)) : null, JSON.stringify(cleanLinks(body.links, id)), body.autolinks === false ? 0 : 1),
+            cat === "rezept" ? JSON.stringify(cleanRecipe(body.data)) : null, JSON.stringify(cleanLinks(body.links, id)), body.autolinks === false ? 0 : 1, JSON.stringify(cleanSources(body.sources))),
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(id),
         ...players.map(p => db.prepare("INSERT INTO entry_players (entry_id,email) VALUES (?1,?2)").bind(id, p))
       ];
@@ -603,7 +614,7 @@ export async function handle(request, env, opts = {}) {
     if (method === "GET" && !r[1]) {
       const { results: existing } = await db.prepare("SELECT id FROM entries").all();
       return json({ items: valid.map(x => ({ id: x.id, version: Number(x.version) || 1, prepared: x.prepared || "", cat: CATS.includes(x.cat) ? x.cat : "sonstiges",
-        title: str(x.title, LIMIT.title), body: str(x.body, LIMIT.body), dm_note: str(x.dm_note, LIMIT.note), note: str(x.note, 2000),
+        title: str(x.title, LIMIT.title), body: str(x.body, LIMIT.body), dm_note: str(x.dm_note, LIMIT.note), note: str(x.note, 2000), sources: cleanSources(x.sources),
         state: state(x), exists: existing.some(e => e.id === x.id) })) });
     }
     const item = valid.find(x => x.id === r[1]);
@@ -613,9 +624,9 @@ export async function handle(request, env, opts = {}) {
       const cat = CATS.includes(item.cat) ? item.cat : "sonstiges";
       // Sichtbarkeit, Kapitel, Freigaben und Titelbild bleiben bei bestehenden Einträgen unverändert
       await db.batch([
-        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated) VALUES (?1,?2,?3,?4,?5,'dm',NULL,0,?6)
-          ON CONFLICT(id) DO UPDATE SET cat=excluded.cat, title=excluded.title, body=excluded.body, dm_note=excluded.dm_note, updated=excluded.updated`)
-          .bind(item.id, cat, str(item.title, LIMIT.title) || "Ohne Titel", str(item.body, LIMIT.body), str(item.dm_note, LIMIT.note), now()),
+        db.prepare(`INSERT INTO entries (id,cat,title,body,dm_note,vis,chapter_id,sort,updated,sources) VALUES (?1,?2,?3,?4,?5,'dm',NULL,0,?6,?7)
+          ON CONFLICT(id) DO UPDATE SET cat=excluded.cat, title=excluded.title, body=excluded.body, dm_note=excluded.dm_note, updated=excluded.updated, sources=excluded.sources`)
+          .bind(item.id, cat, str(item.title, LIMIT.title) || "Ohne Titel", str(item.body, LIMIT.body), str(item.dm_note, LIMIT.note), now(), JSON.stringify(cleanSources(item.sources))),
         db.prepare(`INSERT INTO imports (id,version,action,at) VALUES (?1,?2,'imported',?3)
           ON CONFLICT(id) DO UPDATE SET version=excluded.version, action=excluded.action, at=excluded.at`).bind(item.id, v, now())
       ]);

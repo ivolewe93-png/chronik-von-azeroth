@@ -319,7 +319,9 @@ async function viewEntry(id, asEmail){
    <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">
-   <article class="prose">${md(e.body)}</article><p class="sub">Zuletzt geändert: ${when(e.updated)}</p></div>
+   <article class="prose">${md(e.body)}</article>
+   ${e.sources?.length?`<section class="entry-src"><h2>Quellen</h2>${sourcesHTML(e.sources)}<p class="sub">Zusammenfassung in eigenen Worten. Alle Quellen auch unter <a href="#/bildnachweise">Quellen &amp; Bildnachweise</a>.</p></section>`:""}
+   <p class="sub">Zuletzt geändert: ${when(e.updated)}</p></div>
    ${e.links?.length?`<aside class="entry-links noprint" aria-label="Verknüpfte Einträge"><h2>Siehe auch</h2>${e.links.map(l=>`<a class="lkbtn ${l.hidden?"hid":""}" href="#/eintrag/${encodeURIComponent(l.id)}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><span class="sub">${esc(l.label||catName(l.cat))}</span><b>${esc(l.title)}</b>${l.hidden?'<span class="lk-note">für Spielende noch verborgen</span>':""}</a>`).join("")}</aside>`:""}</div>`;
   if(maps.length) $("#mapbtn").onclick = () => openMap(maps, credits, e.title);
   if(!asEmail && !S.me.isDM){
@@ -462,6 +464,10 @@ async function viewDmEditor(id){
     <div id="lk-list"></div>
     <div class="row" style="margin-top:8px"><select id="lk-add" aria-label="Eintrag verknüpfen" style="flex:1"></select><button type="button" class="btn ghost small" id="lk-btn">Verknüpfen</button></div>
    </fieldset>
+   <fieldset><legend>Quellen</legend>
+    <p class="sub">Woher die Informationen stammen. Erscheint unten im Eintrag und auf der Seite „Quellen &amp; Bildnachweise“.</p>
+    <div id="src-list"></div><button type="button" class="btn ghost small" id="src-add">+ Quelle</button>
+   </fieldset>
    <fieldset id="recbox" ${e.cat==="rezept"?"":"hidden"}><legend>Rezept</legend>
     <div class="cgrid">
      <div><label for="r-beruf">Beruf</label><select id="r-beruf"><option value="">– kein Beruf –</option>${ALL_PROFS.map(p=>`<option ${e.data?.beruf===p?"selected":""}>${p}</option>`).join("")}</select></div>
@@ -564,6 +570,16 @@ async function viewDmEditor(id){
     $("#lk-list").querySelectorAll("[data-lu]").forEach(b=>b.onclick=()=>mv(+b.dataset.lu,-1));
     $("#lk-list").querySelectorAll("[data-ld]").forEach(b=>b.onclick=()=>mv(+b.dataset.ld,1));
   };
+  let srcs = (e.sources||[]).map(x=>({...x}));
+  const drawSrc = () => { $("#src-list").innerHTML = srcs.map((x,i)=>`<div class="srcrow">
+      <input type="text" maxlength="160" value="${esc(x.title)}" data-st="${i}" data-f="title" placeholder="Titel, z. B. WoWWiki: Thrall" aria-label="Titel der Quelle">
+      <input type="url" maxlength="500" value="${esc(x.url)}" data-st="${i}" data-f="url" placeholder="https://…" aria-label="Link">
+      <input type="text" maxlength="80" value="${esc(x.license)}" data-st="${i}" data-f="license" placeholder="Lizenz (optional)" aria-label="Lizenz">
+      <button type="button" class="btn ghost small" data-sx="${i}" aria-label="Quelle entfernen">✕</button></div>`).join("") || '<p class="sub">Keine Quellen.</p>';
+    $("#src-list").querySelectorAll("[data-st]").forEach(i=>i.oninput=()=>srcs[i.dataset.st][i.dataset.f]=i.value);
+    $("#src-list").querySelectorAll("[data-sx]").forEach(b=>b.onclick=()=>{ srcs.splice(+b.dataset.sx,1); drawSrc(); }); };
+  $("#src-add").onclick = () => { srcs.push({title:"",url:"",license:"",note:""}); drawSrc(); $("#src-list").querySelector(`[data-st="${srcs.length-1}"]`).focus(); };
+  drawSrc();
   $("#lk-btn").onclick = () => { const v=$("#lk-add").value; if(!v) return; links.push({id:v,label:""}); drawLinks(); };
   $("#lk-add").ondblclick = () => $("#lk-btn").click();
   drawLinks();
@@ -582,6 +598,7 @@ async function viewDmEditor(id){
     const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
       players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value),
       links: links.map(l=>({id:l.id,label:l.label.trim()})), autolinks: $("#lk-auto").checked,
+      sources: srcs.map(x=>({title:x.title.trim(),url:x.url.trim(),license:x.license.trim(),note:x.note||""})).filter(x=>x.title||x.url),
       data: $("#e-cat").value==="rezept" ? { beruf:$("#r-beruf").value, rang:$("#r-rang").value, ergebnis:$("#r-erg").value, menge:Number($("#r-menge").value)||1, zutaten:zut.filter(z=>z.name.trim()) } : null };
     if(vis==="players"&&!payload.players.length){ toast("Bitte mindestens eine Person auswählen."); return; }
     try{ await api("dm/entries/"+e.id,"PUT",payload); S.ov=null; toast("Gespeichert."); if(isNew) location.hash="#/dm/eintrag/"+e.id; else viewDmEditor(e.id); }
@@ -601,6 +618,7 @@ async function viewDmInbox(){
      ${i.note?`<p class="sub">${esc(i.note)}</p>`:""}
      ${act?`<details class="drop"><summary><span class="dt">Inhalt ansehen</span><span class="chev" aria-hidden="true"></span></summary><div class="drop-in">
         <div class="prose">${md(i.body)||'<p class="sub">Kein Text für Spielende.</p>'}</div>
+        ${i.sources?.length?`<h4>Quellen</h4>${sourcesHTML(i.sources)}`:""}
         ${i.dm_note?`<fieldset class="secret"><legend>DM-Notiz</legend><div class="prose">${md(i.dm_note)}</div></fieldset>`:""}</div></details>`:""}
    </div>`;
   main.innerHTML = `<p class="crumb">Spielleitung</p><h1>Posteingang</h1>
@@ -664,6 +682,12 @@ function openMap(maps, credits, title, start=0){
   window.addEventListener("keydown", key); window.addEventListener("resize", fit); window.addEventListener("hashchange", close);
   load(idx); ov.querySelector(".mv-close").focus();
 }
+
+/* Textquellen eines Eintrags */
+function sourcesHTML(list){
+  if(!list?.length) return "";
+  return `<ul class="srclist">${list.map(x=>`<li>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(x.title||x.url)}</a>`:esc(x.title)}${x.license?` <span class="sub">· Lizenz: ${esc(x.license)}</span>`:""}${x.note?` <span class="sub">· ${esc(x.note)}</span>`:""}</li>`).join("")}</ul>`;
+}
 /* ---------- Bildnachweise ---------- */
 function creditHTML(c){
   if(!c) return "";
@@ -694,21 +718,22 @@ function creditForm(box, c, onSave){
 }
 function renderFooter(){
   const f=$("#foot"); if(!f) return;
-  f.innerHTML = `${TM("footer.text")}<p><a href="#/bildnachweise">Bildnachweise</a></p>`;
+  f.innerHTML = `${TM("footer.text")}<p><a href="#/bildnachweise">Quellen &amp; Bildnachweise</a></p>`;
 }
 async function viewCredits(){
   await THEME.load();
   const tc = THEME.credits||{}, ti = THEME.images||{};
   const slot = (k,label) => ti[k] ? `<li><img class="cthumb" src="/api/theme/img/${k}?v=${Number(ti[k])}" alt=""><div><b>${label}</b><br>${tc[k]?creditHTML(tc[k]):'<span class="sub">Kein Nachweis hinterlegt.</span>'}</div></li>` : "";
-  let items = [];
-  if(S.me && (S.me.isDM || S.me.user?.status==="active")){ try{ items = (await api("credits")).items; }catch(e){} }
+  let items = [], texts = [];
+  if(S.me && (S.me.isDM || S.me.user?.status==="active")){ try{ const r = await api("credits"); items = r.items; texts = r.texts||[]; }catch(e){} }
   const byEntry = {}; items.forEach(it=>{ (byEntry[it.entry_id] ||= { title: it.entry, list: [] }).list.push(it); });
   const design = slot("bg","Seitenhintergrund") + slot("hero","Kopfbild");
-  main.innerHTML = `<h1>Bildnachweise</h1>
+  main.innerHTML = `<h1>Quellen &amp; Bildnachweise</h1>
+   ${texts.length?`<h2>Textquellen</h2>${texts.map(t=>`<h3><a href="#/eintrag/${esc(t.entry_id)}">${esc(t.entry)}</a></h3>${sourcesHTML(t.sources)}`).join("")}<p class="sub">Die Einträge fassen diese Quellen in eigenen Worten zusammen.</p>`:""}
    <div class="card"><h2>Rechtlicher Hinweis</h2>${TM("footer.text")}</div>
    ${design?`<h2>Gestaltung der Seite</h2><ul class="credits">${design}</ul>`:""}
    ${Object.keys(byEntry).length?`<h2>Bilder in der Chronik</h2>${Object.entries(byEntry).map(([id,g])=>`<h3><a href="#/eintrag/${esc(id)}">${esc(g.title)}</a></h3><ul class="credits">${g.list.map(it=>`<li><img class="cthumb" src="/api/images/${esc(it.id)}" alt="" loading="lazy"><div>${creditHTML(it.credit)}</div></li>`).join("")}</ul>`).join("")}`:""}
-   ${!design && !Object.keys(byEntry).length?'<p class="sub">Bisher sind keine Bilder mit Nachweis hinterlegt.</p>':""}
+   ${!design && !Object.keys(byEntry).length && !texts.length?'<p class="sub">Bisher sind keine Quellen oder Bilder mit Nachweis hinterlegt.</p>':""}
    ${S.me?.isDM?'<p class="sub">Nachweise trägst du beim Bild ein: im Eintrags-Editor unter jedem Bild („Nachweis“) und unter Design bei den Hintergründen.</p>':""}`;
 }
 /* ---------- Design selbst gestalten ---------- */

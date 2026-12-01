@@ -101,3 +101,14 @@ test("Im Text erwähnte Einträge werden automatisch verlinkt", async () => {
   await call(env, "dm@example.com", "PUT", "dm/entries/dur", { cat: "ort", title: "Durotar", vis: "all", body: "Thrall", autolinks: false });
   r = await call(env, "anna@example.com", "GET", "entries/dur"); assert.equal(r.data.entry.links.length, 0);
 });
+
+test("Quellen am Eintrag und im Quellenverzeichnis", async () => {
+  const env = await setup();
+  let r = await call(env, "dm@example.com", "PUT", "dm/entries/thrall", { cat: "npc", title: "Thrall", body: "x", vis: "all",
+    sources: [{ title: "WoWWiki: Thrall", url: "https://wowwiki.fandom.com/de/wiki/Thrall", license: "CC BY-SA" }, { title: "Böse", url: "javascript:alert(1)" }, { title: "" }] });
+  r = await call(env, "dm@example.com", "GET", "dm/entries/thrall"); assert.equal(r.data.entry.sources.length, 2); assert.equal(r.data.entry.sources[1].url, "");
+  r = await call(env, "anna@example.com", "GET", "entries/thrall"); assert.equal(r.data.entry.sources[0].license, "CC BY-SA");
+  r = await call(env, "anna@example.com", "GET", "credits"); assert.equal(r.data.texts[0].entry, "Thrall");
+  await call(env, "dm@example.com", "PATCH", "dm/entries/thrall", { vis: "dm" });
+  r = await call(env, "anna@example.com", "GET", "credits"); assert.equal(r.data.texts.length, 0);
+});
