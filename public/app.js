@@ -62,7 +62,7 @@ function setNav(){
     if(!S.me?.isDM) items.push(["#/","Mein Abenteuer"]);
     items.push(["wiki"]);
   }
-  if(S.me?.isDM){ items.push(["sep"],["#/dm/eintraege","Einträge","dm"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
+  if(S.me?.isDM){ items.push(["sep"],["#/dm/tisch","Spieltisch","dm"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
   const br=document.querySelector(".brand"); if(br) br.setAttribute("href", S.me?.isDM ? "#/dm" : S.me ? PLAYER_START() : "#/");
   const wikiOn = h.startsWith("#/wiki") || h.startsWith("#/eintrag/");
   const wikiDD = `<div class="navdd"><button type="button" class="ddbtn ${wikiOn?"on":""}" id="wikibtn" aria-expanded="false" aria-controls="wikimenu">Wiki <span aria-hidden="true">▾</span></button>
@@ -1033,6 +1033,7 @@ async function route(){
       if(p[1]==="posteingang") return await viewDmInbox();
       if(p[1]==="design") return await viewDmDesign();
       if(p[1]==="musik") return await viewDmMusic();
+      if(p[1]==="tisch") return await viewDmTable(p[2]||"");
       if(p[1]==="texte") return await viewDmTexts();
       if(p[1]==="spieler") return p[2] ? (p[3]==="bogen" ? await viewPrintSheet(p[2]) : await viewDmPlayer(p[2])) : await viewDmPlayers();
       if(p[1]==="vorschau" && p[2]) return await viewPlayerHome(p[2]);

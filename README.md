@@ -159,3 +159,10 @@ test/                   automatische Tests und lokaler Testserver
 ## Charaktererstellung (stillgelegt)
 Die Charaktererstellung beim Einstieg und die Seite „Charakter“ sind abgeschaltet. Spielende landen nach der Anmeldung direkt im Wiki, ihr Banner bleibt „offen“ (die Spielleitung kann es setzen).
 Wieder einschalten: in `public/app.js` `const FEATURES = { charCreator: false }` auf `true` setzen. Der gesamte Code (Einstieg, Charakterbogen, Regeldaten) ist unverändert vorhanden.
+
+## Charakterbogen (freischaltbar)
+Der Charakterbogen ist ein fester Eintrag „Charakterbogen“ (Kategorie Regeln, ID `feature-charakter`). Seine Sichtbarkeit steuert, wer den Charakter-Helfer nutzen darf: Nur DM, für alle, mit Kapitel oder für einzelne Spielende. Der Eintrag lässt sich nicht löschen.
+Unter „Mein Abenteuer“ → „Charakter“ → „Charakterbogen drucken“ (bzw. für die Spielleitung im Spielerprofil) gibt es einen zweiseitigen A4-Bogen nach dem Aufbau des D&D-Bogens 2024, vorausgefüllt mit allem, was der Helfer kennt.
+
+## Spieltisch (nur Spielleitung)
+`#/dm/tisch` mit drei Reitern: Initiative-Tracker (Runden, Züge, Schaden/Heilung/temporäre TP, Zustände, Monster würfeln), Charaktere der Gruppe (Kurzwerte, Bogen, zur Initiative) und Monsterbögen (eigene Statblöcke anlegen, drucken, mehrfach in die Initiative). Gespeichert in `settings` (`tracker`, `monsters`).

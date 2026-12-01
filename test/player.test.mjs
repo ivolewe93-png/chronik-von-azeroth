@@ -115,3 +115,14 @@ test("Quellen am Eintrag und im Quellenverzeichnis", async () => {
   r = await call(env, "dm@example.com", "GET", "credits"); assert.equal(r.data.texts[0].entry, "Thrall");
   r = await call(env, "dm@example.com", "GET", "entries/thrall?as=anna@example.com"); assert.equal(r.data.entry.sources, undefined);
 });
+
+test("Spieltisch: Monster und Initiative nur für die Spielleitung", async () => {
+  const env = await setup();
+  let r = await call(env, "anna@example.com", "GET", "dm/monsters"); assert.equal(r.status, 403);
+  r = await call(env, "dm@example.com", "PUT", "dm/monsters", { monsters: [{ name: "Kobold", ab: { dex: 14, str: 99 }, hpAvg: 7 }, { name: "" }] });
+  assert.equal(r.data.monsters.length, 1); assert.equal(r.data.monsters[0].ab.str, 30); assert.equal(r.data.monsters[0].ab.dex, 14);
+  r = await call(env, "dm@example.com", "PUT", "dm/tracker", { tracker: { round: 2, turn: 1, rows: [{ name: "Kobold 1", kind: "monster", init: 12, hp: 7, max: 7 }, { name: "Thrall", kind: "pc", init: 18 }] } });
+  assert.equal(r.data.tracker.rows.length, 2); assert.equal(r.data.tracker.round, 2);
+  r = await call(env, "dm@example.com", "GET", "dm/tracker"); assert.equal(r.data.tracker.rows[1].name, "Thrall");
+  r = await call(env, "anna@example.com", "PUT", "dm/tracker", { tracker: {} }); assert.equal(r.status, 403);
+});

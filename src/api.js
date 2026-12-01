@@ -533,6 +533,37 @@ export async function handle(request, env, opts = {}) {
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(out), now()).run();
     return json({ ok: true, texts: out });
   }
+  // Spieltisch: Monsterbögen und Initiative-Tracker (nur Spielleitung)
+  if ((path === "dm/monsters" || path === "dm/tracker") && method === "GET") {
+    const key = path === "dm/monsters" ? "monsters" : "tracker";
+    const r0 = await db.prepare("SELECT value FROM settings WHERE key=?1").bind(key).first();
+    let v; try { v = JSON.parse(r0?.value || "null"); } catch (e) { v = null; }
+    return json(key === "monsters" ? { monsters: Array.isArray(v) ? v : [] } : { tracker: v && typeof v === "object" ? v : { round: 1, turn: 0, rows: [] } });
+  }
+  if (path === "dm/monsters" && method === "PUT") {
+    const num = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+    const list = (Array.isArray(body.monsters) ? body.monsters : []).slice(0, 300).map((m, i) => m && typeof m === "object" ? {
+      id: /^[A-Za-z0-9_-]{1,40}$/.test(m.id || "") ? m.id : "m" + i + now().toString(36),
+      name: cs(m.name, 80), kind: cs(m.kind, 120), ac: cs(m.ac, 40), hp: cs(m.hp, 40), hpAvg: num(m.hpAvg, 0, 9999, 0), speed: cs(m.speed, 80),
+      ab: Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map(k => [k, num(m.ab && m.ab[k], 1, 30, 10)])),
+      init: cs(m.init, 10), cr: cs(m.cr, 20), extra: cs(m.extra, 2000), traits: cs(m.traits, 8000), actions: cs(m.actions, 8000), notes: cs(m.notes, 4000), group: cs(m.group, 60)
+    } : null).filter(m => m && m.name);
+    await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('monsters',?1,?2)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(list), now()).run();
+    return json({ ok: true, monsters: list });
+  }
+  if (path === "dm/tracker" && method === "PUT") {
+    const t = body.tracker && typeof body.tracker === "object" ? body.tracker : {};
+    const n = (v, lo, hi, d) => { const x = parseInt(v, 10); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
+    const rows = (Array.isArray(t.rows) ? t.rows : []).slice(0, 60).map((r, i) => r && typeof r === "object" ? {
+      id: /^[A-Za-z0-9_-]{1,40}$/.test(r.id || "") ? r.id : "r" + i, name: cs(r.name, 80), kind: ["pc", "npc", "monster"].includes(r.kind) ? r.kind : "monster",
+      init: n(r.init, -20, 99, 0), dex: n(r.dex, -10, 20, 0), hp: n(r.hp, -999, 9999, 0), max: n(r.max, 0, 9999, 0), temp: n(r.temp, 0, 999, 0), ac: cs(String(r.ac ?? ""), 10),
+      cond: cs(r.cond, 200), ref: cs(r.ref, 80), hidden: !!r.hidden } : null).filter(r => r && r.name);
+    const out = { round: n(t.round, 1, 999, 1), turn: n(t.turn, 0, 59, 0), rows };
+    await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('tracker',?1,?2)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(out), now()).run();
+    return json({ ok: true, tracker: out });
+  }
   // Musik für die Sessions: Liste von YouTube-Videos oder -Playlists pro Gebiet
   if (path === "dm/music" && method === "GET") {
     const r = await db.prepare("SELECT value FROM settings WHERE key='music'").first();
