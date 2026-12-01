@@ -5,6 +5,8 @@ const CATS = [
   ["kampagne","Kampagne & Sessions"],["npc","Persönlichkeiten"],["ort","Orte"],["fraktion","Fraktionen"],
   ["gegenstand","Gegenstände"],["rezept","Rezepte"],["lore","Geschichte & Lore"],["regeln","Regeln"],["sonstiges","Sonstiges"]
 ];
+// Kampagne & Sessions ist Material der Spielleitung und erscheint nicht im Wiki der Spielenden
+const wikiCats = asEmail => S.me?.isDM && !asEmail ? CATS : CATS.filter(c => c[0] !== "kampagne");
 const catName = c => (CATS.find(x => x[0] === c) || [c, c])[1];
 const $ = s => document.querySelector(s);
 const main = $("#main");
@@ -60,7 +62,7 @@ function setNav(){
   const br=document.querySelector(".brand"); if(br) br.setAttribute("href", S.me?.isDM ? "#/dm" : "#/");
   const wikiOn = h.startsWith("#/wiki") || h.startsWith("#/eintrag/");
   const wikiDD = `<div class="navdd"><button type="button" class="ddbtn ${wikiOn?"on":""}" id="wikibtn" aria-expanded="false" aria-controls="wikimenu">Wiki <span aria-hidden="true">▾</span></button>
-    <div class="ddmenu" id="wikimenu" hidden><a href="#/wiki" class="${h==="#/wiki"?"on":""}">Alle Einträge</a>${CATS.map(c=>`<a href="#/wiki/${c[0]}" class="${h.startsWith("#/wiki/"+c[0])?"on":""}">${c[1]}</a>`).join("")}</div></div>`;
+    <div class="ddmenu" id="wikimenu" hidden><a href="#/wiki" class="${h==="#/wiki"?"on":""}">Alle Einträge</a>${wikiCats().map(c=>`<a href="#/wiki/${c[0]}" class="${h.startsWith("#/wiki/"+c[0])?"on":""}">${c[1]}</a>`).join("")}</div></div>`;
   $("#topnav").innerHTML = items.map(i=> i[0]==="sep" ? '<span class="sep" aria-hidden="true"></span>' : i[0]==="wiki" ? wikiDD :
     `<a href="${i[0]}" class="${(h===i[0]||(i[0]!=="#/"&&i[0]!=="#/dm"&&h.startsWith(i[0])))?"on":""} ${i[2]||""}">${i[1]}</a>`).join("");
   document.body.classList.remove("navopen"); $("#menubtn").setAttribute("aria-expanded","false");
@@ -298,9 +300,9 @@ function viewAzeroth(){
 /* ---------- Spieleransicht ---------- */
 async function viewPlayerHome(asEmail){
   const q = asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries";
-  const { entries } = await api(q);
+  const cats = wikiCats(asEmail), entries = (await api(q)).entries.filter(e=>cats.some(c=>c[0]===e.cat));
   const recent = [...entries].filter(e=>!e.hidden).sort((a,b)=>b.updated-a.updated).slice(0,6);
-  const counts = CATS.map(c=>[c, entries.filter(e=>e.cat===c[0]).length]).filter(x=>x[1]);
+  const counts = cats.map(c=>[c, entries.filter(e=>e.cat===c[0]).length]).filter(x=>x[1]);
   const pre = asEmail ? `<div class="banner preview noprint"><b>Vorschau:</b> So sieht ${esc(asEmail)} die Chronik. <a href="#/dm/spieler/${encodeURIComponent(asEmail)}">Zurück zum Spielerprofil</a></div>` : "";
   main.innerHTML = pre+`<section class="hero"><p class="kicker">${S.me.user?.faction==="horde"&&!asEmail?LAND.horde.kicker:S.me.user?.faction==="alli"&&!asEmail?LAND.alli.kicker:"Chronik von Azeroth"}</p>
     <h1>${asEmail?"Spieleransicht":"Willkommen, "+esc(S.me.user?.name||"")}</h1><p>${entries.length?`Hier steht alles, was die Spielleitung für ${asEmail?"diese Person":"dich"} freigegeben hat.`:"Noch ist die Chronik leer. Die Spielleitung schaltet nach und nach frei, was ihr erfahrt."}</p>${S.me.isDM&&!asEmail?`<p class="noprint"><a class="btn" href="#/dm">DM-Übersicht</a> <a class="btn ghost" href="#/wiki">Wiki mit allen Einträgen</a></p>`:""}</section>
@@ -311,11 +313,11 @@ function entryCard(e, asEmail){
   return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}<b>${esc(e.title)}</b><span>${catName(e.cat)}</span>${e.hidden?`<span class="hid-note">🔒 ${esc(e.hidden)}</span>`:""}</a>`;
 }
 async function viewWiki(cat, asEmail){
-  const { entries } = await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries");
-  const list = cat ? entries.filter(e=>e.cat===cat) : entries;
+  const cats = wikiCats(asEmail), entries = (await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries")).entries.filter(e=>cats.some(c=>c[0]===e.cat));
+  if(cat && !cats.some(c=>c[0]===cat)) cat = "";
   main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">Wiki</p><h1>${cat?catName(cat):"Alle Einträge"}</h1>${S.me.isDM&&!asEmail?`<p class="sub noprint">Du siehst das Wiki wie deine Spielenden. Einträge mit 🔒 sind noch nicht für alle freigegeben und nur für dich sichtbar.</p>`:""}
    <div class="filters noprint"><input type="search" id="q" placeholder="Durchsuchen …" aria-label="Wiki durchsuchen">
-   <select id="c" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATS.map(c=>`<option value="${c[0]}" ${c[0]===cat?"selected":""}>${c[1]}</option>`).join("")}</select></div>
+   <select id="c" aria-label="Kategorie"><option value="">Alle Kategorien</option>${cats.map(c=>`<option value="${c[0]}" ${c[0]===cat?"selected":""}>${c[1]}</option>`).join("")}</select></div>
    <div class="cards" id="list"></div>`;
   const draw = () => { const t=$("#q").value.toLowerCase(), c=$("#c").value;
     const l = entries.filter(e=>(!c||e.cat===c)&&(!t||(e.title+" "+e.body).toLowerCase().includes(t)));
