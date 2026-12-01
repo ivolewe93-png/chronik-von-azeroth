@@ -59,12 +59,12 @@ function setNav(){
   const h = location.hash || "#/";
   const items = [];
   if(S.me?.user?.status==="active" || S.me?.isDM){
-    if(!S.me?.isDM) items.push(["#/","Mein Abenteuer"]);
-    items.push(["wiki"]);
+    // Spielende navigieren über das Logo (→ Mein Abenteuer) und die Kacheln dort; die Spielleitung behält das Wiki-Menü
+    if(S.me?.isDM) items.push(["wiki"]);
   }
   if(S.me?.isDM && S.live) items.push([`#/dm/session/${S.live.id}/live`, `● Live${S.live.active?": "+esc(S.live.active.length>18?S.live.active.slice(0,17)+"…":S.live.active):""}`, "live"]);
   if(S.me?.isDM){ items.push(["sep"],["#/dm/sessions","Sessions","dm"],["#/dm/tisch","Spieltisch"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
-  const br=document.querySelector(".brand"); if(br) br.setAttribute("href", S.me?.isDM ? "#/dm" : S.me ? PLAYER_START() : "#/");
+  const br=document.querySelector(".brand"); if(br){ br.setAttribute("href", S.me?.isDM ? "#/dm" : "#/"); br.title = S.me?.isDM ? "DM-Übersicht" : S.me ? "Mein Abenteuer" : ""; }
   const wikiOn = h.startsWith("#/wiki") || h.startsWith("#/eintrag/");
   const wikiDD = `<div class="navdd"><button type="button" class="ddbtn ${wikiOn?"on":""}" id="wikibtn" aria-expanded="false" aria-controls="wikimenu">Wiki <span aria-hidden="true">▾</span></button>
     <div class="ddmenu" id="wikimenu" hidden><a href="#/wiki" class="${h==="#/wiki"?"on":""}">Alle Einträge</a>${wikiCats().map(c=>`<a href="#/wiki/${c[0]}" class="${h.startsWith("#/wiki/"+c[0])?"on":""}">${c[1]}</a>`).join("")}</div></div>`;
@@ -95,7 +95,7 @@ async function boot(){
   await txLoad;
   window.addEventListener("hashchange", route);
   if(S.me?.isDM && (!location.hash || location.hash==="#/")) { location.hash="#/dm"; return; }
-  if(S.me && !S.me.isDM && !FEATURES.charCreator && (!location.hash || location.hash==="#/")) { location.hash=PLAYER_START(); return; }
+  if(S.me && !S.me.isDM && !location.hash) { location.hash=PLAYER_START(); return; }
   route();
 }
 async function logout(){
@@ -332,7 +332,8 @@ function entryCard(e, asEmail){
 async function viewWiki(cat, asEmail){
   const cats = wikiCats(asEmail), entries = (await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries")).entries.filter(e=>cats.some(c=>c[0]===e.cat));
   if(cat && !cats.some(c=>c[0]===cat)) cat = "";
-  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">Wiki</p><h1>${cat?catName(cat):"Alle Einträge"}</h1>${S.me.isDM&&!asEmail?`<p class="sub noprint">Du siehst das Wiki wie deine Spielenden. Einträge mit 🔒 sind noch nicht für alle freigegeben und nur für dich sichtbar.</p>`:""}
+  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}<p class="crumb">${S.me.isDM?"Wiki":`<a href="#/">Mein Abenteuer</a> · <a href="#/wiki">Wiki</a>`}</p><h1>${cat?catName(cat):"Alle Einträge"}</h1>
+   ${!S.me.isDM?`<nav class="catnav noprint" aria-label="Kategorien"><a href="#/wiki" class="${!cat?"on":""}">Alle</a>${cats.filter(c=>entries.some(e=>e.cat===c[0])).map(c=>`<a href="#/wiki/${c[0]}" class="${cat===c[0]?"on":""}">${c[1]}</a>`).join("")}</nav>`:""}${S.me.isDM&&!asEmail?`<p class="sub noprint">Du siehst das Wiki wie deine Spielenden. Einträge mit 🔒 sind noch nicht für alle freigegeben und nur für dich sichtbar.</p>`:""}
    <div class="filters noprint"><input type="search" id="q" placeholder="Durchsuchen …" aria-label="Wiki durchsuchen">
    <select id="c" aria-label="Kategorie"><option value="">Alle Kategorien</option>${cats.map(c=>`<option value="${c[0]}" ${c[0]===cat?"selected":""}>${c[1]}</option>`).join("")}</select></div>
    <div class="cards" id="list"></div>`;
@@ -346,7 +347,7 @@ async function viewEntry(id, asEmail){
   if(asEmail){ try{ const r=await api("entries/"+encodeURIComponent(id)+"?as="+encodeURIComponent(asEmail)); e=r.entry; } catch(x){ main.innerHTML=`<div class="banner warn">Diesen Eintrag sieht ${esc(asEmail)} nicht.</div>`; return; } }
   let credits = {}, maps = [];
   if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; maps=r.maps||[]; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
-  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}${e.hidden?`<div class="banner warn noprint">🔒 Noch nicht freigegeben (${esc(e.hidden)}). Deine Spielenden sehen diesen Eintrag nicht. <a href="#/dm/eintrag/${e.id}">Freigabe ändern</a></div>`:""}<p class="crumb">${catName(e.cat)}</p><h1>${esc(e.title)}</h1>
+  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}${e.hidden?`<div class="banner warn noprint">🔒 Noch nicht freigegeben (${esc(e.hidden)}). Deine Spielenden sehen diesen Eintrag nicht. <a href="#/dm/eintrag/${e.id}">Freigabe ändern</a></div>`:""}<p class="crumb">${S.me.isDM?catName(e.cat):`<a href="#/">Mein Abenteuer</a> · <a href="#/wiki/${e.cat}">${catName(e.cat)}</a>`}</p><h1>${esc(e.title)}</h1>
    <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">

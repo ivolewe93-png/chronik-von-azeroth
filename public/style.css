@@ -574,3 +574,6 @@ label.inl{display:inline-flex;align-items:center;gap:6px}
 .livemain .itab td:nth-child(7) input{min-width:90px}
 .livemain .addgrid{grid-template-columns:2fr 1.2fr 1fr 1fr 1fr auto}
 @media (min-width:821px) and (max-width:1500px){ #topnav a,.ddbtn{padding:6px 8px;font-size:14.5px} #topnav .sep{margin:4px 2px} }
+.catnav{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.catnav a{border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-decoration:none;color:var(--ink);font-size:14px;background:var(--card)}
+.catnav a.on,.catnav a:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
