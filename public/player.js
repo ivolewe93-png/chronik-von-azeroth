@@ -24,9 +24,11 @@ const ICON = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9z"/>'
 };
 const icon = (k, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
-const HUB = [["#/charakter","char","Charakter"],["#/inventar","inv","Inventar"],["#/berufe","prof","Berufe"],["#/tagebuch","book","Reisetagebuch"],["#/verbindungen","people","Verbindungen"],["#/wiki","wiki","Wiki"],["#/azeroth","globe","Azeroth"]];
+const HUB_ALL = [["#/charakter","char","Charakter"],["#/inventar","inv","Inventar"],["#/berufe","prof","Berufe"],["#/tagebuch","book","Reisetagebuch"],["#/verbindungen","people","Verbindungen"],["#/wiki","wiki","Wiki"],["#/azeroth","globe","Azeroth"]];
+// Ohne Charaktererstellung (FEATURES in app.js) fehlt die Kachel „Charakter“
+const hubItems = () => HUB_ALL.filter(x => x[0] !== "#/charakter" || FEATURES.charCreator);
 function hubBar(active){
-  return `<nav class="hubbar noprint" aria-label="Mein Abenteuer"><a href="#/" class="hb-home">← Mein Abenteuer</a>${HUB.slice(0,5).map(([h,i,l])=>`<a href="${h}" class="${h===active?"on":""}" ${h===active?'aria-current="page"':""}>${icon(i)}<span>${l}</span></a>`).join("")}</nav>`;
+  return `<nav class="hubbar noprint" aria-label="Mein Abenteuer"><a href="#/" class="hb-home">← Mein Abenteuer</a>${hubItems().filter(x=>!["#/wiki","#/azeroth"].includes(x[0])).map(([h,i,l])=>`<a href="${h}" class="${h===active?"on":""}" ${h===active?'aria-current="page"':""}>${icon(i)}<span>${l}</span></a>`).join("")}</nav>`;
 }
 async function loadMy(){ S.my = await api("my"); return S.my; }
 async function saveMy(kind, id, data){ const r = await api(`my/${kind}/${id}`, "PUT", { data }); const list = S.my[kind]; const i = list.findIndex(x => x.id === id);
@@ -83,7 +85,7 @@ async function viewHub(){
   const f = S.me.user?.faction;
   main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${f==="horde"?LAND.horde.kicker:f==="alli"?LAND.alli.kicker:"Chronik von Azeroth"}</p>
      <h1>Willkommen, ${esc(S.me.user?.name||"")}</h1><p>${esc(charLine(d)) || "Dein Abenteuer beginnt."}</p></div></section>
-    <div class="hub">${HUB.map(([h,i,l])=>`<a class="hubtile" href="${h}">${icon(i,"big")}<b>${l}</b><span>${esc(cnt[h]||"")}</span></a>`).join("")}</div>
+    <div class="hub">${hubItems().map(([h,i,l])=>`<a class="hubtile" href="${h}">${icon(i,"big")}<b>${l}</b><span>${esc(cnt[h]||"")}</span></a>`).join("")}</div>
     ${recent.length?`<h2>Zuletzt freigegeben</h2><div class="cards">${recent.map(e=>entryCard(e)).join("")}</div>`:""}`;
   drawStars();
 }

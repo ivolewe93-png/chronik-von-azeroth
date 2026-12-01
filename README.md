@@ -155,3 +155,7 @@ src/auth.js             prüft das Anmelde-Token von Cloudflare Access (optional
 src/inbox.js            Posteingang: von Claude vorbereitete Einträge
 test/                   automatische Tests und lokaler Testserver
 ```
+
+## Charaktererstellung (stillgelegt)
+Die Charaktererstellung beim Einstieg und die Seite „Charakter“ sind abgeschaltet. Spielende landen nach der Anmeldung direkt im Wiki, ihr Banner bleibt „offen“ (die Spielleitung kann es setzen).
+Wieder einschalten: in `public/app.js` `const FEATURES = { charCreator: false }` auf `true` setzen. Der gesamte Code (Einstieg, Charakterbogen, Regeldaten) ist unverändert vorhanden.

@@ -7,6 +7,9 @@ const CATS = [
 ];
 // Kampagne & Sessions ist Material der Spielleitung und erscheint nicht im Wiki der Spielenden
 const wikiCats = asEmail => S.me?.isDM && !asEmail ? CATS : CATS.filter(c => c[0] !== "kampagne");
+// Abschaltbare Funktionen. Charaktererstellung ist stillgelegt; auf true setzen, um sie wieder einzuschalten.
+const FEATURES = { charCreator: false };
+const PLAYER_START = () => FEATURES.charCreator ? "#/" : "#/wiki";
 const catName = c => (CATS.find(x => x[0] === c) || [c, c])[1];
 const $ = s => document.querySelector(s);
 const main = $("#main");
@@ -59,7 +62,7 @@ function setNav(){
     items.push(["wiki"]);
   }
   if(S.me?.isDM){ items.push(["sep"],["#/dm/eintraege","Einträge","dm"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
-  const br=document.querySelector(".brand"); if(br) br.setAttribute("href", S.me?.isDM ? "#/dm" : "#/");
+  const br=document.querySelector(".brand"); if(br) br.setAttribute("href", S.me?.isDM ? "#/dm" : S.me ? PLAYER_START() : "#/");
   const wikiOn = h.startsWith("#/wiki") || h.startsWith("#/eintrag/");
   const wikiDD = `<div class="navdd"><button type="button" class="ddbtn ${wikiOn?"on":""}" id="wikibtn" aria-expanded="false" aria-controls="wikimenu">Wiki <span aria-hidden="true">▾</span></button>
     <div class="ddmenu" id="wikimenu" hidden><a href="#/wiki" class="${h==="#/wiki"?"on":""}">Alle Einträge</a>${wikiCats().map(c=>`<a href="#/wiki/${c[0]}" class="${h.startsWith("#/wiki/"+c[0])?"on":""}">${c[1]}</a>`).join("")}</div></div>`;
@@ -90,6 +93,7 @@ async function boot(){
   await txLoad;
   window.addEventListener("hashchange", route);
   if(S.me?.isDM && (!location.hash || location.hash==="#/")) { location.hash="#/dm"; return; }
+  if(S.me && !S.me.isDM && !FEATURES.charCreator && (!location.hash || location.hash==="#/")) { location.hash=PLAYER_START(); return; }
   route();
 }
 async function logout(){
@@ -103,7 +107,7 @@ async function afterLogin(){
   try{ sessionStorage.removeItem("ob"); }catch(e){}
   document.body.classList.remove("onboarding");
   if(!S.me.isDM && !S.me.user?.faction){ OB.stage = "welcome"; OB.faction = ""; obSave(); }
-  const target = S.me.isDM ? "#/dm" : "#/";
+  const target = S.me.isDM ? "#/dm" : PLAYER_START();
   if(location.hash===target) route(); else location.hash = target;
 }
 /* ---------- Anmelden und Konto ---------- */
@@ -299,7 +303,7 @@ async function viewWaiting(){
   main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${blocked?"Zugang gesperrt":"Fast geschafft"}</p><h1>${blocked?"Die Tore bleiben verschlossen":"Willkommen, "+esc(S.me.user.name)}</h1>
    <div class="hero-text">${blocked?"<p>Die Spielleitung hat dein Konto gesperrt. Sprich sie direkt an.</p>":TM("wait.text")}</div></div></section>
    ${blocked?"":`${line?`<div class="card center"><p class="sub">Dein Charakter</p><p><b>${esc(line)}</b></p></div>`:""}
-   <div class="row center" style="margin-top:14px"><button class="btn ghost" id="again">Erneut prüfen</button><a class="btn ghost" href="#/charakter">Charakter bearbeiten</a><a class="btn ghost" href="#/azeroth">Die Geschichte lesen</a></div>`}`;
+   <div class="row center" style="margin-top:14px"><button class="btn ghost" id="again">Erneut prüfen</button>${FEATURES.charCreator?'<a class="btn ghost" href="#/charakter">Charakter bearbeiten</a>':""}<a class="btn ghost" href="#/azeroth">Die Geschichte lesen</a></div>`}`;
   drawStars();
   if(!blocked) $("#again").onclick=async()=>{ S.me=await api("me"); route(); };
 }
@@ -993,10 +997,16 @@ async function route(){
     if(p[0]==="einrichten") return S.me ? afterLogin() : viewDmSetup();
     if(p[0]==="bildnachweise") return await viewCredits();
     if(!S.me) return viewAuth("signup");
-    if(!S.me.isDM && (!S.me.user || !S.me.user.faction)) return viewOnboarding();
+    if(!S.me.isDM && (!S.me.user || !S.me.user.faction)){
+      if(FEATURES.charCreator) return viewOnboarding();
+      // Ohne Charaktererstellung: Banner bleibt offen, direkt weiter ins Wiki
+      const r = await api("register","POST",{ name: S.me.user?.name || S.me.email.split("@")[0], faction: "offen" }); S.me.user = r.user;
+      try{ sessionStorage.removeItem("ob"); }catch(e){}
+      if(!location.hash || location.hash==="#/"){ location.hash = PLAYER_START(); return; }
+    }
     if(p[0]==="konto") return viewAccount();
     if(p[0]==="azeroth") return viewAzeroth();
-    if(!S.me.isDM && S.me.user.status!=="active") return p[0]==="charakter"&&S.me.user.status==="pending" ? await viewChar() : await viewWaiting();
+    if(!S.me.isDM && S.me.user.status!=="active") return p[0]==="charakter"&&S.me.user.status==="pending"&&FEATURES.charCreator ? await viewChar() : await viewWaiting();
     if(p[0]==="dm"){
       if(!S.me.isDM) { location.hash="#/"; return; }
       if(!p[1]) return await viewDmHome();
@@ -1014,7 +1024,7 @@ async function route(){
     if(p[0]==="wiki") return await viewWiki(p[1]||"", asE);
     if(p[0]==="eintrag" && p[1]) return await viewEntry(p[1], asE);
     if(!S.me.isDM){
-      if(p[0]==="charakter") return await viewCharSheet();
+      if(p[0]==="charakter"){ if(!FEATURES.charCreator){ location.hash = PLAYER_START(); return; } return await viewCharSheet(); }
       if(p[0]==="inventar") return await viewInventory();
       if(p[0]==="berufe") return await viewProfessions();
       if(p[0]==="tagebuch") return await viewJournal(p[1]);
