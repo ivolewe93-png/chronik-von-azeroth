@@ -422,6 +422,36 @@ Viele Bürger sehen in der Horde nach wie vor den Feind. Dazu kommen Probleme im
   version: 2, sources: SRC_CHROMIE("Allianz", "Allianz"),
   note: "Überarbeitet (Version 2): Völkerliste passend zu allen spielbaren Völkern aus dem Buch (Chromies Zeitlinie). Beim Übernehmen wird der Text ersetzt, auch eigene Notizen." },
 
+// Ersetzt den Text im selbst angelegten Eintrag „Azeroth“ der Spielleitung (gleiche ID); Titelbild, Freigabe und Verknüpfungen bleiben
+{ ...item("emwtp4tcwzm9ipe", "ort", "Azeroth", "Azeroth_(Welt)", `## Auf einen Blick
+- **Was:** die Welt, auf der unsere Geschichte spielt
+- **Bekannte Kontinente:** die Östlichen Königreiche und Kalimdor, im hohen Norden Nordend; weitere Länder wie Pandaria, Zandalar oder Kul Tiras liegen jenseits der Meere
+- **Mächte:** Allianz und Horde, dazu neutrale Gruppen wie die Goblin-Kartelle, der Zirkel des Cenarius oder die Kirin Tor
+- **Bekannt für:** eine Welt, die die Brennende Legion zweimal zurückgeschlagen hat
+
+## Beschreibung
+Azeroth ist nur eine von unzähligen Welten im Großen Dunklen Jenseits, aber eine besondere. Unter ihrer Oberfläche schlummert eine gewaltige Kraft, und gerade deshalb haben Dämonen, Alte Götter und Drachen immer wieder versucht, sie an sich zu reißen.
+
+Die Landschaften wechseln oft abrupt: Schneebedeckte Gipfel liegen gleich neben Dschungeln, Wüsten neben dunklen Wäldern. Die Östlichen Königreiche erinnern an das alte Europa, mit Burgen, Bauernland und Bergen. Kalimdor ist wilder, mit Steppen, Urwäldern und Wüsten. Nordend ist ein Land aus Eis.
+
+## Kontinente und Länder
+- **Östliche Königreiche:** Heimat der Menschen, Zwerge und Gnome; im Norden das verseuchte Lordaeron und Quel'Thalas
+- **Kalimdor:** Heimat der Nachtelfen und Tauren, neue Heimat der Horde
+- **Nordend:** eisiges Land im Norden, Sitz des Lichkönigs
+- **Ferne Länder:** Pandaria, Zandalar, Kul Tiras, die Verheerten Inseln und das unterirdische Khaz Algar sind erst wenigen bekannt (siehe „Chromies Zeitlinie“)
+
+## Geschichte in Kürze
+- **Urzeit:** Die Alten Götter und Elementarfürsten herrschten über eine wilde Welt, bis die Titanen kamen, die Alten Götter tief unter die Erde verbannten und die Welt ordneten. Fünf große Drachen wurden zu ihren Wächtern.
+- **Die alten Reiche:** Trolle gründeten die ersten großen Reiche. Später stiegen die Nachtelfen am Brunnen der Ewigkeit zur Weltmacht auf.
+- **Krieg der Ahnen:** Die Magie der Nachtelfen lockte die Brennende Legion an. Am Ende des Krieges zerbrach der Brunnen, und der einzige Urkontinent riss auseinander.
+- **Die Orckriege:** Vor rund drei Jahrzehnten kamen die Orcs durch das Dunkle Portal. Nach zwei Kriegen wurden sie besiegt und in Lager gesperrt.
+- **Der Dritte Krieg:** Die Geißel überrannte Lordaeron, die Legion kehrte zurück. Menschen, Orcs und Nachtelfen besiegten sie gemeinsam am Berg Hyjal.
+- **Heute:** Ein brüchiger Frieden zwischen Allianz und Horde, während alte Feinde wieder erwachen.
+
+## Was die Gruppe über Azeroth weiß
+- `, "Übersichtseintrag für die ganze Welt. Ein gutes Titelbild ist eine Weltkarte; mit „Als Karte“ wird sie zoombar.\n\nDie Zeitangabe „vor rund drei Jahrzehnten“ für das Dunkle Portal ist bewusst grob gehalten, damit du die genaue Jahreszahl selbst festlegen kannst."),
+  note: "Text für deinen Eintrag „Azeroth“, in eigenen Worten nach WoWWiki (Stand Classic, Chromies Zeitlinie), mit Quelle. Titelbild, Freigabe („für alle“) und Verknüpfungen bleiben erhalten." },
+
 // ---------- Lore ----------
 
 { ...item("claude-lore-chromies-zeitlinie", "lore", "Chromies Zeitlinie", "", `## Auf einen Blick
