@@ -300,7 +300,8 @@ Am Ende des Dritten Krieges griff die Brennende Legion unter Archimonde den Berg
 ## Was die Gruppe über den Ort weiß
 - `, "In Classic ist der Berg für Reisende weitgehend gesperrt; Wächter der Nachtelfen und Druiden lassen niemanden durch. Gut für eine besondere Queste, eine Vision oder als Ort, von dem man nur erzählt."),
 
-item("claude-ort-durotar", "ort", "Durotar", "Durotar", `## Auf einen Blick
+// Ersetzt den selbst angelegten Durotar-Eintrag der Spielleitung (gleiche ID), damit Titelbild, Musik und Freigabe bleiben
+{ ...item("emx55icc56saucy", "ort", "Durotar", "Durotar", `## Auf einen Blick
 - **Region:** Ostküste Zentralkalimdors
 - **Kontrolle:** Horde
 - **Bekannt für:** Heimat der Orcs, Hauptstadt Orgrimmar
@@ -318,6 +319,7 @@ Gefahren gibt es genug: Skorpide, Raptoren und Stacheleber, im Süden Überreste
 
 ## Was die Gruppe über den Ort weiß
 - `, "Klassisches Startgebiet für Horde-Gruppen. Abenteuerideen: Zalazane auf den Echoinseln, Spione der Brennenden Klinge in der Höhle bei Klingenhügel, Kul'Tiras-Überreste in der Tiragardefeste."),
+  note: "Überarbeitet deinen eigenen Durotar-Eintrag: gleicher Aufbau wie die anderen Orte, in eigenen Worten statt aus WoWWiki kopiert, Stand WoW Classic (ohne Cataclysm-Überschwemmungen), mit Quelle. Titelbild, Musik und Freigabe („für alle“) bleiben erhalten." },
 
 item("claude-ort-orgrimmar", "ort", "Orgrimmar", "Orgrimmar", `## Auf einen Blick
 - **Region:** Norden Durotars, am Fuß der Berge zur Grenze nach Azshara
