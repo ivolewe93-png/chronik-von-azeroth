@@ -353,5 +353,64 @@ Nach dem Dritten Krieg sicherte Thrall Theramore Frieden zu. Seitdem ist die Sta
 - Jaina Prachtmeer (Herrscherin)
 
 ## Was die Gruppe über den Ort weiß
-- `, "In den Düstermarschen ringsum lauern Sumpfbewohner, Oger und der Hort des schwarzen Drachen Onyxia. Theramore ist ein guter Ort für Intrigen zwischen Friedensbefürwortern und Hardlinern (Reste der Prachtmeer-Loyalisten).")
+- `, "In den Düstermarschen ringsum lauern Sumpfbewohner, Oger und der Hort des schwarzen Drachen Onyxia. Theramore ist ein guter Ort für Intrigen zwischen Friedensbefürwortern und Hardlinern (Reste der Prachtmeer-Loyalisten)."),
+// ---------- Fraktionen ----------
+
+item("claude-fraktion-horde", "fraktion", "Horde", "Horde", `## Auf einen Blick
+- **Anführung:** Kriegshäuptling Thrall
+- **Hauptstadt:** Orgrimmar in Durotar
+- **Völker:** Orcs, Dunkelspeertrolle, Tauren und die Verlassenen
+- **Weitere Städte:** Donnerfels (Tauren), Unterstadt (Verlassene), Dorf Sen'jin (Trolle)
+- **Farben und Zeichen:** Rot und Schwarz, das Zeichen der Horde auf rotem Grund
+- **Schlachtruf:** „Für die Horde!“, auf Orcisch „Lok'tar ogar!“ („Sieg oder Tod!“)
+
+## Herkunft
+Die erste Horde war ein Werkzeug der Dämonen. Der Hexenmeister Gul'dan vereinte die Orcs auf Draenor, verdarb sie mit Dämonenblut und führte sie durch das Dunkle Portal nach Azeroth. Im Ersten Krieg fiel Sturmwind, im Zweiten Krieg wurde die Horde von der Allianz geschlagen. Die meisten Orcs verbrachten die folgenden Jahre in Internierungslagern.
+
+## Die neue Horde
+Thrall befreite die Orcs aus den Lagern und formte aus ihnen eine neue Horde, die sich auf die alten Wege der Schamanen besinnt statt auf die Magie der Dämonen. Er führte sie nach Kalimdor, wo sich ihr die Dunkelspeertrolle und die Tauren anschlossen. Nach dem Sieg am Berg Hyjal gründeten die Orcs Durotar und Orgrimmar.
+
+Zuletzt trat die Horde in ein Bündnis mit den Verlassenen, Untoten, die sich vom Lichkönig losgesagt haben und unter Sylvanas Windläufer in den Ruinen Lordaerons leben. Viele in der Horde trauen ihnen nicht.
+
+## Heute
+Die Horde ist kein Reich, sondern ein Bund von Völkern, die die Not zusammengeschweißt hat. Was sie eint, sind Ehre, Freiheit und das Gefühl, von der Welt verstoßen worden zu sein. Der Frieden mit der Allianz ist brüchig. Gekämpft wird vor allem in Eschental, im Brachland und im Alteractal.
+
+## Wichtige Personen
+- Thrall (Kriegshäuptling, Orcs)
+- Vol'jin (Dunkelspeertrolle)
+- Cairne Bluthuf (Tauren)
+- Sylvanas Windläufer (Verlassene)
+- Drek'Thar (Frostwolfclan)
+
+## Was die Gruppe über die Horde weiß
+- `, "Zeitstand: WoW Classic. Blutelfen, Goblins und Pandaren gehören erst später zur Horde, Garrosh als Kriegshäuptling ebenso.\n\nInnere Konflikte als Spielstoff: Misstrauen gegen die Verlassene (was forschen ihre Apotheker wirklich?), die Brennende Klinge in Orgrimmar, die Grimmtotem-Tauren gegen Cairne, Zalazane auf den Echoinseln.\n\nFür Allianz-Figuren gilt die Horde meist schlicht als „die Orcs“: Monster, die Sturmwind niedergebrannt haben."),
+
+item("claude-fraktion-allianz", "fraktion", "Allianz", "Allianz", `## Auf einen Blick
+- **Anführung:** das Königreich Sturmwind. König Varian Wrynn ist verschollen; für den jungen König Anduin regiert Hochlord Bolvar Fordragon.
+- **Hauptstädte:** Sturmwind (Menschen), Eisenschmiede (Zwerge und Gnome), Darnassus (Nachtelfen)
+- **Völker:** Menschen, Zwerge, Gnome und Nachtelfen
+- **Verbündete:** Theramore unter Jaina Prachtmeer
+- **Farben und Zeichen:** Blau und Gold, der Löwe von Sturmwind
+- **Schlachtruf:** „Für die Allianz!“
+
+## Herkunft
+Als die Horde im Ersten Krieg Sturmwind zerstörte, flohen die Überlebenden nach Norden. Unter dem Eindruck der Gefahr schlossen sich die Menschenkönigreiche, die Zwerge, die Gnome und die Hochelfen zur Allianz von Lordaeron zusammen. Sie besiegte die Horde im Zweiten Krieg und sperrte die Orcs in Lager.
+
+Danach zerbrach das Bündnis an Streit um Geld und Macht. Im Dritten Krieg fiel Lordaeron an die Geißel der Untoten, und auch die Hochelfen von Quel'Thalas wurden fast ausgelöscht.
+
+## Die Allianz heute
+Das wiederaufgebaute Sturmwind ist das neue Herz der Allianz. Mit ihm verbunden sind die Zwerge von Eisenschmiede, die Gnome, die ihre Stadt Gnomeregan verloren haben, und neuerdings die Nachtelfen, die nach dem Dritten Krieg ihre lange Abgeschiedenheit aufgegeben haben. Zusammengehalten wird der Bund vom Glauben an das Licht und der Erinnerung an die Kriege gegen die Orcs.
+
+Viele Bürger sehen in der Horde nach wie vor den Feind. Dazu kommen Probleme im eigenen Land: Die Defias-Bruderschaft treibt in Westfall ihr Unwesen, Orcs der Schwarzfelsspitze bedrohen das Rotkammgebirge, und im Norden breitet sich die Geißel aus.
+
+## Wichtige Personen
+- Bolvar Fordragon (Regent von Sturmwind)
+- Anduin Wrynn (junger König von Sturmwind)
+- Magni Bronzebart (König der Zwerge in Eisenschmiede)
+- Hochtüftler Mekkadrill (Anführer der Gnome)
+- Tyrande Wisperwind (Hohepriesterin der Nachtelfen in Darnassus)
+- Jaina Prachtmeer (Herrscherin von Theramore)
+
+## Was die Gruppe über die Allianz weiß
+- `, "Zeitstand: WoW Classic. Draenei, Worgen und Pandaren gehören erst später zur Allianz; Varian Wrynn taucht erst nach Classic wieder auf.\n\nGeheimnis für die DM: Lady Katrana Prestor, eine einflussreiche Beraterin am Hof von Sturmwind, ist in Wahrheit der schwarze Drache Onyxia. Sie lenkt den Adel und ist mitverantwortlich dafür, dass Varian verschwunden ist.\n\nKonfliktstoff: Die Steinmetze, die Sturmwind wiederaufgebaut haben, wurden um ihren Lohn betrogen und gründeten die Defias-Bruderschaft."),
 ];
