@@ -21,12 +21,13 @@
 const WIKI = "https://wowwiki.fandom.com/de/wiki/";
 const src = (title, page) => [{ title: "WoWWiki (Fandom): " + title, url: WIKI + page, license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic" }];
 const NOTE_NEW = "Neuer Eintrag aus der Thrall-Reihe, in eigenen Worten zusammengefasst (Stand WoW Classic). Quelle ist hinterlegt. Wird beim Übernehmen erst nur für dich sichtbar.";
+const SRC_CHROMIE = (title, page) => src(title, page).map(x => ({ ...x, note: "Zusammenfassung in eigenen Worten, Stand WoW Classic (Chromies Zeitlinie)" }));
 const item = (id, cat, title, page, body, dm_note) => ({ id, version: 1, prepared: "2026-12-01", cat, title, body, dm_note, note: NOTE_NEW, sources: src(title, page) });
 
 export const INBOX = [
 {
  id: "claude-npc-thrall",
- version: 2,
+ version: 3,
  prepared: "2026-12-01",
  cat: "npc",
  title: "Thrall",
@@ -53,15 +54,15 @@ Einer Vision folgend brach Thrall mit der neuen Horde über das Meer nach Kalimd
 Danach gründete Thrall das karge Land **Durotar**, benannt nach seinem Vater, und die Hauptstadt **Orgrimmar**, benannt nach Orgrim Schicksalshammer. Mit Jaina Prachtmeer in Theramore schloss er einen Frieden. Dieser hielt sogar, als Jainas Vater, Großadmiral Daelin Prachtmeer, mit seiner Flotte Durotar angriff und dabei fiel.
 
 ## Die Horde heute
-Thrall regiert von Orgrimmar aus eine Horde aus Orcs, Trollen, Tauren und, in einem eher widerwilligen Bündnis, den Verlassenen aus Lordaeron. Sein Frieden mit der Allianz ist brüchig: In Eschental geraten Orcs und Nachtelfen wegen des Holzschlags immer wieder aneinander, und im Alteracgebirge kämpfen die Frostwölfe gegen die Zwerge des Sturmlanzenclans. Im Inneren bedroht ihn der Kult der Brennenden Klinge, Orcs, die sich erneut den Dämonen verschrieben haben.
+Thrall regiert von Orgrimmar aus eine Horde aus Orcs, Trollen und Tauren. Dazu kommen die Verlassenen aus Lordaeron, mit denen ihn ein eher widerwilliges Bündnis verbindet, die Blutelfen von Silbermond und Völker, die erst vor Kurzem in die Welt getreten sind (siehe „Chromies Zeitlinie“). Sein Frieden mit der Allianz ist brüchig: In Eschental geraten Orcs und Nachtelfen wegen des Holzschlags immer wieder aneinander, und im Alteracgebirge kämpfen die Frostwölfe gegen die Zwerge des Sturmlanzenclans. Im Inneren bedroht ihn der Kult der Brennenden Klinge, Orcs, die sich erneut den Dämonen verschrieben haben.
 
 ## Persönlichkeit
 Thrall gilt als besonnener, ehrenhafter Anführer, der lieber verhandelt als kämpft, im Kampf aber gefürchtet ist. Seine Kindheit unter Menschen gab ihm ein Verständnis für beide Seiten. Viele in der Horde verehren ihn, manche halten ihn für zu nachgiebig gegenüber der Allianz.
 
 ## Was die Gruppe über ihn weiß
 - `,
- dm_note: "Zeitstand: WoW Classic. Alles nach Classic (Nordend, Rücktritt, Garrosh, Irdener Ring, Aggra) ist bewusst weggelassen.\n\nFreigabe-Tipp: Herkunft bis Neue Heimat kennt in der Horde fast jeder. Die Allianz kennt eher die Version „Sklave, der seinen Herrn erschlagen hat“.\n\nIdeen: Eine Audienz in der Festung Grommash ist ein großes Ereignis. Thrall empfängt nur, wer einen guten Grund hat oder sich verdient gemacht hat. Die Brennende Klinge eignet sich als verdeckter Gegner innerhalb Orgrimmars (Flammenschlund unter der Stadt).",
- note: "Überarbeitet (Version 2): Die Geschichte endet jetzt mit WoW Classic. „Spätere Jahre“ und der Irdene Ring sind raus, neu ist „Die Horde heute“. Achtung: Beim Übernehmen wird der Text ersetzt, auch eigene Notizen unter „Was die Gruppe über ihn weiß“. Sichtbarkeit und Bilder bleiben.",
+ dm_note: "Zeitstand: WoW Classic in Chromies Zeitlinie (siehe Lore-Eintrag). Alles nach Classic (Nordend, Rücktritt, Garrosh, Irdener Ring, Aggra) ist bewusst weggelassen.\n\nFreigabe-Tipp: Herkunft bis Neue Heimat kennt in der Horde fast jeder. Die Allianz kennt eher die Version „Sklave, der seinen Herrn erschlagen hat“.\n\nIdeen: Eine Audienz in der Festung Grommash ist ein großes Ereignis. Thrall empfängt nur, wer einen guten Grund hat oder sich verdient gemacht hat. Die Brennende Klinge eignet sich als verdeckter Gegner innerhalb Orgrimmars (Flammenschlund unter der Stadt).",
+ note: "Überarbeitet (Version 3): „Die Horde heute“ nennt jetzt auch die neuen Völker aus Chromies Zeitlinie. Achtung: Beim Übernehmen wird der Text ersetzt, auch eigene Notizen unter „Was die Gruppe über ihn weiß“. Sichtbarkeit und Bilder bleiben.",
  sources: src("Thrall", "Thrall")
 },
 
@@ -356,11 +357,11 @@ Nach dem Dritten Krieg sicherte Thrall Theramore Frieden zu. Seitdem ist die Sta
 - `, "In den Düstermarschen ringsum lauern Sumpfbewohner, Oger und der Hort des schwarzen Drachen Onyxia. Theramore ist ein guter Ort für Intrigen zwischen Friedensbefürwortern und Hardlinern (Reste der Prachtmeer-Loyalisten)."),
 // ---------- Fraktionen ----------
 
-item("claude-fraktion-horde", "fraktion", "Horde", "Horde", `## Auf einen Blick
+{ ...item("claude-fraktion-horde", "fraktion", "Horde", "Horde", `## Auf einen Blick
 - **Anführung:** Kriegshäuptling Thrall
 - **Hauptstadt:** Orgrimmar in Durotar
-- **Völker:** Orcs, Dunkelspeertrolle, Tauren und die Verlassenen
-- **Weitere Städte:** Donnerfels (Tauren), Unterstadt (Verlassene), Dorf Sen'jin (Trolle)
+- **Völker:** Orcs, Trolle, Tauren und Verlassene, dazu Blutelfen, Nachtgeborene, Goblins des Bilgewasserkartells, Vulpera, Pandaren der Huojin und Dracthyr der Dunklen Krallen
+- **Weitere Städte:** Donnerfels (Tauren), Unterstadt (Verlassene), Silbermond (Blutelfen), Dorf Sen'jin (Trolle)
 - **Farben und Zeichen:** Rot und Schwarz, das Zeichen der Horde auf rotem Grund
 - **Schlachtruf:** „Für die Horde!“, auf Orcisch „Lok'tar ogar!“ („Sieg oder Tod!“)
 
@@ -370,7 +371,7 @@ Die erste Horde war ein Werkzeug der Dämonen. Der Hexenmeister Gul'dan vereinte
 ## Die neue Horde
 Thrall befreite die Orcs aus den Lagern und formte aus ihnen eine neue Horde, die sich auf die alten Wege der Schamanen besinnt statt auf die Magie der Dämonen. Er führte sie nach Kalimdor, wo sich ihr die Dunkelspeertrolle und die Tauren anschlossen. Nach dem Sieg am Berg Hyjal gründeten die Orcs Durotar und Orgrimmar.
 
-Zuletzt trat die Horde in ein Bündnis mit den Verlassenen, Untoten, die sich vom Lichkönig losgesagt haben und unter Sylvanas Windläufer in den Ruinen Lordaerons leben. Viele in der Horde trauen ihnen nicht.
+Seitdem ist die Horde stetig gewachsen. Die Verlassenen, Untote unter Sylvanas Windläufer, die sich vom Lichkönig losgesagt haben, traten ihr bei. Die Blutelfen von Silbermond, von der Allianz im Stich gelassen, suchten hier neue Verbündete. Dazu kamen Völker, die erst vor Kurzem in die Welt getreten sind: Goblins von Kezan, Wüstenfüchse aus Vol'dun, Nachtgeborene aus Suramar, Pandaren und Dracthyr (siehe „Chromies Zeitlinie“). Nicht alle in der Horde trauen den Neuen.
 
 ## Heute
 Die Horde ist kein Reich, sondern ein Bund von Völkern, die die Not zusammengeschweißt hat. Was sie eint, sind Ehre, Freiheit und das Gefühl, von der Welt verstoßen worden zu sein. Der Frieden mit der Allianz ist brüchig. Gekämpft wird vor allem in Eschental, im Brachland und im Alteractal.
@@ -383,12 +384,14 @@ Die Horde ist kein Reich, sondern ein Bund von Völkern, die die Not zusammenges
 - Drek'Thar (Frostwolfclan)
 
 ## Was die Gruppe über die Horde weiß
-- `, "Zeitstand: WoW Classic. Blutelfen, Goblins und Pandaren gehören erst später zur Horde, Garrosh als Kriegshäuptling ebenso.\n\nInnere Konflikte als Spielstoff: Misstrauen gegen die Verlassene (was forschen ihre Apotheker wirklich?), die Brennende Klinge in Orgrimmar, die Grimmtotem-Tauren gegen Cairne, Zalazane auf den Echoinseln.\n\nFür Allianz-Figuren gilt die Horde meist schlicht als „die Orcs“: Monster, die Sturmwind niedergebrannt haben."),
+- `, "Zeitstand: WoW Classic in Chromies Zeitlinie (siehe Lore-Eintrag). Garrosh als Kriegshäuptling, der Cataclysmus usw. liegen noch in der Zukunft.\n\nInnere Konflikte als Spielstoff: Misstrauen gegen die Verlassenen (was forschen ihre Apotheker wirklich?), alte Orcs gegen die eitlen Blutelfen, Goblins, die nur ihr eigenes Geschäft kennen, die Brennende Klinge in Orgrimmar, die Grimmtotem-Tauren gegen Cairne, Zalazane auf den Echoinseln.\n\nFür Allianz-Figuren gilt die Horde meist schlicht als „die Orcs“: Monster, die Sturmwind niedergebrannt haben."),
+  version: 2, sources: SRC_CHROMIE("Horde", "Horde"),
+  note: "Überarbeitet (Version 2): Völkerliste passend zu allen spielbaren Völkern aus dem Buch (Chromies Zeitlinie). Beim Übernehmen wird der Text ersetzt, auch eigene Notizen." },
 
-item("claude-fraktion-allianz", "fraktion", "Allianz", "Allianz", `## Auf einen Blick
+{ ...item("claude-fraktion-allianz", "fraktion", "Allianz", "Allianz", `## Auf einen Blick
 - **Anführung:** das Königreich Sturmwind. König Varian Wrynn ist verschollen; für den jungen König Anduin regiert Hochlord Bolvar Fordragon.
-- **Hauptstädte:** Sturmwind (Menschen), Eisenschmiede (Zwerge und Gnome), Darnassus (Nachtelfen)
-- **Völker:** Menschen, Zwerge, Gnome und Nachtelfen
+- **Hauptstädte:** Sturmwind (Menschen), Eisenschmiede (Zwerge und Gnome), Darnassus (Nachtelfen), die Exodar (Draenei)
+- **Völker:** Menschen, Zwerge, Gnome und Nachtelfen, dazu Hochelfen, Leerenelfen, Mechagnome, Draenei, Worgen aus Gilneas, Pandaren der Tushui und Dracthyr der Obsidianwächter
 - **Verbündete:** Theramore unter Jaina Prachtmeer
 - **Farben und Zeichen:** Blau und Gold, der Löwe von Sturmwind
 - **Schlachtruf:** „Für die Allianz!“
@@ -396,10 +399,12 @@ item("claude-fraktion-allianz", "fraktion", "Allianz", "Allianz", `## Auf einen 
 ## Herkunft
 Als die Horde im Ersten Krieg Sturmwind zerstörte, flohen die Überlebenden nach Norden. Unter dem Eindruck der Gefahr schlossen sich die Menschenkönigreiche, die Zwerge, die Gnome und die Hochelfen zur Allianz von Lordaeron zusammen. Sie besiegte die Horde im Zweiten Krieg und sperrte die Orcs in Lager.
 
-Danach zerbrach das Bündnis an Streit um Geld und Macht. Im Dritten Krieg fiel Lordaeron an die Geißel der Untoten, und auch die Hochelfen von Quel'Thalas wurden fast ausgelöscht.
+Danach zerbrach das Bündnis an Streit um Geld und Macht. Im Dritten Krieg fiel Lordaeron an die Geißel der Untoten, und auch Quel'Thalas, die Heimat der Hochelfen, wurde verwüstet.
 
 ## Die Allianz heute
-Das wiederaufgebaute Sturmwind ist das neue Herz der Allianz. Mit ihm verbunden sind die Zwerge von Eisenschmiede, die Gnome, die ihre Stadt Gnomeregan verloren haben, und neuerdings die Nachtelfen, die nach dem Dritten Krieg ihre lange Abgeschiedenheit aufgegeben haben. Zusammengehalten wird der Bund vom Glauben an das Licht und der Erinnerung an die Kriege gegen die Orcs.
+Das wiederaufgebaute Sturmwind ist das neue Herz der Allianz. Mit ihm verbunden sind die Zwerge von Eisenschmiede, die Gnome, die ihre Stadt Gnomeregan verloren haben, und die Nachtelfen, die nach dem Dritten Krieg ihre lange Abgeschiedenheit aufgegeben haben. Die Hochelfen, die der Allianz treu blieben, kämpfen weiter an ihrer Seite.
+
+Auch neue Verbündete sind gekommen: die Draenei, deren Schiff, die Exodar, vor der Küste Kalimdors abgestürzt ist, die verfluchten Worgen aus dem abgeschotteten Gilneas, die Mechagnome von der Insel Mechagon, Pandaren und Dracthyr (siehe „Chromies Zeitlinie“). Zusammengehalten wird der Bund vom Glauben an das Licht und der Erinnerung an die Kriege gegen die Orcs.
 
 Viele Bürger sehen in der Horde nach wie vor den Feind. Dazu kommen Probleme im eigenen Land: Die Defias-Bruderschaft treibt in Westfall ihr Unwesen, Orcs der Schwarzfelsspitze bedrohen das Rotkammgebirge, und im Norden breitet sich die Geißel aus.
 
@@ -409,8 +414,59 @@ Viele Bürger sehen in der Horde nach wie vor den Feind. Dazu kommen Probleme im
 - Magni Bronzebart (König der Zwerge in Eisenschmiede)
 - Hochtüftler Mekkadrill (Anführer der Gnome)
 - Tyrande Wisperwind (Hohepriesterin der Nachtelfen in Darnassus)
+- Velen (Prophet der Draenei)
 - Jaina Prachtmeer (Herrscherin von Theramore)
 
 ## Was die Gruppe über die Allianz weiß
-- `, "Zeitstand: WoW Classic. Draenei, Worgen und Pandaren gehören erst später zur Allianz; Varian Wrynn taucht erst nach Classic wieder auf.\n\nGeheimnis für die DM: Lady Katrana Prestor, eine einflussreiche Beraterin am Hof von Sturmwind, ist in Wahrheit der schwarze Drache Onyxia. Sie lenkt den Adel und ist mitverantwortlich dafür, dass Varian verschwunden ist.\n\nKonfliktstoff: Die Steinmetze, die Sturmwind wiederaufgebaut haben, wurden um ihren Lohn betrogen und gründeten die Defias-Bruderschaft."),
+- `, "Zeitstand: WoW Classic in Chromies Zeitlinie (siehe Lore-Eintrag). Varian Wrynn taucht erst später wieder auf.\n\nGeheimnis für die DM: Lady Katrana Prestor, eine einflussreiche Beraterin am Hof von Sturmwind, ist in Wahrheit der schwarze Drache Onyxia. Sie lenkt den Adel und ist mitverantwortlich dafür, dass Varian verschwunden ist.\n\nKonfliktstoff: Die Steinmetze, die Sturmwind wiederaufgebaut haben, wurden um ihren Lohn betrogen und gründeten die Defias-Bruderschaft. Viele Menschen misstrauen den Worgen (Fluch!) und den Leerenelfen (Leerenmagie)."),
+  version: 2, sources: SRC_CHROMIE("Allianz", "Allianz"),
+  note: "Überarbeitet (Version 2): Völkerliste passend zu allen spielbaren Völkern aus dem Buch (Chromies Zeitlinie). Beim Übernehmen wird der Text ersetzt, auch eigene Notizen." },
+
+// ---------- Lore ----------
+
+{ ...item("claude-lore-chromies-zeitlinie", "lore", "Chromies Zeitlinie", "", `## Auf einen Blick
+- **Was:** die Version von Azeroth, in der unsere Kampagne spielt
+- **Zeit:** einige Jahre nach dem Dritten Krieg. Thrall herrscht in Orgrimmar, Sturmwind ist wiederaufgebaut, der Lichkönig wartet im eisigen Nordend.
+- **Besonderheit:** Völker, die sonst noch verborgen wären, sind bereits in die Welt getreten.
+- **Hüterin:** Chromie, eine Bronzedrachin, die gern die Gestalt einer Gnomin annimmt
+
+## Was anders ist
+Der Bronzedrachenschwarm wacht über die Zeit. Chromie, eine seiner eigenwilligsten Hüterinnen, hat einen Strang der Geschichte bewusst „verknotet“: In diesem Azeroth sind Mauern früher gefallen, Nebel früher gewichen und uralte Schläfer früher erwacht. Darum begegnet man auf den Straßen von Sturmwind und Orgrimmar Völkern, von denen die Gelehrten vor wenigen Jahren noch nichts wussten.
+
+Für die meisten Bewohner ist das einfach die Welt, wie sie ist. Nur wenige ahnen, dass die Zeit hier anders verläuft.
+
+## Die Völker dieser Zeit
+**Seit Langem bekannt**
+- **Menschen, Zwerge und Gnome:** Kern der Allianz. Die Gnome haben ihre Stadt Gnomeregan verloren und leben in Eisenschmiede.
+- **Nachtelfen:** haben nach dem Dritten Krieg ihre Abgeschiedenheit aufgegeben und sich der Allianz angeschlossen.
+- **Hochelfen:** die Elfen von Quel'Thalas, die der Allianz treu geblieben sind.
+- **Orcs, Trolle und Tauren:** Kern der Horde unter Thrall.
+- **Verlassene:** Untote, die sich vom Lichkönig befreit haben, mit Unterstadt in den Ruinen Lordaerons.
+- **Blutelfen:** die Überlebenden von Quel'Thalas, die in Silbermond wieder aufbauen und sich der Horde zugewandt haben.
+- **Goblins:** Händler aus allen Ecken der Welt. Das Dampfdruckkartell (Beutebucht, Ratschet, Gadgetzan) bleibt neutral, das Bilgewasserkartell steht zur Horde.
+
+**Neu in der Welt**
+- **Draenei:** Flüchtlinge vor der Brennenden Legion. Ihr Kristallschiff, die Exodar, ist auf den Azurmythosinseln abgestürzt. Sie stehen zur Allianz.
+- **Worgen:** Die Bewohner von Gilneas haben sich lange hinter einer gewaltigen Mauer verschanzt. Ein Fluch hat viele in Wolfsmenschen verwandelt. Jetzt ist die Mauer offen, und Gilneas sucht Anschluss an die Allianz.
+- **Nachtgeborene:** Elfen aus der Stadt Suramar, die zehntausend Jahre unter einer Schutzkuppel lebten. Sie haben sich der Horde angeschlossen.
+- **Leerenelfen:** Blutelfen, die die Magie der Leere erforschten und dafür verstoßen wurden. Die Allianz hat sie aufgenommen.
+- **Mechagnome:** Gnome, die sich mit Maschinenteilen verbessert haben, von der Insel Mechagon. Sie stehen zur Allianz.
+- **Pandaren:** ein friedliebendes Bärenvolk, dessen Heimat lange in Nebeln verborgen lag. Die Huojin (Tat und Leidenschaft) gingen zur Horde, die Tushui (Pflicht und Besonnenheit) zur Allianz.
+- **Vulpera:** Wüstenfüchse aus Vol'dun auf dem fernen Kontinent Zandalar, findige Karawanenleute. Sie sind mit der Horde verbündet.
+- **Dracthyr:** Drachenwesen mit menschenähnlicher Gestalt, die vor langer Zeit erschaffen und versiegelt wurden und nun erwacht sind. Die Dunklen Krallen stehen zur Horde, die Obsidianwächter zur Allianz, andere Weyrn zu niemandem.
+- **Irdene:** von den Titanen geschaffene Steinwesen aus den Tiefen von Khaz Algar, die aus langem Schlaf erwacht sind. Sie gehören keiner Seite an.
+- **Haranir:** ein altes, verborgenes Volk aus Harandar, eng mit den Wurzeln des Weltenbaums verbunden. Sie gehören keiner Seite an.
+
+## Die großen Bedrohungen
+- **Horde gegen Allianz:** brüchiger Frieden, offene Kämpfe in Eschental, im Brachland und im Alteractal
+- **Die Geißel:** die Untotenheere des Lichkönigs in den Pestländern, angeführt vom Lich Kel'Thuzad
+- **Die Elementarfürsten:** Ragnaros, Herr des Feuers, ist im Schwarzfels erwacht
+- **Die Drachenschwärme:** der schwarze Schwarm um Nefarian und Onyxia schmiedet Intrigen
+- **Die Alten Götter:** in den Wüsten von Silithus regt sich C'Thun
+- **Die Brennende Legion:** Reste ihrer Dämonen in Teufelswald und Azshara und der Kult der Brennenden Klinge
+
+## Was die Gruppe über diese Zeitlinie weiß
+- `, "So ist das gedacht: Das D&D-WoW-Buch wird von Chromie eingeleitet, die eine eigene „Was-wäre-wenn“-Zeitlinie anbietet, die die Spielleitung frei gestalten darf. Hier: Weltlage WoW Classic, aber alle 16 spielbaren Völker des Buchs sind schon da.\n\nWie viel die Spielenden vom Zeitknoten wissen, entscheidest du. Für Bewohner ist es einfach die Welt. Chromie selbst kann als Auftraggeberin auftauchen (etwa in Andorhal, Pestländer, oder in den Höhlen der Zeit in Tanaris).\n\nKlassen aus späteren Epochen: Todesritter sind Ritter, die sich aus dem Bann des Lichkönigs gelöst haben (selten, gefürchtet, misstrauisch beäugt). Dämonenjäger sind Illidaris Elfen, die seit dem Dritten Krieg existieren. Rufervolk (Evoker) gibt es nur unter den Dracthyr.\n\nDie Bedrohungen entsprechen den Konfliktbögen aus Kapitel 6 des Buchs. Das Buch empfiehlt, wenige davon für die Kampagne auszuwählen."),
+  sources: [{ title: "D&D World of Warcraft (Wizards of the Coast, 2026): Einleitung, Kapitel 2 und 6", url: "", license: "", note: "Grundidee der Chromie-Zeitlinie und Völkerliste; Ausgestaltung eigene Worte" }],
+  note: "Neuer Lore-Eintrag: erklärt, warum in unserer Classic-Welt alle spielbaren Völker aus dem Buch schon vorkommen, und nennt die großen Bedrohungen. Wird beim Übernehmen erst nur für dich sichtbar." }
 ];
