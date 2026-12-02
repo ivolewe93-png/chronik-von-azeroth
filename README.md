@@ -161,7 +161,7 @@ Die Charaktererstellung beim Einstieg und die Seite „Charakter“ sind abgesch
 Wieder einschalten: in `public/app.js` `const FEATURES = { charCreator: false }` auf `true` setzen. Der gesamte Code (Einstieg, Charakterbogen, Regeldaten) ist unverändert vorhanden.
 
 ## Charakterbogen (freischaltbar)
-Der Charakterbogen ist ein fester Eintrag „Charakterbogen“ (Kategorie Regeln, ID `feature-charakter`). Seine Sichtbarkeit steuert, wer den Charakter-Helfer nutzen darf: Nur DM, für alle, mit Kapitel oder für einzelne Spielende. Der Eintrag lässt sich nicht löschen.
+Freischalten unter „Spielende“ (für niemanden / für alle / für einzelne) oder im Profil einer Person. Wer freigeschaltet ist, sieht auf „Mein Abenteuer“ die Kachel „Charakter“. Intern steckt dahinter der versteckte Eintrag `feature-charakter` (taucht nirgends im Wiki auf, API `dm/charfeature`).
 Unter „Mein Abenteuer“ → „Charakter“ → „Charakterbogen drucken“ (bzw. für die Spielleitung im Spielerprofil) gibt es einen zweiseitigen A4-Bogen nach dem Aufbau des D&D-Bogens 2024, vorausgefüllt mit allem, was der Helfer kennt.
 
 ## Spieltisch (nur Spielleitung)
@@ -172,3 +172,6 @@ Unter „Mein Abenteuer“ → „Charakter“ → „Charakterbogen drucken“ 
 - links die Gruppe mit TP, RK, passiver Wahrnehmung/Nachforschung/Motiv erkennen (10 + Modifikator, per Klick anpassbar), Zuständen, Erschöpfung, Konzentration und Inspiration (gespeichert in `settings.party`, bleibt über Sessions hinweg),
 - rechts der Ablauf: Event/Encounter starten, darin arbeiten (Encounter mit eingebautem Initiative-Tracker und „Kampf vorbereiten“), dann „Abschließen“ (mit kurzem Ergebnis) oder „Pausieren“.
 Alles wird sofort gespeichert. Während eine Session läuft, zeigt die obere Leiste „● Live …“; darüber kommt man aus jedem Bereich zurück, der Encounter-Stand bleibt erhalten. Es läuft immer höchstens eine Session.
+
+## Posteingang: Monsterbögen
+Ein Posteingangs-Eintrag mit `type: "monster"` und `monster: {…}` landet beim Übernehmen in Spieltisch → Monster (gleiche ID wird ersetzt, eigene Notizen bleiben).

@@ -657,5 +657,21 @@ Für die meisten Bewohner ist das einfach die Welt, wie sie ist. Nur wenige ahne
 ## Was die Gruppe über diese Zeitlinie weiß
 - `, "So ist das gedacht: Das D&D-WoW-Buch wird von Chromie eingeleitet, die eine eigene „Was-wäre-wenn“-Zeitlinie anbietet, die die Spielleitung frei gestalten darf. Hier: Weltlage WoW Classic, aber alle 16 spielbaren Völker des Buchs sind schon da.\n\nWie viel die Spielenden vom Zeitknoten wissen, entscheidest du. Für Bewohner ist es einfach die Welt. Chromie selbst kann als Auftraggeberin auftauchen (etwa in Andorhal, Pestländer, oder in den Höhlen der Zeit in Tanaris).\n\nKlassen aus späteren Epochen: Todesritter sind Ritter, die sich aus dem Bann des Lichkönigs gelöst haben (selten, gefürchtet, misstrauisch beäugt). Dämonenjäger sind Illidaris Elfen, die seit dem Dritten Krieg existieren. Rufervolk (Evoker) gibt es nur unter den Dracthyr.\n\nDie Bedrohungen entsprechen den Konfliktbögen aus Kapitel 6 des Buchs. Das Buch empfiehlt, wenige davon für die Kampagne auszuwählen."),
   sources: [{ title: "D&D World of Warcraft (Wizards of the Coast, 2026): Einleitung, Kapitel 2 und 6", url: "", license: "", note: "Grundidee der Chromie-Zeitlinie und Völkerliste; Ausgestaltung eigene Worte" }],
-  note: "Neuer Lore-Eintrag: erklärt, warum in unserer Classic-Welt alle spielbaren Völker aus dem Buch schon vorkommen, und nennt die großen Bedrohungen. Wird beim Übernehmen erst nur für dich sichtbar." }
+  note: "Neuer Lore-Eintrag: erklärt, warum in unserer Classic-Welt alle spielbaren Völker aus dem Buch schon vorkommen, und nennt die großen Bedrohungen. Wird beim Übernehmen erst nur für dich sichtbar." },
+// ---------- Monster (landen beim Übernehmen in Spieltisch → Monster, nicht im Wiki) ----------
+{
+ id: "claude-monster-monstrositaet", type: "monster", version: 1, prepared: "2026-12-02",
+ title: "Monstrosität (Abomination)",
+ note: "Erster Monsterbogen: eigene D&D-Umsetzung der Monstrosität der Geißel (HG 5, gut für eine Gruppe der Stufe 4–5). Nicht aus dem Buch abgeschrieben, sondern selbst entworfen. Landet beim Übernehmen unter Spieltisch → Monster.",
+ monster: {
+  id: "monstrositaet", group: "Geißel", name: "Monstrosität",
+  kind: "Großer Untoter, neutral böse",
+  ac: "13 (natürliche Rüstung)", hp: "126 (12W10 + 60)", hpAvg: 126, speed: "6 m", init: "−2", cr: "5 (1.800 EP; ÜB +3)",
+  ab: { str: 20, dex: 7, con: 20, int: 5, wis: 8, cha: 5 },
+  extra: "**Rettungswürfe** Stä +8, Kon +8\n**Resistenzen** Nekrotisch\n**Immunitäten** Gift; Bezaubert, Erschöpfung, Verängstigt, Vergiftet\n**Sinne** Dunkelsicht 18 m, Passive Wahrnehmung 9\n**Sprachen** versteht die Befehle ihres Schöpfers, spricht aber nicht",
+  traits: "**Pesthauch.** Jede Kreatur, die ihren Zug im Umkreis von 1,5 m um die Monstrosität beginnt, muss einen Konstitutionsrettungswurf gegen SG 15 bestehen. Bei einem Fehlschlag erleidet sie 5 (2W4) Giftschaden und ist bis zum Beginn ihres nächsten Zuges vergiftet. Untote sind dagegen immun.\n\n**Zusammengenäht.** Wenn die Monstrosität Hiebschaden erleidet und danach mehr als 0 TP hat, quellen Eingeweide aus den Nähten: Bis zum Ende ihres nächsten Zuges ist der Boden im Umkreis von 1,5 m schwieriges Gelände.\n\n**Platzende Nähte.** Sinkt die Monstrosität auf 0 TP, platzt sie. Jede Kreatur im Umkreis von 3 m muss einen Geschicklichkeitsrettungswurf gegen SG 15 ablegen und erleidet bei einem Fehlschlag 14 (4W6) Giftschaden, bei einem Erfolg die Hälfte.",
+  actions: "**Mehrfachangriff.** Die Monstrosität macht zwei Angriffe mit dem Hackbeil.\n\n**Hackbeil.** *Nahkampfangriff:* +8, Reichweite 1,5 m. *Treffer:* 16 (2W10 + 5) Hiebschaden.\n\n**Fleischerhaken (Aufladung 5–6).** *Fernkampfangriff:* +8, Reichweite 9 m. *Treffer:* 12 (2W6 + 5) Stichschaden, und ein höchstens großes Ziel wird bis zu 9 m in einer geraden Linie zur Monstrosität gezogen. Danach kann sie als Bonusaktion einmal mit dem Hackbeil angreifen.\n\n**Fäulnisrülpser (Aufladung 6).** Die Monstrosität stößt einen Kegel von 4,5 m aus fauligem Gas aus. Jede Kreatur darin muss einen Konstitutionsrettungswurf gegen SG 15 ablegen. *Fehlschlag:* 18 (4W8) Giftschaden und vergiftet bis zum Ende ihres nächsten Zuges. *Erfolg:* halber Schaden.",
+  notes: "Taktik: stapft geradeaus auf die stärkste Nahkämpferin zu, zieht Fernkämpfer mit dem Haken heran. Mit 1–2 Ghulen oder Skeletten als Begleitung eine harte Begegnung für Stufe 4–5; allein eher mittel. Beute: Seuchenbehälter, rostiges Hackbeil, Zettel mit Befehlen eines Nekromanten (Aufhänger für die Pestländer)."
+ }
+},
 ];

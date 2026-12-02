@@ -684,12 +684,12 @@ async function viewDmInbox(){
   const items = await loadInbox(); setNav();
   const open = items.filter(i=>i.state==="neu"||i.state==="aktualisiert"), rest = items.filter(i=>!open.includes(i));
   const card = (i, act) => `<div class="card inbox-item" id="ib-${i.id}">
-     <div class="spread"><div><span class="pill ${i.state==="neu"?"ch-off":i.state==="aktualisiert"?"pl":i.state==="übernommen"?"all":"dm"}">${i.state}</span> <span class="sub">${catName(i.cat)}${i.prepared?" · vorbereitet "+esc(i.prepared):""}</span><h3>${esc(i.title)}</h3></div>
+     <div class="spread"><div><span class="pill ${i.state==="neu"?"ch-off":i.state==="aktualisiert"?"pl":i.state==="übernommen"?"all":"dm"}">${i.state}</span> <span class="sub">${i.type==="monster"?"Monster":catName(i.cat)}${i.prepared?" · vorbereitet "+esc(i.prepared):""}</span><h3>${esc(i.title)}</h3></div>
       ${act?`<div class="row confirm" data-box="${i.id}"><button class="btn small" data-imp="${i.id}">${i.state==="aktualisiert"?"Aktualisieren":"Übernehmen"}</button><button class="btn ghost small" data-dis="${i.id}">Verwerfen</button></div>`
-        :(i.exists?`<a class="btn ghost small" href="#/dm/eintrag/${i.id}">Eintrag öffnen</a>`:"")}</div>
+        :(i.exists?(i.type==="monster"?`<a class="btn ghost small" href="#/dm/tisch/mon" data-openmon="${esc(i.monster.id)}">Monsterbogen öffnen</a>`:`<a class="btn ghost small" href="#/dm/eintrag/${i.id}">Eintrag öffnen</a>`):"")}</div>
      ${i.note?`<p class="sub">${esc(i.note)}</p>`:""}
      ${act?`<details class="drop"><summary><span class="dt">Inhalt ansehen</span><span class="chev" aria-hidden="true"></span></summary><div class="drop-in">
-        <div class="prose">${md(i.body)||'<p class="sub">Kein Text für Spielende.</p>'}</div>
+        ${i.type==="monster"?statblockHTML(i.monster):`<div class="prose">${md(i.body)||'<p class="sub">Kein Text für Spielende.</p>'}</div>`}
         ${i.sources?.length?`<h4>Quellen</h4>${sourcesHTML(i.sources)}`:""}
         ${i.dm_note?`<fieldset class="secret"><legend>DM-Notiz</legend><div class="prose">${md(i.dm_note)}</div></fieldset>`:""}</div></details>`:""}
    </div>`;
@@ -697,7 +697,8 @@ async function viewDmInbox(){
    <p class="lead">Hier landet, was du mit Claude vorbereitet oder nachbereitet hast: Sessions, NPCs, Orte, Gegenstände. Übernommene Einträge sind zuerst nur für dich sichtbar. Freigeben kannst du sie danach wie gewohnt im Eintrag. Wird ein bereits übernommener Eintrag überarbeitet, erscheint er hier als „aktualisiert“. Sichtbarkeit, Freigaben und Bilder bleiben dabei erhalten.</p>
    ${open.length?`<div class="row" style="margin-bottom:12px"><button class="btn" id="all">Alle ${open.length} übernehmen</button></div><div class="stack">${open.map(i=>card(i,true)).join("")}</div>`:`<div class="card"><p>Keine neuen Einträge. Bereite im Chat mit Claude eine Session vor, dann erscheint sie hier.</p></div>`}
    ${rest.length?`<h2>Erledigt</h2><div class="stack">${rest.map(i=>card(i,false)).join("")}</div>`:""}`;
-  main.querySelectorAll("[data-imp]").forEach(b=>b.onclick=async()=>{ await api("dm/inbox/"+b.dataset.imp+"/import","POST",{}); S.ov=null; toast("Übernommen, nur für dich sichtbar."); viewDmInbox(); });
+  main.querySelectorAll("[data-imp]").forEach(b=>b.onclick=async()=>{ const it=items.find(x=>x.id===b.dataset.imp); await api("dm/inbox/"+b.dataset.imp+"/import","POST",{}); S.ov=null; toast(it?.type==="monster"?"Monsterbogen übernommen (Spieltisch → Monster).":"Übernommen, nur für dich sichtbar."); viewDmInbox(); });
+  main.querySelectorAll("[data-openmon]").forEach(a=>a.onclick=()=>{ TBL.showId=a.dataset.openmon; TBL.editId=null; });
   main.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>confirmInline(main.querySelector(`[data-box="${b.dataset.dis}"]`),"Verwerfen?",async()=>{ await api("dm/inbox/"+b.dataset.dis+"/dismiss","POST",{}); toast("Verworfen."); viewDmInbox(); }));
   const all=$("#all"); if(all) all.onclick=async()=>{ all.disabled=true; for(const i of open) await api("dm/inbox/"+i.id+"/import","POST",{}); S.ov=null; toast(open.length+" Einträge übernommen."); viewDmInbox(); };
 }
@@ -954,6 +955,9 @@ async function viewDmPlayers(){
   const list=[...ov.users].sort((a,b)=>order[a.status]-order[b.status]||a.name.localeCompare(b.name,"de"));
   main.innerHTML = `<p class="crumb">Spielleitung</p><h1>Spielende</h1>
    <p class="lead">Wer sich anmeldet, legt hier ein Konto an und wartet auf deine Freigabe. Pro Person verwaltest du Notizen und Einträge, die nur sie sieht.</p>
+   <div class="card noprint" id="cfbox"><h3>Charakter-Helfer</h3><p class="sub">Wer ihn nutzen darf, sieht auf seiner Startseite „Mein Abenteuer“ die Kachel „Charakter“ und kann dort seinen Charakter anlegen und den Charakterbogen drucken.</p>
+     <div class="row" role="radiogroup" aria-label="Charakter-Helfer freischalten">${[["none","für niemanden"],["all","für alle"],["some","für einzelne"]].map(([v,l])=>`<label class="inl"><input type="radio" name="cfm" value="${v}"> ${l}</label>`).join("")}</div>
+     <div id="cfpl" class="row" style="margin-top:8px"></div></div>
    ${list.length?`<div class="tbl"><table><thead><tr><th>Name</th><th>Status</th><th>Banner</th><th>Charakter</th><th>Zuletzt da</th><th class="noprint"></th></tr></thead><tbody>
    ${list.map(u=>`<tr><td><a href="#/dm/spieler/${encodeURIComponent(u.email)}">${esc(u.name)}</a><br><span class="sub">${esc(u.email)}</span></td><td>${statusPill(u.status)}</td>
      <td>${u.faction?`<span class="pill ${u.faction}">${factionLabel(u.faction)}</span>`:'<span class="sub">–</span>'}</td>
@@ -962,6 +966,14 @@ async function viewDmPlayers(){
      <td class="noprint">${u.status==="pending"?`<button class="btn small" data-approve="${esc(u.email)}">Freigeben</button>`:""}</td></tr>`).join("")}</tbody></table></div>`
    :`<div class="card"><p>Noch niemand hat sich angemeldet. Schicke deinen Spielenden den Link zur Seite. Sie melden sich mit ihrer E-Mail-Adresse an und legen ihr Konto an.</p></div>`}`;
   main.querySelectorAll("[data-approve]").forEach(b=>b.onclick=async()=>{ await api("dm/users/"+encodeURIComponent(b.dataset.approve),"PATCH",{status:"active"}); toast("Freigegeben."); viewDmPlayers(); });
+  let cf = await api("dm/charfeature");
+  const act = list.filter(u=>u.status!=="blocked");
+  const drawCf = () => { main.querySelectorAll('[name="cfm"]').forEach(r=>r.checked = r.value===cf.mode);
+    $("#cfpl").innerHTML = cf.mode==="some" ? (act.map(u=>`<label class="inl"><input type="checkbox" data-cfp="${esc(u.email)}" ${cf.players.includes(u.email)?"checked":""}> ${esc(u.name)}</label>`).join("") || '<span class="sub">Noch keine Spielenden.</span>') : ""; 
+    main.querySelectorAll("[data-cfp]").forEach(c=>c.onchange=()=>save("some", [...main.querySelectorAll("[data-cfp]:checked")].map(x=>x.dataset.cfp))); };
+  const save = async (mode, players) => { cf = await api("dm/charfeature","PUT",{mode, players}); drawCf(); toast(mode==="none"?"Charakter-Helfer gesperrt.":mode==="all"?"Charakter-Helfer für alle freigeschaltet.":"Gespeichert."); };
+  main.querySelectorAll('[name="cfm"]').forEach(r=>r.onchange=()=>{ if(r.value==="some"){ cf.mode="some"; drawCf(); if(cf.players.length) save("some", cf.players); } else save(r.value, []); });
+  drawCf();
 }
 async function viewDmPlayer(email){
   const ov = S.ov || await loadOv();
@@ -971,6 +983,7 @@ async function viewDmPlayer(email){
   main.innerHTML = `<p class="crumb"><a href="#/dm/spieler">Spielende</a></p><div class="spread"><div><h1>${esc(u.name)}</h1><p class="sub">${esc(u.email)} · seit ${when(u.created)} · zuletzt da ${when(u.last_seen)}</p></div>
    <div class="row">${statusPill(u.status)}<a class="btn ghost small" href="#/dm/vorschau/${encodeURIComponent(u.email)}">Als ${esc(u.name)} ansehen</a></div></div>
    <div class="row confirm" id="stbox" style="margin:8px 0 6px">${u.status!=="active"?`<button class="btn small" data-st="active">Freigeben</button>`:""}${u.status!=="blocked"?`<button class="btn ghost small" data-st="blocked">Sperren</button>`:""}${u.status==="blocked"?`<button class="btn ghost small" data-st="pending">Sperre aufheben</button>`:""}<button class="btn ghost small" id="pwnew">Neues Passwort erzeugen</button><button class="btn danger small" id="rm">Konto löschen</button></div>
+   <div class="row" style="margin:0 0 8px"><label class="inl"><input type="checkbox" id="dm-cf"> Charakter-Helfer freigeschaltet</label><span class="sub" id="dm-cfnote"></span></div>
    <div class="row" style="margin:0 0 8px"><label for="dm-fac" class="sub">Banner</label><select id="dm-fac" style="width:auto">${[["offen","noch offen"],["horde","Horde"],["alli","Allianz"]].map(([v,l])=>`<option value="${v}" ${(u.faction||"offen")===v?"selected":""}>${l}</option>`).join("")}</select></div>
    <div id="pwbox"></div>
    <div class="cols">
@@ -987,6 +1000,11 @@ async function viewDmPlayer(email){
       ${free.length?`<label for="gr">Eintrag zusätzlich für ${esc(u.name)} freigeben</label><div class="row"><select id="gr" style="flex:1">${free.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join("")}</select><button class="btn small" id="gr-add">Freigeben</button></div>`:""}
       <p class="sub">Freigaben für einzelne Personen verwaltest du auch direkt im Eintrag.</p></div></section>
    </div>`;
+  { let cf = await api("dm/charfeature"); const box=$("#dm-cf"), me=u.email.toLowerCase();
+    const draw = () => { box.checked = cf.mode==="all" || cf.players.includes(me); box.disabled = cf.mode==="all"; $("#dm-cfnote").textContent = cf.mode==="all" ? "(für alle freigeschaltet, ändern unter Spielende)" : ""; };
+    box.onchange = async () => { const pl = box.checked ? [...new Set([...cf.players, me])] : cf.players.filter(x=>x!==me);
+      cf = await api("dm/charfeature","PUT",{ mode: pl.length?"some":"none", players: pl }); draw(); toast(box.checked?"Charakter-Helfer freigeschaltet.":"Charakter-Helfer gesperrt."); };
+    draw(); }
   $("#dm-fac").onchange = async e => { await api("dm/users/"+encodeURIComponent(email),"PATCH",{faction:e.target.value}); S.ov=null; toast("Banner geändert."); };
   main.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{ await api("dm/users/"+encodeURIComponent(email),"PATCH",{status:b.dataset.st}); S.ov=null; toast("Status geändert."); viewDmPlayer(email); });
   $("#pwnew").onclick=()=>confirmInline($("#stbox"),`Neues Passwort für ${u.name} erzeugen? Das bisherige gilt dann nicht mehr.`,async()=>{

@@ -65,6 +65,15 @@ async function ensureSchema(db) {
   schemaReady = true;
 }
 const FEATURE_CHAR = "feature-charakter";
+function cleanMonster(m, i = 0) {
+  if (!m || typeof m !== "object") return null;
+  const num = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const c = (v, n) => typeof v === "string" ? v.replace(/\r\n/g, "\n").slice(0, n) : "";
+  return { id: /^[A-Za-z0-9_-]{1,40}$/.test(m.id || "") ? m.id : "m" + i + now().toString(36),
+    name: c(m.name, 80), kind: c(m.kind, 120), ac: c(m.ac, 40), hp: c(m.hp, 40), hpAvg: num(m.hpAvg, 0, 9999, 0), speed: c(m.speed, 80),
+    ab: Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map(k => [k, num(m.ab && m.ab[k], 1, 30, 10)])),
+    init: c(m.init, 10), cr: c(m.cr, 20), extra: c(m.extra, 2000), traits: c(m.traits, 8000), actions: c(m.actions, 8000), notes: c(m.notes, 4000), group: c(m.group, 60) };
+}
 async function hasCharFeature(db, email) { return (await visibleEntries(db, email)).some(e => e.id === FEATURE_CHAR); }
 export function _resetSchemaFlag() { schemaReady = false; } // nur für Tests
 
@@ -201,7 +210,7 @@ async function visibleEntries(db, email) {
 // Für die Spielleitung: alle Einträge und ob sie für Spielende schon sichtbar sind.
 // state(e) ist leer, wenn alle Spielenden den Eintrag sehen, sonst ein kurzer Hinweis.
 async function dmStates(db) {
-  const { results: list } = await db.prepare("SELECT * FROM entries ORDER BY cat, sort, title").all();
+  const { results: list } = await db.prepare("SELECT * FROM entries WHERE id <> 'feature-charakter' ORDER BY cat, sort, title").all();
   const { results: ch } = await db.prepare("SELECT id, title, unlocked FROM chapters").all();
   const { results: pl } = await db.prepare("SELECT entry_id, COUNT(*) AS n FROM entry_players GROUP BY entry_id").all();
   const chap = new Map(ch.map(c => [c.id, c])), np = new Map(pl.map(p => [p.entry_id, p.n]));
@@ -466,17 +475,17 @@ export async function handle(request, env, opts = {}) {
     if (isDM && !url.searchParams.get("as")) {
       // Spielleitung: alle Einträge wie im Wiki der Spielenden, Unveröffentlichte markiert
       const st = await dmStates(db);
-      return json({ entries: st.list.map(x => ({ ...forPlayer(x, null), ...(st.state(x) ? { hidden: st.state(x) } : {}) })) });
+      return json({ entries: st.list.filter(x => x.id !== FEATURE_CHAR).map(x => ({ ...forPlayer(x, null), ...(st.state(x) ? { hidden: st.state(x) } : {}) })) });
     }
     const list = isDM ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
     const vis = new Map(list.map(x => [x.id, x]));
-    return json({ entries: list.map(x => ({ ...forPlayer(x, vis), links: undefined })) });
+    return json({ entries: list.filter(x => x.id !== FEATURE_CHAR).map(x => ({ ...forPlayer(x, vis), links: undefined })) });
   }
   if (seg[0] === "entries" && seg[1] && method === "GET") {
     const asWho = isDM && url.searchParams.get("as") ? url.searchParams.get("as").toLowerCase() : null;
     const dmAll = isDM && !asWho ? await dmStates(db) : null;
     const list = dmAll ? dmAll.list.filter(x => !dmAll.state(x)) : await visibleEntries(db, asWho || email);
-    const e = dmAll ? dmAll.list.find(x => x.id === seg[1]) : list.find(x => x.id === seg[1]);
+    const e = seg[1] === FEATURE_CHAR ? null : dmAll ? dmAll.list.find(x => x.id === seg[1]) : list.find(x => x.id === seg[1]);
     if (!e) return err(404, "Nicht gefunden.");
     const credits = {}, maps = [];
     for (const im of (await db.prepare("SELECT id, name, w, h, credit, is_map FROM images WHERE entry_id=?1 AND (credit IS NOT NULL OR is_map=1) ORDER BY created").bind(e.id).all()).results) {
@@ -534,6 +543,22 @@ export async function handle(request, env, opts = {}) {
     await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('texts',?1,?2)
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(out), now()).run();
     return json({ ok: true, texts: out });
+  }
+  // Charakter-Helfer freischalten: für niemanden, für alle oder für einzelne Spielende (intern über den Eintrag feature-charakter)
+  if (path === "dm/charfeature") {
+    if (method === "PUT") {
+      const mode = ["none", "all", "some"].includes(body.mode) ? body.mode : "none";
+      const players = mode === "some" ? [...new Set((Array.isArray(body.players) ? body.players : []).map(x => String(x).toLowerCase()).filter(x => /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(x)))].slice(0, 100) : [];
+      await db.batch([
+        db.prepare("UPDATE entries SET vis=?1, chapter_id=NULL, updated=?2 WHERE id=?3").bind(mode === "all" ? "all" : mode === "some" ? "players" : "dm", now(), FEATURE_CHAR),
+        db.prepare("DELETE FROM entry_players WHERE entry_id=?1").bind(FEATURE_CHAR),
+        ...players.map(p => db.prepare("INSERT INTO entry_players (entry_id,email) VALUES (?1,?2)").bind(FEATURE_CHAR, p))
+      ]);
+    }
+    const e = await db.prepare("SELECT vis FROM entries WHERE id=?1").bind(FEATURE_CHAR).first();
+    const { results } = await db.prepare("SELECT email FROM entry_players WHERE entry_id=?1").bind(FEATURE_CHAR).all();
+    const mode = e && e.vis === "all" ? "all" : results.length ? "some" : "none";
+    return json({ mode, players: results.map(x => x.email) });
   }
   // Sessions: vorbereiten, live leiten, Events/Encounter nacheinander abarbeiten (nur Spielleitung)
   if (seg[0] === "dm" && seg[1] === "sessions") {
@@ -607,13 +632,7 @@ export async function handle(request, env, opts = {}) {
     return json(key === "monsters" ? { monsters: Array.isArray(v) ? v : [] } : { tracker: v && typeof v === "object" ? v : { round: 1, turn: 0, rows: [] } });
   }
   if (path === "dm/monsters" && method === "PUT") {
-    const num = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-    const list = (Array.isArray(body.monsters) ? body.monsters : []).slice(0, 300).map((m, i) => m && typeof m === "object" ? {
-      id: /^[A-Za-z0-9_-]{1,40}$/.test(m.id || "") ? m.id : "m" + i + now().toString(36),
-      name: cs(m.name, 80), kind: cs(m.kind, 120), ac: cs(m.ac, 40), hp: cs(m.hp, 40), hpAvg: num(m.hpAvg, 0, 9999, 0), speed: cs(m.speed, 80),
-      ab: Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map(k => [k, num(m.ab && m.ab[k], 1, 30, 10)])),
-      init: cs(m.init, 10), cr: cs(m.cr, 20), extra: cs(m.extra, 2000), traits: cs(m.traits, 8000), actions: cs(m.actions, 8000), notes: cs(m.notes, 4000), group: cs(m.group, 60)
-    } : null).filter(m => m && m.name);
+    const list = (Array.isArray(body.monsters) ? body.monsters : []).slice(0, 300).map((m, i) => cleanMonster(m, i)).filter(m => m && m.name);
     await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('monsters',?1,?2)
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(list), now()).run();
     return json({ ok: true, monsters: list });
@@ -690,8 +709,8 @@ export async function handle(request, env, opts = {}) {
     const [users, chapters, entries, grants] = await db.batch([
       db.prepare("SELECT u.email,u.name,u.faction,u.status,u.created,u.last_seen, c.data AS char FROM users u LEFT JOIN chars c ON c.email=u.email ORDER BY u.created"),
       db.prepare("SELECT * FROM chapters ORDER BY sort, title"),
-      db.prepare("SELECT id,cat,title,vis,chapter_id,sort,updated,cover, length(body) AS len, (dm_note <> '') AS has_note FROM entries ORDER BY updated DESC"),
-      db.prepare("SELECT entry_id,email FROM entry_players")
+      db.prepare("SELECT id,cat,title,vis,chapter_id,sort,updated,cover, length(body) AS len, (dm_note <> '') AS has_note FROM entries WHERE id <> 'feature-charakter' ORDER BY updated DESC"),
+      db.prepare("SELECT entry_id,email FROM entry_players WHERE entry_id <> 'feature-charakter'")
     ]);
     return json({
       dmEmails: dmEmails(env),
@@ -764,13 +783,31 @@ export async function handle(request, env, opts = {}) {
     };
     if (method === "GET" && !r[1]) {
       const { results: existing } = await db.prepare("SELECT id FROM entries").all();
-      return json({ items: valid.map(x => ({ id: x.id, version: Number(x.version) || 1, prepared: x.prepared || "", cat: CATS.includes(x.cat) ? x.cat : "sonstiges",
+      const monRow = await db.prepare("SELECT value FROM settings WHERE key='monsters'").first();
+      let mons = []; try { mons = JSON.parse(monRow?.value || "[]"); } catch (e) {}
+      return json({ items: valid.map(x => x.type === "monster" ? ({ id: x.id, type: "monster", version: Number(x.version) || 1, prepared: x.prepared || "", cat: "monster",
+        title: str(x.title, LIMIT.title), body: "", dm_note: "", note: str(x.note, 2000), sources: cleanSources(x.sources), monster: cleanMonster(x.monster),
+        state: state(x), exists: Array.isArray(mons) && mons.some(m => m.id === (x.monster && x.monster.id)) }) : ({ id: x.id, version: Number(x.version) || 1, prepared: x.prepared || "", cat: CATS.includes(x.cat) ? x.cat : "sonstiges",
         title: str(x.title, LIMIT.title), body: str(x.body, LIMIT.body), dm_note: str(x.dm_note, LIMIT.note), note: str(x.note, 2000), sources: cleanSources(x.sources),
         state: state(x), exists: existing.some(e => e.id === x.id) })) });
     }
     const item = valid.find(x => x.id === r[1]);
     if (!item) return err(404, "Nicht im Posteingang.");
     const v = Number(item.version) || 1;
+    if (method === "POST" && r[2] === "import" && item.type === "monster") {
+      // Monsterbogen in die Monsterliste der Spielleitung (gleiche ID wird ersetzt, eigene Notizen bleiben)
+      const mon = cleanMonster(item.monster); if (!mon || !mon.name) return err(400, "Ungültiger Monsterbogen.");
+      const row = await db.prepare("SELECT value FROM settings WHERE key='monsters'").first();
+      let list = []; try { list = JSON.parse(row?.value || "[]"); } catch (e) {} if (!Array.isArray(list)) list = [];
+      const i = list.findIndex(m => m.id === mon.id);
+      if (i >= 0) { if (list[i].notes && !mon.notes) mon.notes = list[i].notes; list[i] = mon; } else list.push(mon);
+      await db.batch([
+        db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('monsters',?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify(list), now()),
+        db.prepare(`INSERT INTO imports (id,version,action,at) VALUES (?1,?2,'imported',?3)
+          ON CONFLICT(id) DO UPDATE SET version=excluded.version, action=excluded.action, at=excluded.at`).bind(item.id, v, now())
+      ]);
+      return json({ ok: true, id: item.id, monster: mon.id });
+    }
     if (method === "POST" && r[2] === "import") {
       const cat = CATS.includes(item.cat) ? item.cat : "sonstiges";
       // Sichtbarkeit, Kapitel, Freigaben und Titelbild bleiben bei bestehenden Einträgen unverändert
@@ -870,7 +907,7 @@ export async function handle(request, env, opts = {}) {
         db.prepare("SELECT email,name,faction,status,created,last_seen FROM users WHERE email=?1").bind(target),
         db.prepare("SELECT data,notes,updated FROM chars WHERE email=?1").bind(target),
         db.prepare("SELECT text,updated FROM dmnotes WHERE email=?1").bind(target),
-        db.prepare("SELECT e.id,e.title,e.cat FROM entry_players p JOIN entries e ON e.id=p.entry_id WHERE p.email=?1 ORDER BY e.title").bind(target)
+        db.prepare("SELECT e.id,e.title,e.cat FROM entry_players p JOIN entries e ON e.id=p.entry_id WHERE p.email=?1 AND e.id <> 'feature-charakter' ORDER BY e.title").bind(target)
       ]);
       if (!u.results[0]) return err(404, "Nicht gefunden.");
       const ch = c.results[0];

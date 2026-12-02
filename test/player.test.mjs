@@ -139,3 +139,15 @@ test("Sessions: anlegen, starten, nur eine läuft, Gruppe", async () => {
   assert.equal(r.data.party["anna@example.com"].exh, 6); assert.equal(Object.keys(r.data.party).length, 1);
   r = await call(env, "anna@example.com", "GET", "dm/party"); assert.equal(r.status, 403);
 });
+
+test("Charakter-Helfer pro Spielendem freischalten, nicht im Wiki", async () => {
+  const env = await setup();
+  let r = await call(env, "dm@example.com", "GET", "dm/charfeature"); assert.equal(r.data.mode, "none");
+  r = await call(env, "dm@example.com", "PUT", "dm/charfeature", { mode: "some", players: ["Anna@example.com"] }); assert.deepEqual(r.data.players, ["anna@example.com"]);
+  assert.equal((await call(env, "anna@example.com", "GET", "me")).data.features.charCreator, true);
+  r = await call(env, "anna@example.com", "GET", "entries"); assert.ok(!r.data.entries.some(e => e.id === "feature-charakter"));
+  assert.equal((await call(env, "anna@example.com", "GET", "entries/feature-charakter")).status, 404);
+  r = await call(env, "dm@example.com", "GET", "dm/overview"); assert.ok(!r.data.entries.some(e => e.id === "feature-charakter"));
+  r = await call(env, "dm@example.com", "PUT", "dm/charfeature", { mode: "none" });
+  assert.equal((await call(env, "anna@example.com", "GET", "me")).data.features.charCreator, false);
+});
