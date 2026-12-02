@@ -118,15 +118,15 @@ function drawInit(){
 
 /* ---------- Monster ---------- */
 function statblockHTML(m){
-  return `<article class="statblock"><h2>${esc(m.name)}</h2><p class="sb-kind">${esc(m.kind || "")}</p><hr>
+  return `<article class="statblock"><h2 class="ugc">${esc(m.name)}</h2><p class="sb-kind ugc">${esc(m.kind || "")}</p><hr>
     <p><b>Rüstungsklasse</b> ${esc(m.ac || "–")}${m.init?` · <b>Initiative</b> ${esc(m.init)}`:""}</p>
     <p><b>Trefferpunkte</b> ${esc(m.hp || (m.hpAvg ? String(m.hpAvg) : "–"))}</p>
     <p><b>Bewegung</b> ${esc(m.speed || "–")}</p><hr>
     <div class="sb-ab">${MON_ABS.map(([k,l])=>`<div><b>${l}</b><span>${m.ab[k]} (${sgn(amod(m.ab[k]))})</span></div>`).join("")}</div><hr>
-    ${m.extra?`<div class="sb-extra">${md(m.extra)}</div>`:""}
+    ${m.extra?`<div class="sb-extra ugc">${md(m.extra)}</div>`:""}
     ${m.cr?`<p><b>Herausforderungsgrad</b> ${esc(m.cr)}</p>`:""}
-    ${m.traits?`<h3>Merkmale</h3>${md(m.traits)}`:""}
-    ${m.actions?`<h3>Aktionen</h3>${md(m.actions)}`:""}
+    ${m.traits?`<h3>Merkmale</h3><div class="ugc">${md(m.traits)}</div>`:""}
+    ${m.actions?`<h3>Aktionen</h3><div class="ugc">${md(m.actions)}</div>`:""}
     ${m.notes?`<div class="sb-notes noprint"><b>Notizen:</b> ${md(m.notes)}</div>`:""}</article>`;
 }
 async function saveMonsters(){ const r = await api("dm/monsters", "PUT", { monsters: TBL.monsters }); TBL.monsters = r.monsters; }
@@ -138,7 +138,7 @@ function drawMonsters(){
   $("#tbl").innerHTML = `<div class="monwrap"><aside class="monlist noprint">
       <div class="row"><button class="btn" id="mnew">+ Neues Monster</button></div>
       <input type="search" id="mq" placeholder="Monster suchen …" aria-label="Monster suchen" style="margin:10px 0">
-      <div id="mlist">${groups.map(g=>`<h4>${esc(g)}</h4>${list.filter(m=>(m.group||"Ohne Gruppe")===g).sort((a,b)=>a.name.localeCompare(b.name,"de")).map(m=>`<a href="#" class="mitem ${show&&show.id===m.id?"on":""}" data-mshow="${esc(m.id)}"><b>${esc(m.name)}</b><span class="sub">${esc(m.cr?"HG "+m.cr:"")}</span></a>`).join("")}`).join("") || '<p class="sub">Noch keine Monster. Lege dein erstes an, die Werte findest du im Buch oder du erfindest eigene.</p>'}</div>
+      <div id="mlist">${groups.map(g=>`<h4>${esc(g)}</h4>${list.filter(m=>(m.group||"Ohne Gruppe")===g).sort((a,b)=>a.name.localeCompare(b.name,"de")).map(m=>`<a href="#" class="mitem ${show&&show.id===m.id?"on":""}" data-mshow="${esc(m.id)}"><b class="ugc">${esc(m.name)}</b><span class="sub">${esc(m.cr?"HG "+m.cr:"")}</span></a>`).join("")}`).join("") || '<p class="sub">Noch keine Monster. Lege dein erstes an, die Werte findest du im Buch oder du erfindest eigene.</p>'}</div>
     </aside><div class="monmain">${cur ? monsterForm(cur) : show ? `<div class="row noprint" style="margin-bottom:10px">
         <label class="inl">Anzahl <input type="number" id="mcount" value="1" min="1" max="20" style="width:70px"></label><button class="btn" id="madd">Zur Initiative</button>
         <button class="btn ghost" id="medit">Bearbeiten</button><button class="btn ghost" id="mprint">Drucken</button><button class="btn ghost" id="mdup">Kopieren</button>

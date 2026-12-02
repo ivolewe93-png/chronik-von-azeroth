@@ -78,8 +78,10 @@ function setNav(){
     if(!S.ddBound){ S.ddBound=true;
       document.addEventListener("click", ev=>{ const m=$("#wikimenu"); if(m && !m.hidden && !ev.target.closest(".navdd")){ m.hidden=true; $("#wikibtn")?.setAttribute("aria-expanded","false"); } });
       document.addEventListener("keydown", ev=>{ if(ev.key==="Escape"){ const m=$("#wikimenu"); if(m && !m.hidden){ m.hidden=true; $("#wikibtn")?.setAttribute("aria-expanded","false"); $("#wikibtn")?.focus(); } } }); } }
-  $("#who").innerHTML = S.me ? `<a href="#/konto" class="${h==="#/konto"?"on":""}" title="Konto und Passwort">${S.me.isDM?"Spielleitung":esc(S.me.user?.name||S.me.email)}</a><a href="#" id="logout">Abmelden</a>`
-    : (h==="#/anmelden" ? "" : `<a href="#/anmelden">Anmelden</a>`);
+  const langBtn = `<button type="button" class="langbtn" id="langbtn" title="${I18N.lang==="en"?"Auf Deutsch umstellen":"Switch to English"}" aria-label="${I18N.lang==="en"?"Auf Deutsch umstellen":"Switch to English"}"><span aria-hidden="true">🌐</span> ${I18N.lang==="en"?"DE":"EN"}</button>`;
+  $("#who").innerHTML = langBtn + (S.me ? `<a href="#/konto" class="${h==="#/konto"?"on":""}" title="Konto und Passwort">${S.me.isDM?"Spielleitung":esc(S.me.user?.name||S.me.email)}</a><a href="#" id="logout">Abmelden</a>`
+    : (h==="#/anmelden" ? "" : `<a href="#/anmelden">Anmelden</a>`));
+  $("#langbtn").onclick = () => I18N.toggle();
   const lo=$("#logout"); if(lo) lo.onclick = ev => { ev.preventDefault(); logout(); };
   $("#menubtn").hidden = !items.length && !$("#who").innerHTML;
 }
@@ -327,7 +329,7 @@ async function viewPlayerHome(asEmail){
     ${counts.length?`<h2>Kategorien</h2><div class="cards">${counts.map(([c,n])=>`<a class="card" href="#/wiki/${c[0]}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${c[1]}</b><span>${n} ${n===1?"Eintrag":"Einträge"}</span></a>`).join("")}</div>`:""}`;
 }
 function entryCard(e, asEmail){
-  return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}<b>${esc(e.title)}</b><span>${catName(e.cat)}</span>${e.hidden?`<span class="hid-note">🔒 ${esc(e.hidden)}</span>`:""}</a>`;
+  return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}<b class="ugc">${esc(e.title)}</b><span>${catName(e.cat)}</span>${e.hidden?`<span class="hid-note">🔒 ${esc(e.hidden)}</span>`:""}</a>`;
 }
 async function viewWiki(cat, asEmail){
   const cats = wikiCats(asEmail), entries = (await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries")).entries.filter(e=>cats.some(c=>c[0]===e.cat));
@@ -347,7 +349,7 @@ async function viewEntry(id, asEmail){
   if(asEmail){ try{ const r=await api("entries/"+encodeURIComponent(id)+"?as="+encodeURIComponent(asEmail)); e=r.entry; } catch(x){ main.innerHTML=`<div class="banner warn">Diesen Eintrag sieht ${esc(asEmail)} nicht.</div>`; return; } }
   let credits = {}, maps = [];
   if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; maps=r.maps||[]; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
-  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}${e.hidden?`<div class="banner warn noprint">🔒 Noch nicht freigegeben (${esc(e.hidden)}). Deine Spielenden sehen diesen Eintrag nicht. <a href="#/dm/eintrag/${e.id}">Freigabe ändern</a></div>`:""}<p class="crumb">${S.me.isDM?catName(e.cat):`<a href="#/">Mein Abenteuer</a> · <a href="#/wiki/${e.cat}">${catName(e.cat)}</a>`}</p><h1>${esc(e.title)}</h1>
+  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}${e.hidden?`<div class="banner warn noprint">🔒 Noch nicht freigegeben (${esc(e.hidden)}). Deine Spielenden sehen diesen Eintrag nicht. <a href="#/dm/eintrag/${e.id}">Freigabe ändern</a></div>`:""}<p class="crumb">${S.me.isDM?catName(e.cat):`<a href="#/">Mein Abenteuer</a> · <a href="#/wiki/${e.cat}">${catName(e.cat)}</a>`}</p><h1 class="ugc">${esc(e.title)}</h1>
    <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">

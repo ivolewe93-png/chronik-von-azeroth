@@ -577,3 +577,5 @@ label.inl{display:inline-flex;align-items:center;gap:6px}
 .catnav{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
 .catnav a{border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-decoration:none;color:var(--ink);font-size:14px;background:var(--card)}
 .catnav a.on,.catnav a:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.langbtn{font:inherit;font-size:13px;background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);cursor:pointer;margin-right:6px}
+.langbtn:hover{background:var(--accent-soft)}

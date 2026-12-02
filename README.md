@@ -175,3 +175,7 @@ Alles wird sofort gespeichert. Während eine Session läuft, zeigt die obere Lei
 
 ## Posteingang: Monsterbögen
 Ein Posteingangs-Eintrag mit `type: "monster"` und `monster: {…}` landet beim Übernehmen in Spieltisch → Monster (gleiche ID wird ersetzt, eigene Notizen bleiben).
+
+## Sprache (Deutsch/Englisch)
+Oben rechts schaltet „🌐 EN/DE“ die Oberfläche um (gespeichert im Browser, gilt für Spielende und Spielleitung). `public/i18n.js` übersetzt beim Anzeigen alle Oberflächentexte anhand des Wörterbuchs `public/i18n-en.js` (Schlüssel = deutscher Text, `#` = Zahl). Eigene Inhalte bleiben unverändert: alles in `.prose` (Einträge, Notizen), Elemente mit `.ugc` (Titel, Monsterbögen) und Eingabefelder.
+Neue Oberflächentexte: deutschen Text und englische Übersetzung im Wörterbuch ergänzen.

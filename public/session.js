@@ -21,7 +21,7 @@ async function viewDmSessions(){
   const { sessions } = await api("dm/sessions");
   main.innerHTML = `<div class="spread"><div><p class="crumb">Spielleitung</p><h1>Sessions</h1></div><button class="btn" id="snew">Neue Session</button></div>
     <p class="lead">Bereite eine Session mit Events und Encountern vor und starte sie am Spieltag. Während sie läuft, kommst du über „● Session läuft“ in der oberen Leiste jederzeit zurück.</p>
-    ${sessions.length ? `<div class="stack">${sessions.map(x=>`<div class="card spread"><div><b>${esc(x.title)}</b> <span class="pill ${x.status==="laeuft"?"ok":""}">${sesStatus[x.status]}</span>
+    ${sessions.length ? `<div class="stack">${sessions.map(x=>`<div class="card spread"><div><b class="ugc">${esc(x.title)}</b> <span class="pill ${x.status==="laeuft"?"ok":""}">${sesStatus[x.status]}</span>
         <div class="sub">${x.date?esc(x.date)+" · ":""}${x.done} von ${x.events} erledigt${x.active?` · aktiv: ${esc(x.active)}`:""}</div></div>
         <div class="row"><a class="btn ghost small" href="#/dm/session/${esc(x.id)}">Vorbereitung</a><a class="btn small" href="#/dm/session/${esc(x.id)}/live">${x.status==="laeuft"?"Zur laufenden Session":x.status==="abgeschlossen"?"Ansehen":"Starten"}</a>
         <span class="confirm" data-sbox="${esc(x.id)}"><button class="btn ghost small" data-sdel="${esc(x.id)}">Löschen</button></span></div></div>`).join("")}</div>`
@@ -45,7 +45,7 @@ async function viewDmSession(id){
   const s = SES.s, entries = SES.ov.entries.filter(e => e.id !== "feature-charakter");
   const entryOpts = CATS.map(([c,n]) => { const l = entries.filter(e => e.cat === c).sort((a,b)=>a.title.localeCompare(b.title,"de"));
     return l.length ? `<optgroup label="${esc(n)}">${l.map(e=>`<option value="${esc(e.id)}">${esc(e.title)}</option>`).join("")}</optgroup>` : ""; }).join("");
-  const evCard = (e, i) => `<details class="card evcard" ${e._open?"open":""} data-ev="${i}"><summary><span class="evkind ${e.kind}">${e.kind==="encounter"?"⚔ Encounter":"✦ Event"}</span> <b>${esc(e.title)}</b> <span class="pill">${e.status}</span></summary>
+  const evCard = (e, i) => `<details class="card evcard" ${e._open?"open":""} data-ev="${i}"><summary><span class="evkind ${e.kind}">${e.kind==="encounter"?"⚔ Encounter":"✦ Event"}</span> <b class="ugc">${esc(e.title)}</b> <span class="pill">${e.status}</span></summary>
       <div class="cgrid" style="margin-top:10px">
         <div><label>Titel</label><input type="text" maxlength="120" value="${esc(e.title)}" data-ef="title" data-i="${i}"></div>
         <div><label>Art</label><select data-ef="kind" data-i="${i}"><option value="event" ${e.kind==="event"?"selected":""}>Event (Szene, Gespräch, Rätsel …)</option><option value="encounter" ${e.kind==="encounter"?"selected":""}>Encounter (Kampf)</option></select></div>
@@ -62,7 +62,7 @@ async function viewDmSession(id){
         ${e.status!=="offen"?`<button type="button" class="btn ghost small" data-evreset="${i}">Wieder öffnen</button>`:""}
         <span class="confirm" data-evbox="${i}"><button type="button" class="btn ghost small" data-evdel="${i}">Entfernen</button></span></div></details>`;
   const draw = () => {
-    main.innerHTML = `<p class="crumb"><a href="#/dm/sessions">Sessions</a></p><div class="spread"><h1>${esc(s.title)}</h1>
+    main.innerHTML = `<p class="crumb"><a href="#/dm/sessions">Sessions</a></p><div class="spread"><h1 class="ugc">${esc(s.title)}</h1>
         <div class="row"><a class="btn big" href="#/dm/session/${esc(s.id)}/live" id="golive">${s.status==="laeuft"?"Zur laufenden Session":"Session starten"}</a></div></div>
       <div class="cgrid"><div><label for="s-title">Titel</label><input type="text" id="s-title" maxlength="120" value="${esc(s.title)}"></div>
         <div><label for="s-date">Datum</label><input type="date" id="s-date" value="${esc(s.date)}"></div>
@@ -156,12 +156,12 @@ async function viewDmLive(id){
 function drawLive(){
   const s = SES.s, ev = s.events.find(e => e.id === s.active), done = s.events.filter(e => e.status === "erledigt").length;
   const entryTitle = id => (SES.ov.entries.find(e => e.id === id) || {}).title || id;
-  main.innerHTML = `<div class="livehead"><div><p class="crumb"><a href="#/dm/sessions">Sessions</a> · ${s.status==="laeuft"?'<span class="pill ok">● läuft</span>':'<span class="pill">abgeschlossen</span>'}</p><h1>${esc(s.title)}</h1>
+  main.innerHTML = `<div class="livehead"><div><p class="crumb"><a href="#/dm/sessions">Sessions</a> · ${s.status==="laeuft"?'<span class="pill ok">● läuft</span>':'<span class="pill">abgeschlossen</span>'}</p><h1 class="ugc">${esc(s.title)}</h1>
       <div class="sub">${done} von ${s.events.length} erledigt${s.startedAt?` · gestartet ${when(s.startedAt)}`:""}</div></div>
       <div class="row noprint"><a class="btn ghost" href="#/dm/session/${esc(s.id)}">Vorbereitung</a>${s.status==="laeuft"?`<span class="confirm" id="endsbox"><button class="btn ghost" id="ends">Session beenden</button></span>`:`<button class="btn ghost" id="reopen">Wieder starten</button>`}</div></div>
     <div class="livegrid"><aside class="party" aria-label="Gruppe"><h2>Gruppe</h2><div id="party">${partyHTML()}</div>
       <p class="sub">Passive Werte sind 10 + Attributsmodifikator. Ist ein Charakter in Wahrnehmung, Nachforschungen oder Motiv erkennen geübt, klicke auf den Wert und trage den richtigen ein.</p></aside>
-    <section class="livemain">${ev ? `<div class="evlive ${ev.kind}"><div class="spread"><div><span class="evkind ${ev.kind}">${ev.kind==="encounter"?"⚔ Encounter":"✦ Event"}</span><h2>${esc(ev.title)}</h2></div>
+    <section class="livemain">${ev ? `<div class="evlive ${ev.kind}"><div class="spread"><div><span class="evkind ${ev.kind}">${ev.kind==="encounter"?"⚔ Encounter":"✦ Event"}</span><h2 class="ugc">${esc(ev.title)}</h2></div>
           <div class="row"><button class="btn ghost" id="evback" title="Event bleibt offen, du kannst ihn später fortsetzen">Pausieren</button><button class="btn" id="evdone">Abschließen</button></div></div>
         ${ev.notes?`<div class="card prose">${md(ev.notes)}</div>`:""}
         ${ev.entries.length?`<div class="row evlinks">${ev.entries.map(x=>`<a class="btn ghost small" href="#/eintrag/${esc(x)}">📖 ${esc(entryTitle(x))}</a>`).join("")}</div>`:""}
@@ -169,7 +169,7 @@ function drawLive(){
         ${ev.kind==="encounter"?`<div class="row" style="margin:10px 0"><span class="confirm" id="prepbox"><button class="btn" id="prepfight">Kampf vorbereiten</button></span><span class="sub">Setzt die Gruppe und die Monster dieses Encounters in die Initiative und würfelt für die Monster.</span></div><div id="tbl"></div>`:""}
         <div id="donebox" hidden class="card"><label for="ev-result">Was ist passiert? <span class="sub">(optional, erscheint im Ablauf)</span></label><textarea id="ev-result" rows="3">${esc(ev.result)}</textarea>
           <div class="row" style="margin-top:8px"><button class="btn" id="evdone2">Abschließen und zurück zur Session</button><button class="btn ghost" id="evcancel">Abbrechen</button></div></div></div>`
-      : `<h2>Ablauf</h2>${s.events.length?`<ol class="evflow">${s.events.map(e=>`<li class="st-${e.status}"><div class="spread"><div><span class="evkind ${e.kind}">${e.kind==="encounter"?"⚔":"✦"}</span> <b>${esc(e.title)}</b> <span class="pill">${e.status}</span>
+      : `<h2>Ablauf</h2>${s.events.length?`<ol class="evflow">${s.events.map(e=>`<li class="st-${e.status}"><div class="spread"><div><span class="evkind ${e.kind}">${e.kind==="encounter"?"⚔":"✦"}</span> <b class="ugc">${esc(e.title)}</b> <span class="pill">${e.status}</span>
             ${e.result?`<div class="sub">${esc(e.result)}</div>`:""}</div>${s.status==="laeuft"?`<button class="btn ${e.status==="erledigt"?"ghost":""} small" data-evstart="${esc(e.id)}">${e.status==="erledigt"?"Nochmal öffnen":"Starten"}</button>`:""}</div></li>`).join("")}</ol>`
           : `<p class="sub">Kein Ablauf geplant. In der <a href="#/dm/session/${esc(s.id)}">Vorbereitung</a> legst du Events und Encounter an.</p>`}
         ${s.status==="laeuft"?`<div class="row"><button class="btn ghost small" id="quickenc">+ Spontaner Encounter</button><button class="btn ghost small" id="quickev">+ Spontanes Event</button></div>`:""}
