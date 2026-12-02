@@ -1,0 +1,17 @@
+{
+  "name": "Chronik von Azeroth",
+  "short_name": "Chronik",
+  "description": "Wiki und Abenteuer-Begleiter für die World-of-Warcraft-Kampagne",
+  "lang": "de",
+  "start_url": "/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1020",
+  "theme_color": "#1b2038",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

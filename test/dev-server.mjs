@@ -4,6 +4,7 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { handle } from "../src/api.js";
+import { swSource } from "../src/sw.js";
 
 function makeD1() {
   const sql = new DatabaseSync(":memory:");
@@ -18,7 +19,7 @@ function makeD1() {
 }
 const env = { DB: makeD1(), DM_EMAIL: "dm@example.com" };
 const verify = async req => { const m = (req.headers.get("cookie") || "").match(/test_email=([^;]+)/); return m ? decodeURIComponent(m[1]) : null; };
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" };
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost:8788");
   if (url.pathname.startsWith("/api/")) {
@@ -27,6 +28,7 @@ http.createServer(async (req, res) => {
     const out = await handle(r, env, { verify, ...(process.env.TEST_INBOX ? { inbox: JSON.parse(process.env.TEST_INBOX) } : {}) });
     res.writeHead(out.status, Object.fromEntries(out.headers)); res.end(Buffer.from(await out.arrayBuffer())); return;
   }
+  if (url.pathname === "/sw.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-cache" }); res.end(swSource(process.env.SW_VERSION || "dev")); return; }
   const file = url.pathname === "/" ? "/index.html" : url.pathname;
   try { const b = await readFile(new URL("../public" + file, import.meta.url)); res.writeHead(200, { "content-type": types[file.slice(file.lastIndexOf("."))] || "application/octet-stream" }); res.end(b); }
   catch { res.writeHead(404); res.end("not found"); }

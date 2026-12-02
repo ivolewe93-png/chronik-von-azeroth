@@ -79,9 +79,12 @@ function setNav(){
       document.addEventListener("click", ev=>{ const m=$("#wikimenu"); if(m && !m.hidden && !ev.target.closest(".navdd")){ m.hidden=true; $("#wikibtn")?.setAttribute("aria-expanded","false"); } });
       document.addEventListener("keydown", ev=>{ if(ev.key==="Escape"){ const m=$("#wikimenu"); if(m && !m.hidden){ m.hidden=true; $("#wikibtn")?.setAttribute("aria-expanded","false"); $("#wikibtn")?.focus(); } } }); } }
   const langBtn = `<button type="button" class="langbtn" id="langbtn" title="${I18N.lang==="en"?"Auf Deutsch umstellen":"Switch to English"}" aria-label="${I18N.lang==="en"?"Auf Deutsch umstellen":"Switch to English"}"><span aria-hidden="true">🌐</span> ${I18N.lang==="en"?"DE":"EN"}</button>`;
-  $("#who").innerHTML = langBtn + (S.me ? `<a href="#/konto" class="${h==="#/konto"?"on":""}" title="Konto und Passwort">${S.me.isDM?"Spielleitung":esc(S.me.user?.name||S.me.email)}</a><a href="#" id="logout">Abmelden</a>`
+  const appBtn = (typeof PWA!=="undefined" && PWA.prompt && !PWA.standalone) ? `<button type="button" class="langbtn appbtn" id="appbtn" title="Als App auf diesem Gerät installieren">📲 App installieren</button>` : "";
+  $("#who").innerHTML = appBtn + langBtn + (S.me ? `<a href="#/konto" class="${h==="#/konto"?"on":""}" title="Konto und Passwort">${S.me.isDM?"Spielleitung":esc(S.me.user?.name||S.me.email)}</a><a href="#" id="logout">Abmelden</a>`
     : (h==="#/anmelden" ? "" : `<a href="#/anmelden">Anmelden</a>`));
   $("#langbtn").onclick = () => I18N.toggle();
+  if($("#appbtn")) $("#appbtn").onclick = async () => { if(await PWA.install()) toast("Die Chronik ist jetzt als App installiert."); };
+  if(!setNav.pwaBound){ setNav.pwaBound = true; document.addEventListener("pwa-installable", () => setNav()); }
   const lo=$("#logout"); if(lo) lo.onclick = ev => { ev.preventDefault(); logout(); };
   $("#menubtn").hidden = !items.length && !$("#who").innerHTML;
 }

@@ -179,3 +179,8 @@ Ein Posteingangs-Eintrag mit `type: "monster"` und `monster: {…}` landet beim 
 ## Sprache (Deutsch/Englisch)
 Oben rechts schaltet „🌐 EN/DE“ die Oberfläche um (gespeichert im Browser, gilt für Spielende und Spielleitung). `public/i18n.js` übersetzt beim Anzeigen alle Oberflächentexte anhand des Wörterbuchs `public/i18n-en.js` (Schlüssel = deutscher Text, `#` = Zahl). Eigene Inhalte bleiben unverändert: alles in `.prose` (Einträge, Notizen), Elemente mit `.ugc` (Titel, Monsterbögen) und Eingabefelder.
 Neue Oberflächentexte: deutschen Text und englische Übersetzung im Wörterbuch ergänzen.
+
+## Web-App (Installation auf dem Handy)
+- `public/manifest.webmanifest` + Symbole in `public/icons/`: Die Seite lässt sich auf Android (Chrome: Knopf „📲 App installieren“ oben rechts oder Menü → „App installieren“) und am PC installieren; auf dem iPhone über Teilen → „Zum Home-Bildschirm“.
+- `functions/sw.js.js` liefert den Service Worker (`src/sw.js`) aus. Seine Version ist der Git-Commit des Deployments (`CF_PAGES_COMMIT_SHA`). Nach jedem Push erkennen alle Geräte die neue Version beim nächsten Öffnen (oder spätestens nach 15 Minuten) und zeigen „Neue Version verfügbar – Jetzt aktualisieren“. Bis dahin läuft die bisherige Version weiter.
+- Daten (`/api/…`) werden nie zwischengespeichert, Inhalte sind immer aktuell. Neue Dateien der Oberfläche in `SHELL` in `src/sw.js` eintragen.
