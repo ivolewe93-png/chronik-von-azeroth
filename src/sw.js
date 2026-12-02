@@ -1,6 +1,6 @@
 // Service Worker der Web-App. Wird von functions/sw.js.js ausgeliefert; die Version ist der Git-Commit des Deployments,
 // darum erkennt jedes installierte Gerät automatisch, dass es eine neue Version gibt.
-export const SHELL = ["/", "/index.html", "/style.css", "/manifest.webmanifest", "/theme.js", "/i18n.js", "/i18n-en.js", "/pwa.js",
+export const SHELL = ["/", "/style.css", "/manifest.webmanifest", "/theme.js", "/i18n.js", "/i18n-en.js", "/pwa.js",
   "/data/levels.js", "/data/rules.js", "/data/names.js", "/data/story.js", "/char.js", "/texts.js", "/player.js",
   "/music.js", "/table.js", "/session.js", "/app.js", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
 
@@ -17,8 +17,10 @@ self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/api/") || u.pathname === "/sw.js") return; // Daten immer live
   // Seite selbst: immer die Version dieses Service Workers (index.html aus dem Cache)
-  if (e.request.mode === "navigate") { e.respondWith(caches.match("/index.html", { cacheName: CACHE }).then(r => r || fetch(e.request))); return; }
-  e.respondWith(caches.match(e.request, { cacheName: CACHE, ignoreSearch: true }).then(r => r || fetch(e.request)));
+  // Antworten nach Weiterleitung (z. B. /index.html → /) darf Chrome für Seitenaufrufe nicht verwenden: sauber neu verpacken.
+  const clean = r => (r && r.redirected) ? r.blob().then(b => new Response(b, { status: 200, headers: r.headers })) : r;
+  if (e.request.mode === "navigate") { e.respondWith(caches.match("/", { cacheName: CACHE }).then(clean).then(r => r || fetch(e.request)).catch(() => fetch(e.request))); return; }
+  e.respondWith(caches.match(e.request, { cacheName: CACHE, ignoreSearch: true }).then(clean).then(r => r || fetch(e.request)).catch(() => fetch(e.request)));
 });
 `;
 }
