@@ -611,6 +611,143 @@ Mar'alith hält mit einer kleinen Truppe aus Druiden, Kundschaftern und Söldner
   sources: [{ title: "Warcraft Wiki: Commander Mar%27alith", url: "https://warcraft.wiki.gg/wiki/Commander_Mar%27alith", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
   note: "Neuer NPC aus dem Umfeld des Zirkels und der Expedition des Cenarius. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
 
+// ---------- Forscherliga ----------
+
+{ ...item("claude-fraktion-forscherliga", "fraktion", "Forscherliga", "", `## Auf einen Blick
+- **Was:** eine Gilde der Zwerge, die Ruinen, Relikte und alte Geschichte erforscht
+- **Sitz:** die Halle der Forscher in Eisenschmiede, mit großer Bibliothek und Museum
+- **Gegründet:** von König Magni Bronzebart und seinen Brüdern Brann und Muradin
+- **Mitglieder:** vor allem Zwerge, dazu Gnome und Menschen der Allianz
+- **Ziel:** herausfinden, woher die Zwerge stammen, und die Welt kartieren
+- **Haltung:** Allianz, aber vor allem neugierig
+
+## Geschichte
+Lange lebten die Zwerge von Eisenschmiede vom Bergbau und von ihrer Schmiedekunst. Als in Khaz Modan uralte Ruinen gefunden wurden, die mehr über die Herkunft der Zwerge verraten könnten, lenkte König Magni die Kräfte seines Volkes um: Statt nur nach Erz zu graben, sollte nun nach der Vergangenheit gegraben werden. So entstand die Forscherliga.
+
+Die drei Bronzebart-Brüder gehörten zu den ersten Mitgliedern. Brann, der jüngste, wurde ihr bekanntestes Gesicht und hat mehr Länder bereist als fast jeder andere Zwerg. Muradin führte vor dem Dritten Krieg eine Expedition nach Nordend und kehrte nicht zurück.
+
+## Heute
+Die Liga hat Grabungsstätten in ganz Khaz Modan, etwa in Loch Modan und im Ödland, wo die Ruinen von Uldaman liegen. Ihre Prospektoren sind auch in Kalimdor unterwegs. Sie sucht ständig Helfer: Träger, Wachen gegen Troggs und Dunkeleisenzwerge und mutige Leute, die in Ruinen steigen, in die sonst niemand will.
+
+Nicht überall ist die Liga willkommen. Wo sie mit Sprengpulver gräbt, stört sie die Ruhe heiliger Orte, und in Mulgore und dem Brachland hat sie sich damit die Tauren zu Feinden gemacht.
+
+## Wichtige Personen
+- Brann Bronzebart (Leiter der Liga, derzeit auf Reisen)
+- Magni Bronzebart (König von Eisenschmiede, Gründer und Förderer)
+- Muradin Bronzebart (Gründungsmitglied, in Nordend verschollen)
+- Hochforscher Magellas (führt die Liga in Eisenschmiede)
+- Prospektor Sturmlanze (Entzifferer in der Halle der Forscher)
+- Prospektor Eisenband (Grabungsleiter in Loch Modan)
+- Prospektor Ryedol (Grabungen im Ödland)
+
+## Was die Gruppe über die Forscherliga weiß
+- `, "Großes Geheimnis der Liga, nur für dich: In Uldaman liegen Platinscheiben der Titanen. Sie verraten, dass die Zwerge von den Irdenen abstammen, steinernen Dienern der Titanen, die durch den „Fluch des Fleisches“ zu sterblichen Wesen wurden. Das würde das Selbstbild vieler Zwerge erschüttern.\n\nGegenspieler: Dunkeleisenzwerge des Schattenschmiedeklans und Troggs in Uldaman.\n\nFür eine gemischte Gruppe: Die Untergruppe der Bael'dun (Prospektor Khazgorm) hat in Mulgore und im südlichen Brachland fast einen ganzen Taurenstamm ausgelöscht. Hordespielende können der Liga misstrauen, Allianzspielende davon nichts wissen. Das gibt Reibung am Tisch.\n\nDie Konkurrenz durch die Reliquiare der Blutelfen beginnt kanonisch erst später; in Chromies Zeitlinie kannst du sie aber schon auftreten lassen."),
+  sources: [
+    { title: "Warcraft Wiki: Explorers' League", url: "https://warcraft.wiki.gg/wiki/Explorers%27_League", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic (Chromies Zeitlinie)" }],
+  note: "Fraktionseintrag zur Forscherliga (Stand Classic, Chromies Zeitlinie). Die wichtigen Personen haben eigene Einträge und verknüpfen sich automatisch. Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-brann-bronzebart", "npc", "Brann Bronzebart", "", `## Auf einen Blick
+- **Rolle:** Leiter der Forscherliga, berühmter Entdecker
+- **Volk:** Zwerg, jüngster der drei Bronzebart-Brüder
+- **Status:** seit Monaten auf Reisen, ohne festen Aufenthaltsort
+- **Zugehörigkeit:** Forscherliga, Eisenschmiede
+
+## Was man über ihn weiß
+Brann ist der Bruder von König Magni und Muradin. Im Zweiten Krieg kämpfte er bei der Belagerung von Eisenschmiede und zog mit dem Heer der Allianz bis zum Dunklen Portal. Danach tauschte er die Axt gegen Karte und Notizbuch. Er hat die entlegenen Winkel der Östlichen Königreiche und Kalimdors kartiert und hat fast überall Freunde.
+
+Brann gilt als herzlich, mutig und unstillbar neugierig. Seine letzten Berichte kamen aus dem Dschungel des Schlingendorntals, wo er auf eine versunkene Stadt gestoßen sein soll. Seitdem hat ihn in Eisenschmiede niemand gesehen.
+
+## Was die Gruppe über ihn weiß
+- `, "Branns Weg, nur für dich: Er sucht Hinweise zu Muradins Tod. In Silithus forscht er mit seinem Affen Glibb den Gerüchten über die Qiraji nach und steigt schließlich durch einen Tunnel nach Ahn'Qiraj hinab. Den Affen lässt er bei Forschern der Liga zurück, mit der Bitte, ihn mit Futter, Wasser und Umarmungen zu versorgen. Später erreicht er Nordend, findet Muradin und erforscht Ulduar.\n\nBrann eignet sich als seltener Gastauftritt: Die Gruppe trifft ihn unverhofft in einer Ruine, er weiß viel und rennt schon wieder weiter."),
+  sources: [{ title: "Warcraft Wiki: Brann Bronzebeard", url: "https://warcraft.wiki.gg/wiki/Brann_Bronzebeard", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld der Forscherliga. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-magni-bronzebart", "npc", "Magni Bronzebart", "", `## Auf einen Blick
+- **Rolle:** König von Khaz Modan und Herr von Eisenschmiede
+- **Volk:** Zwerg, ältester der drei Bronzebart-Brüder
+- **Anzutreffen:** in der Großen Schmiede, im Thronsaal von Eisenschmiede
+- **Zugehörigkeit:** Allianz, Gründer und Förderer der Forscherliga
+
+## Was man über ihn weiß
+Magni führte Eisenschmiede durch den Zweiten Krieg und band die Zwerge fest an die Allianz. Als in Khaz Modan Ruinen gefunden wurden, die vom Ursprung der Zwerge erzählen könnten, ließ er sein Volk nicht mehr nur nach Erz, sondern nach Geschichte graben. Daraus entstand die Forscherliga.
+
+Magni ist willensstark, laut und warmherzig. Er liebt seine Brüder sehr, und der Verlust Muradins in Nordend hat ihn schwer getroffen.
+
+## Was die Gruppe über ihn weiß
+- `, "Wunder Punkt, nur für dich: Magnis Tochter Moira wurde von den Dunkeleisenzwergen entführt. Magni hat einen Trupp ausgeschickt, um sie zu befreien und Imperator Dagran Thaurissan zu töten. In Wahrheit hat Moira sich in Thaurissan verliebt und will nicht zurück. Das kann ein großer Handlungsstrang werden (Schwarzfelstiefen).\n\nViel später wird Magni zu Diamant und zum Sprecher Azeroths; das spielt in deiner Zeit noch keine Rolle."),
+  sources: [{ title: "Warcraft Wiki: Magni Bronzebeard", url: "https://warcraft.wiki.gg/wiki/Magni_Bronzebeard", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld der Forscherliga. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-muradin-bronzebart", "npc", "Muradin Bronzebart", "", `## Auf einen Blick
+- **Rolle:** Than der Bronzebart-Zwerge, Gründungsmitglied der Forscherliga
+- **Volk:** Zwerg, mittlerer der drei Bronzebart-Brüder
+- **Status:** in Nordend verschollen, gilt als tot
+- **Bekannt als:** einstiger Waffenlehrer von Prinz Arthas
+
+## Was man über ihn weiß
+Muradin war ein gefeierter Krieger des Zweiten Krieges und danach Gesandter Eisenschmiedes in Lordaeron. Dort brachte er dem jungen Prinzen Arthas den Umgang mit Waffen bei. Vor dem Dritten Krieg führte er eine Expedition der Liga in das eisige Nordend. Von dort kam er nicht zurück. Was genau geschah, darüber gibt es nur Gerüchte, und manche geben Arthas die Schuld.
+
+## Was die Gruppe über ihn weiß
+- `, "Die Wahrheit, nur für dich: Muradin führte Arthas in Nordend zum verfluchten Runenschwert Frostgram. Als das Eis um die Klinge zersprang, durchbohrte ihn ein Splitter, und Arthas ließ ihn liegen. Muradin überlebte, hat aber sein Gedächtnis verloren. Frostgeborene Zwerge nahmen ihn auf und nennen ihn Yorg Sturmherz; er ist inzwischen ihr König. Erst später finden ihn seine Brüder.\n\nEin Gerücht, dass in Nordend ein fremder Zwergenkönig herrscht, ist ein starker Aufhänger für eine spätere Reise nach Norden."),
+  sources: [{ title: "Warcraft Wiki: Muradin Bronzebeard", url: "https://warcraft.wiki.gg/wiki/Muradin_Bronzebeard", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld der Forscherliga. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-hochforscher-magellas", "npc", "Hochforscher Magellas", "", `## Auf einen Blick
+- **Rolle:** Hochforscher, leitet die Forscherliga in Eisenschmiede, solange Brann unterwegs ist
+- **Volk:** Zwerg
+- **Anzutreffen:** in der Bibliothek der Halle der Forscher, Eisenschmiede
+- **Zugehörigkeit:** Forscherliga
+
+## Was man über ihn weiß
+Muninn Magellas ist seit seiner Kindheit von Geschichte und alten Geheimnissen besessen. Er verwaltet die Karten, Sammlungen und Berichte der Liga und entscheidet, welche Grabung Geld und Leute bekommt. Er vermisst Brann, will aber, dass die Liga ohne ihn weiterläuft und aus alten Fehlern lernt. Wer ihm einen echten Fund bringt, sieht ihn strahlen wie ein Kind.
+
+## Was die Gruppe über ihn weiß
+- `, "Magellas ist der natürliche Abnehmer für Funde aus Uldaman. Bringt die Gruppe ihm die Platinscheiben, erfährt sie nach und nach von der Herkunft der Zwerge und von Hinweisen auf Uldum in Tanaris.\n\nGut als ständiger Auftraggeber in Eisenschmiede."),
+  sources: [{ title: "Warcraft Wiki: Muninn Magellas", url: "https://warcraft.wiki.gg/wiki/Muninn_Magellas", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld der Forscherliga. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-prospektor-sturmlanze", "npc", "Prospektor Sturmlanze", "", `## Auf einen Blick
+- **Rolle:** Prospektor und Entzifferer der Forscherliga
+- **Volk:** Zwerg aus dem Klan der Sturmlanzen
+- **Anzutreffen:** in der Bibliothek der Halle der Forscher, Eisenschmiede
+- **Zugehörigkeit:** Forscherliga
+
+## Was man über ihn weiß
+Sturmlanze ist der Mann für alte Schriften, Runen und verschlüsselte Briefe. Er ist dabei schnell gereizt und lässt Besucher gern spüren, dass sie ihn bei etwas sehr Wichtigem stören. Wer ihm aber ein Rätsel auf den Tisch legt, hat seine volle Aufmerksamkeit. Er schickt Abenteurer oft mit Nachschub zu den Grabungen in Loch Modan und ins Ödland.
+
+## Was die Gruppe über ihn weiß
+- `, "Sturmlanze hat für Süderstade verschlüsselte Briefe eines Kults entschlüsselt. Er ist gut für Rätsel-Szenen und als Bindeglied zu Uldaman („verschollene Zwerge“, „verborgene Kammer“)."),
+  sources: [{ title: "Warcraft Wiki: Prospector Stormpike", url: "https://warcraft.wiki.gg/wiki/Prospector_Stormpike", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld der Forscherliga. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-prospektor-eisenband", "npc", "Prospektor Eisenband", "", `## Auf einen Blick
+- **Rolle:** Leiter der Grabungsstätte in Loch Modan
+- **Volk:** Zwerg, voller Name Darteus Eisenband
+- **Anzutreffen:** Eisenbands Grabungsstätte im Südosten von Loch Modan
+- **Zugehörigkeit:** Forscherliga, Eisenschmiede
+
+## Was man über ihn weiß
+Eisenband ist ein stämmiger, ehrlicher Zwerg, der Ergebnisse sehen will und nicht viel von schönen Worten hält. Seine Grabung kommt gerade nur schleppend voran. Er sucht ständig Leute, die Sprengpulver liefern, Lieferungen schützen oder verschollene Mitarbeiter wiederfinden.
+
+## Was die Gruppe über ihn weiß
+- `, "In der Gegend machen Troggs die Grabung unsicher. Einer seiner Leute, Agmond, ist im Ödland verschwunden; die Suche nach ihm führt in Richtung Uldaman.\n\nGuter Einstieg für eine Gruppe auf niedriger Stufe."),
+  sources: [{ title: "Warcraft Wiki: Prospector Ironband", url: "https://warcraft.wiki.gg/wiki/Prospector_Ironband", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld der Forscherliga. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-prospektor-ryedol", "npc", "Prospektor Ryedol", "", `## Auf einen Blick
+- **Rolle:** Prospektor der Forscherliga im Ödland
+- **Volk:** Zwerg
+- **Anzutreffen:** auf einem Hügel südlich von Hammerzehs Grabungsstätte im Ödland
+- **Zugehörigkeit:** Forscherliga
+
+## Was man über ihn weiß
+Ryedol hält im kargen Ödland die Stellung. Sein früherer Vorgesetzter Hammerzeh Grez wird vermisst, und mit ihm fehlen Werkzeuge und Aufzeichnungen der Grabung. Ryedol hofft, dass die Arbeit noch zu retten ist, und spricht mit jedem, der ihm helfen will, egal von welcher Fraktion.
+
+## Was die Gruppe über ihn weiß
+- `, "Die Grabung liegt in der Nähe von Uldaman. Hammerzehs Aufzeichnungen sind ein guter Weg, die Gruppe auf die Spur der Titanenanlage zu bringen.\n\nRyedol ist neutral gegenüber Horde und Allianz und eignet sich daher für gemischte Gruppen."),
+  sources: [{ title: "Warcraft Wiki: Prospector Ryedol", url: "https://warcraft.wiki.gg/wiki/Prospector_Ryedol", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Neuer NPC aus dem Umfeld der Forscherliga. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
 // ---------- Lore ----------
 
 { ...item("claude-lore-chromies-zeitlinie", "lore", "Chromies Zeitlinie", "", `## Auf einen Blick
