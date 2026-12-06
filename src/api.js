@@ -30,6 +30,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pdata (
      id TEXT PRIMARY KEY, email TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS pdata_owner ON pdata (email, kind)`,
+  `CREATE TABLE IF NOT EXISTS pnotes (
+     id TEXT PRIMARY KEY, email TEXT NOT NULL, entry_id TEXT, text TEXT DEFAULT '', mime TEXT, img TEXT, w INTEGER, h INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS pnotes_owner ON pnotes (email)`,
+  `CREATE INDEX IF NOT EXISTS pnotes_entry ON pnotes (entry_id)`,
   `CREATE TABLE IF NOT EXISTS play_sessions (
      id TEXT PRIMARY KEY, title TEXT NOT NULL, data TEXT, status TEXT NOT NULL DEFAULT 'geplant', sort INTEGER DEFAULT 0, updated INTEGER)`,
   `CREATE TABLE IF NOT EXISTS settings (
@@ -162,7 +166,6 @@ const parseSources = v => { try { return cleanSources(JSON.parse(v || "[]")); } 
 function forPlayer(e, vis, all) {
   // Textquellen bleiben bei der Spielleitung (Spoilerschutz); sie werden nur in DM-Antworten ergänzt
   const o = { id: e.id, cat: e.cat, title: e.title, body: e.body, cover: e.cover || null, updated: e.updated };
-  const mk = parseMarks(e.marks); if (mk.a) o.action = mk.at || "Hier gibt es etwas für euch zu tun.";
   if (vis) o.links = entryLinks(e, vis, all);
   if (e.cat === "rezept") o.recipe = parseRecipe(e.data);
   return o;
@@ -484,7 +487,7 @@ export async function handle(request, env, opts = {}) {
     if (isDM && !url.searchParams.get("as")) {
       // Spielleitung: alle Einträge wie im Wiki der Spielenden, Unveröffentlichte markiert
       const st = await dmStates(db);
-      return json({ entries: st.list.filter(x => x.id !== FEATURE_CHAR).map(x => ({ ...forPlayer(x, null), ...(st.state(x) ? { hidden: st.state(x) } : {}) })) });
+      return json({ entries: st.list.filter(x => x.id !== FEATURE_CHAR).map(x => ({ ...forPlayer(x, null), marks: parseMarks(x.marks), ...(st.state(x) ? { hidden: st.state(x) } : {}) })) });
     }
     const list = isDM ? await visibleEntries(db, url.searchParams.get("as").toLowerCase()) : await visibleEntries(db, email);
     const vis = new Map(list.map(x => [x.id, x]));
@@ -504,7 +507,7 @@ export async function handle(request, env, opts = {}) {
     const all = isDM && !asWho ? new Map((await db.prepare("SELECT * FROM entries").all()).results.map(x => [x.id, x])) : null;
     const out = forPlayer(e, new Map(list.map(x => [x.id, x])), all);
     if (dmAll && dmAll.state(e)) out.hidden = dmAll.state(e);
-    if (dmAll) { out.music = parseMusic(e.music); out.sources = parseSources(e.sources); }
+    if (dmAll) { out.music = parseMusic(e.music); out.sources = parseSources(e.sources); out.marks = parseMarks(e.marks); }
     return json({ entry: out, credits, maps });
   }
   // Alle Bildnachweise der Einträge, die diese Person sehen darf
@@ -515,6 +518,58 @@ export async function handle(request, env, opts = {}) {
     const texts = isDM ? (await db.prepare("SELECT id, title, sources FROM entries ORDER BY title").all()).results
       .map(e => ({ entry_id: e.id, entry: e.title, sources: parseSources(e.sources) })).filter(x => x.sources.length) : [];
     return json({ items, texts });
+  }
+  // Notizen der Spielenden (Text und/oder Bild), zu einem Eintrag oder allgemein. Sehen nur die Person selbst und die Spielleitung.
+  if (seg[0] === "notes") {
+    const id = seg[1];
+    const noteOut = n => ({ id: n.id, entry_id: n.entry_id || null, text: n.text || "", img: !!n.mime, w: n.w, h: n.h, created: n.created, updated: n.updated, ...(n.email ? { email: n.email } : {}), ...(n.name ? { name: n.name } : {}), ...(n.title ? { entry: n.title } : {}) });
+    if (!id && method === "GET") {
+      const entry = url.searchParams.get("entry");
+      if (isDM && entry) { // Spielleitung: alle Notizen zu einem Eintrag
+        const { results } = await db.prepare("SELECT n.id,n.email,n.entry_id,n.text,n.mime,n.w,n.h,n.created,n.updated,u.name FROM pnotes n LEFT JOIN users u ON u.email=n.email WHERE n.entry_id=?1 ORDER BY n.created").bind(entry).all();
+        return json({ notes: results.map(noteOut) });
+      }
+      const who = isDM && url.searchParams.get("as") ? url.searchParams.get("as").toLowerCase() : email;
+      const { results } = await db.prepare("SELECT n.id,n.entry_id,n.text,n.mime,n.w,n.h,n.created,n.updated,e.title FROM pnotes n LEFT JOIN entries e ON e.id=n.entry_id WHERE n.email=?1" + (entry ? " AND n.entry_id=?2" : "") + " ORDER BY n.created DESC").bind(...(entry ? [who, entry] : [who])).all();
+      return json({ notes: results.map(noteOut) });
+    }
+    if (!id && method === "POST") {
+      if (isDM) return err(400, "Notizen schreiben die Spielenden selbst.");
+      let entry = body.entry ? String(body.entry) : null;
+      if (entry && !(await visibleEntries(db, email)).some(x => x.id === entry)) return err(404, "Eintrag nicht gefunden.");
+      const text = str(body.text, 6000).trim();
+      let mime = null, img = null, w = null, h = null;
+      if (body.img && typeof body.img === "object") {
+        mime = /^image\/(png|jpeg|webp|gif)$/.test(body.img.mime || "") ? body.img.mime : null;
+        img = typeof body.img.data === "string" && /^[A-Za-z0-9+/=]+$/.test(body.img.data) ? body.img.data : null;
+        if (!mime || !img) return err(400, "Ungültiges Bild.");
+        if (img.length > LIMIT.image) return err(413, "Das Bild ist zu groß.");
+        w = cint(body.img.w, 1, 10000, null); h = cint(body.img.h, 1, 10000, null);
+      }
+      if (!text && !img) return err(400, "Bitte Text schreiben oder ein Bild wählen.");
+      const n = await db.prepare("SELECT count(*) AS n, COALESCE(sum(length(img)),0) AS b FROM pnotes WHERE email=?1").bind(email).first();
+      if (n.n >= 500) return err(400, "Höchstens 500 Notizen.");
+      if (img && n.b + img.length > 60000000) return err(400, "Dein Speicher für Bilder ist voll. Lösche ältere Bilder.");
+      const nid = "n" + newId();
+      await db.prepare("INSERT INTO pnotes (id,email,entry_id,text,mime,img,w,h,created,updated) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?9)").bind(nid, email, entry, text, mime, img, w, h, now()).run();
+      return json({ ok: true, id: nid });
+    }
+    if (!id || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return err(400, "Ungültige Adresse.");
+    const n = await db.prepare("SELECT id,email,mime FROM pnotes WHERE id=?1").bind(id).first();
+    if (!n || (!isDM && n.email !== email)) return err(404, "Nicht gefunden.");
+    if (seg[2] === "img" && method === "GET") {
+      const r = await db.prepare("SELECT mime,img FROM pnotes WHERE id=?1").bind(id).first();
+      if (!r.mime || !r.img) return err(404, "Kein Bild.");
+      return new Response(b64ToBytes(r.img), { headers: { "content-type": r.mime, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" } });
+    }
+    if (method === "PUT" && n.email === email) {
+      const text = str(body.text, 6000).trim();
+      if (!text && !n.mime) return err(400, "Die Notiz wäre leer. Lösche sie stattdessen.");
+      await db.prepare("UPDATE pnotes SET text=?1, updated=?2 WHERE id=?3").bind(text, now(), id).run();
+      return json({ ok: true });
+    }
+    if (method === "DELETE") { await db.prepare("DELETE FROM pnotes WHERE id=?1").bind(id).run(); return json({ ok: true }); }
+    return err(405, "Nicht erlaubt.");
   }
   // Eigene Spielerdaten: Inventar, Verbindungen, Reisetagebuch, Berufe
   if (seg[0] === "my") {
@@ -719,7 +774,8 @@ export async function handle(request, env, opts = {}) {
       db.prepare("SELECT u.email,u.name,u.faction,u.status,u.created,u.last_seen, c.data AS char FROM users u LEFT JOIN chars c ON c.email=u.email ORDER BY u.created"),
       db.prepare("SELECT * FROM chapters ORDER BY sort, title"),
       db.prepare(`SELECT id,cat,title,vis,chapter_id,sort,updated,cover, length(body) AS len, (dm_note <> '') AS has_note, music, sources, links, marks,
-        (SELECT count(*) FROM images i WHERE i.entry_id = entries.id) AS imgs, (SELECT count(*) FROM images i WHERE i.entry_id = entries.id AND i.is_map = 1) AS maps
+        (SELECT count(*) FROM images i WHERE i.entry_id = entries.id) AS imgs, (SELECT count(*) FROM images i WHERE i.entry_id = entries.id AND i.is_map = 1) AS maps,
+        (SELECT count(*) FROM pnotes n WHERE n.entry_id = entries.id) AS n_pnotes
         FROM entries WHERE id <> 'feature-charakter' ORDER BY updated DESC`),
       db.prepare("SELECT entry_id,email FROM entry_players WHERE entry_id <> 'feature-charakter'")
     ]);
@@ -786,7 +842,8 @@ export async function handle(request, env, opts = {}) {
       await db.batch([
         db.prepare("DELETE FROM entries WHERE id = ?1").bind(r[1]),
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(r[1]),
-        db.prepare("DELETE FROM images WHERE entry_id = ?1").bind(r[1])
+        db.prepare("DELETE FROM images WHERE entry_id = ?1").bind(r[1]),
+        db.prepare("UPDATE pnotes SET entry_id = NULL WHERE entry_id = ?1").bind(r[1]) // Notizen der Spielenden bleiben als allgemeine Notizen
       ]);
       return json({ ok: true });
     }
@@ -964,6 +1021,7 @@ export async function handle(request, env, opts = {}) {
         db.prepare("DELETE FROM chars WHERE email=?1").bind(target),
         db.prepare("DELETE FROM dmnotes WHERE email=?1").bind(target),
         db.prepare("DELETE FROM pdata WHERE email=?1").bind(target),
+        db.prepare("DELETE FROM pnotes WHERE email=?1").bind(target),
         db.prepare("DELETE FROM entry_players WHERE email=?1").bind(target),
         db.prepare("DELETE FROM sessions WHERE email=?1").bind(target)
       ]);
@@ -975,8 +1033,9 @@ export async function handle(request, env, opts = {}) {
   if (r[0] === "export" && method === "GET") {
     const tables = ["users", "chapters", "entries", "entry_players", "chars", "dmnotes", "pdata"];
     const res = await db.batch([...tables.map(t => db.prepare(t === "users" ? "SELECT email,name,faction,status,created,last_seen FROM users" : `SELECT * FROM ${t}`)),
-      db.prepare(url.searchParams.get("images") === "1" ? "SELECT * FROM images" : "SELECT id,entry_id,mime,name,w,h,size,created FROM images")]);
-    return json({ ...Object.fromEntries(tables.map((t, i) => [t, res[i].results])), images: res[tables.length].results });
+      db.prepare(url.searchParams.get("images") === "1" ? "SELECT * FROM images" : "SELECT id,entry_id,mime,name,w,h,size,created FROM images"),
+      db.prepare(url.searchParams.get("images") === "1" ? "SELECT * FROM pnotes" : "SELECT id,email,entry_id,text,mime,w,h,created,updated FROM pnotes")]);
+    return json({ ...Object.fromEntries(tables.map((t, i) => [t, res[i].results])), images: res[tables.length].results, pnotes: res[tables.length + 1].results });
   }
 
   return err(404, "Unbekannte Adresse.");

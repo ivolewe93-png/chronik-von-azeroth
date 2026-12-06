@@ -168,9 +168,9 @@ async function viewContacts(){
 /* ---------- Reisetagebuch ---------- */
 async function viewJournal(tab){
   const [{ entries }] = await Promise.all([api("entries"), loadMy()]);
-  tab = ["orte","personen","notizen"].includes(tab) ? tab : "orte";
+  tab = ["orte","personen","notizen","uploads"].includes(tab) ? tab : "orte";
   const orte = entries.filter(e=>e.cat==="ort"), npcs = entries.filter(e=>e.cat==="npc");
-  const tabs = [["orte","Entdeckte Orte",orte.length],["personen","Begegnungen",npcs.length+S.my.contact.filter(c=>!c.entry).length],["notizen","Meine Einträge",S.my.journal.length]];
+  const tabs = [["orte","Entdeckte Orte",orte.length],["personen","Begegnungen",npcs.length+S.my.contact.filter(c=>!c.entry).length],["notizen","Meine Einträge",S.my.journal.length],["uploads","Notizen & Bilder",""]];
   main.innerHTML = hubBar("#/tagebuch") + `<h1>Reisetagebuch</h1>
     <div class="tabs pt" role="tablist">${tabs.map(t=>`<a role="tab" href="#/tagebuch/${t[0]}" class="${t[0]===tab?"on":""}" aria-selected="${t[0]===tab}">${t[1]} <span class="sub">${t[2]}</span></a>`).join("")}</div><div id="tb"></div>`;
   const box = $("#tb");
@@ -181,6 +181,9 @@ async function viewJournal(tab){
     box.innerHTML = (npcs.length ? `<h2>Aus der Chronik</h2><div class="cards">${npcs.map(e=>entryCard(e).replace("</a>", linked.has(e.id)?'<span class="pill ok">in deinen Verbindungen</span></a>':"</a>")).join("")}</div>` : '<p class="sub">Die Spielleitung hat noch keine Persönlichkeiten freigegeben.</p>')
       + (own.length ? `<h2>Selbst notiert</h2><div class="cards">${own.map(c=>`<a class="card" href="#/verbindungen"><b>${esc(c.name)}</b><span>${label(RELS,c.rel)}${c.place?" · "+esc(c.place):""}</span></a>`).join("")}</div>` : "")
       + `<p class="row" style="margin-top:14px"><a class="btn ghost" href="#/verbindungen">Verbindungen verwalten</a></p>`;
+  } else if(tab==="uploads"){
+    box.innerHTML = `<p class="sub">Hier lädst du eigene Notizen als Text oder Bild hoch, z. B. ein Foto deiner Mitschrift. Notizen, die du direkt bei einem Wiki-Eintrag schreibst, erscheinen hier ebenfalls.</p><section class="pnotes" id="pn-all"></section>`;
+    notesBox($("#pn-all"), null, { showEntry:true, title:"Notizen &amp; Bilder" });
   } else {
     listManager({ root:box, kind:"journal", title:"Tagebucheintrag schreiben", empty:"Noch keine Einträge. Halte fest, was ihr erlebt habt.",
       fields:[{ k:"title", label:"Überschrift", req:true, max:120, ph:"z. B. Die Schlacht am Hügel" },{ k:"day", label:"Wann", max:40, ph:"z. B. Session 3 oder Tag 12" },

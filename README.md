@@ -187,4 +187,7 @@ Neue Oberflächentexte: deutschen Text und englische Übersetzung im Wörterbuch
 
 ## Markierungen und Piktogramme (Einträge)
 - In der Liste „Einträge“ zeigt die Spalte „Inhalt“, was ein Eintrag schon hat: Bild, Karte, Musik, DM-Notiz, Quellen, feste Verknüpfungen (blass = fehlt).
-- **?** = offene Frage (nur für die Spielleitung), **!** = Aufgabe für Spielende. Beide lassen sich in der Liste per Klick setzen (mit optionalem Text) oder im Editor unter „Markierungen“. Das **!** und sein Text erscheinen bei Spielenden auf der Kachel und oben im Eintrag. Gespeichert in `entries.marks` (JSON).
+- **?** = offene Frage, **!** = Spielende sollen noch etwas mit dem Eintrag tun. Beides und alle Piktogramme sieht nur die Spielleitung (Liste, Wiki-Kacheln, oben im Eintrag). Setzen per Klick in der Liste oder im Editor unter „Markierungen“. Gespeichert in `entries.marks` (JSON).
+
+## Notizen der Spielenden
+- Spielende können bei jedem Eintrag („Meine Notizen“) und im Reisetagebuch („Notizen & Bilder“) Text und/oder ein Bild hochladen. Tabelle `pnotes`, Bilder als Base64, Endpunkte `/api/notes`. Sichtbar nur für die Person selbst und die Spielleitung (im Eintrag, im Spielerprofil, Piktogramm in der Liste). Wird ein Eintrag gelöscht, bleiben die Notizen als allgemeine Notizen erhalten.

@@ -612,3 +612,16 @@ fieldset.marks .mkrow input[type=text]{flex:1;min-width:220px}
 .card{position:relative}
 .card .wowmark.card-mark{position:absolute;top:8px;right:10px;width:24px;height:30px;font-size:28px;line-height:1;margin:0;display:inline-flex;color:#ffd21f;z-index:1}
 @media print{.wowmark:not(.on),.ico:not(.on){display:none}}
+
+/* Notizen der Spielenden */
+.pnotes{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
+.pnote-form textarea{width:100%}
+.filebtn{cursor:pointer}
+.pnote-list{display:grid;gap:10px;margin-top:12px}
+.pnote{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px}
+.pnote-img img{display:block;max-width:180px;max-height:180px;width:auto;height:auto;border-radius:8px;object-fit:cover}
+.pnote-body{flex:1;min-width:0}
+.pnote-body textarea{width:100%}
+@media (max-width:560px){.pnote{flex-direction:column}.pnote-img img{max-width:100%;max-height:320px}}
+.card-marks{position:absolute;top:6px;right:8px;display:flex;gap:2px;z-index:1}
+.card .card-marks .wowmark{width:20px;height:26px;font-size:24px;line-height:1;color:#ffd21f}
