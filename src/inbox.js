@@ -748,6 +748,423 @@ Ryedol hält im kargen Ödland die Stellung. Sein früherer Vorgesetzter Hammerz
   sources: [{ title: "Warcraft Wiki: Prospector Ryedol", url: "https://warcraft.wiki.gg/wiki/Prospector_Ryedol", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
   note: "Neuer NPC aus dem Umfeld der Forscherliga. Bewusst knapp gehalten, damit nichts verraten wird; Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
 
+// ---------- Heimat der Horde (für Session 0) ----------
+
+{ ...item("claude-lore-heimat-der-horde", "lore", "Heimat der Horde", "", `## Auf einen Blick
+- **Wozu:** Übersicht für Session 0: Woher kommen die Völker der Horde, und wo sind sie zu Hause?
+- **Hauptstadt der Horde:** Orgrimmar in Durotar
+- **Kriegshäuptling:** Thrall
+
+## Die Völker und ihre Heimat
+| Volk | Heimat | Hauptort | Wer spricht für sie |
+|---|---|---|---|
+| Orcs | Durotar (ursprünglich die ferne Welt Draenor) | Orgrimmar | Thrall |
+| Trolle (Dunkelspeer) | Echo-Inseln und Küste von Durotar | Dorf Sen'jin | Vol'jin |
+| Tauren | Mulgore | Donnerfels | Cairne Bluthuf |
+| Verlassene | Tirisfal und Silberwald | Unterstadt | Sylvanas Windläufer |
+| Blutelfen | Immersangwald und Geisterlande | Silbermond | Lor'themar Theron |
+| Goblins (Bilgewasser) | Kezan, heute die Verlorenen Inseln | Orgrimmar | Jastor Gallywix |
+| Nachtgeborene | Suramar auf den Verheerten Inseln | Suramar | Thalyssra |
+| Pandaren (Huojin) | die Wandernde Insel | Orgrimmar | Ji Feuerpfote |
+| Vulpera | die Wüste Vol'dun auf Zandalar | Vulpera-Versteck | Kiro |
+| Dracthyr (Dunkle Krallen) | die Verbotene Insel | Orgrimmar | Cindrethresh |
+
+## Was alle verbindet
+Die Horde ist kein Volk, sondern ein Bündnis von Außenseitern. Fast jedes ihrer Völker hat seine Heimat verloren, wurde verfolgt oder verachtet und hat in der Horde einen Platz gefunden. Darauf sind viele stolz, und genau das macht den Zusammenhalt manchmal schwierig: Nicht jedes Volk traut jedem anderen.
+
+## Für die Charaktererschaffung
+- Wo ist dein Charakter aufgewachsen, in der alten Heimat oder schon in Orgrimmar?
+- Wie steht deine Familie zur Horde: aus Überzeugung, aus Dankbarkeit oder aus Not?
+- Gibt es ein anderes Volk der Horde, dem dein Charakter misstraut?
+
+## Was die Gruppe über die Heimat der Horde weiß
+- `, "Diese Übersicht ist für Session 0 gedacht. Gib sie zusammen mit den Heimat-Einträgen der Völker frei, die am Tisch gespielt werden.\n\nChromies Zeitlinie: Blutelfen, Goblins, Nachtgeborene, Pandaren, Vulpera und Dracthyr sind kanonisch erst in späteren Epochen Teil der Horde; hier sind sie es schon. Die Spannungen zwischen den Völkern (Verlassene und Tauren, Blutelfen und Trolle, Goblins und alle) sind gutes Material für Rollenspiel in der Gruppe."),
+  sources: [{ title: "Warcraft Wiki: Horde", url: "https://warcraft.wiki.gg/wiki/Horde", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic (Chromies Zeitlinie)" }],
+  note: "Übersicht für Session 0: alle spielbaren Völker der Horde mit Heimat, Hauptort und Anführer. Die Heimatgebiete, Hauptstädte und Anführer haben eigene Einträge und verknüpfen sich automatisch. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-mulgore", "ort", "Mulgore", "", `## Auf einen Blick
+- **Heimat der:** Tauren
+- **Lage:** im Westen Kalimdors, südwestlich des Brachlands
+- **Landschaft:** sanfte, grüne Grasebenen, umgeben von hohen Bergen, durchzogen von Wasserläufen
+- **Hauptort:** Donnerfels
+
+## Gebiete und Orte
+- **Donnerfels:** die Hauptstadt der Tauren auf mehreren hohen Tafelbergen, verbunden durch Hängebrücken
+- **Bluthufdorf:** das Dorf von Cairnes Stamm in der Mitte der Ebene, mit Händlern und Herden
+- **Camp Narache:** Lager im Süden, wo junge Tauren ihre ersten Prüfungen ablegen
+- **Rote Felsen:** heiliger Ort, an dem die Tauren ihrer Ahnen gedenken
+- **Der Steingipfel und die Hügel:** Weideland der Kodos und Ebenenschreiter
+
+## Geschichte
+Die Tauren zogen lange als Nomaden durch Kalimdor und wurden von den Zentauren immer weiter gejagt. Erst mit der Hilfe von Thralls Orcs konnte Cairne Bluthuf die Stämme nach Mulgore führen und dort zum ersten Mal seit Generationen eine feste Heimat schaffen. Seitdem stehen die Tauren treu zur Horde.
+
+Heute ist Mulgore friedlich, aber nicht sicher: Gnolle, Harpyien und Prospektoren der Forscherliga, die ohne Rücksicht nach Ruinen graben, machen den Tauren zu schaffen.
+
+## Wichtige Personen
+- Cairne Bluthuf (Großer Häuptling der Tauren)
+- Hamuul Runentotem (Erzdruide in Donnerfels)
+
+## Was die Gruppe über Mulgore weiß
+- `, "Konfliktstoff: Die Grimmtotem unter Magatha sind ein Taurenstamm, der den Bund mit der Horde ablehnt und Cairne heimlich stürzen will. In Donnerfels sitzt Magatha auf der Anhöhe der Ältesten und gibt sich höflich.\n\nDie Bael'dun-Gruppe der Forscherliga hat bei ihren Grabungen beinahe einen ganzen Taurenstamm ausgelöscht."),
+  sources: [{ title: "Warcraft Wiki: Mulgore", url: "https://warcraft.wiki.gg/wiki/Mulgore", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic" }],
+  note: "Heimatgebiet der Tauren für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-donnerfels", "ort", "Donnerfels", "", `## Auf einen Blick
+- **Was:** Hauptstadt der Tauren
+- **Lage:** im Norden von Mulgore, auf mehreren hohen Tafelbergen
+- **Herrscher:** Cairne Bluthuf, Großer Häuptling
+- **Erreichbar:** über einen Aufzug am Fuß der Felsen, zwischen den Bergen über Hängebrücken; ein Zeppelin verbindet die Stadt mit Orgrimmar
+
+## Die Stadt
+Donnerfels besteht aus Zelten, Langhäusern und Totems auf den flachen Gipfeln der Mesas. Wind und Weite bestimmen den Ort. Jede Anhöhe hat ihre eigene Aufgabe:
+- **Die Hauptanhöhe:** Markt, Handwerker und Cairnes großes Zelt
+- **Anhöhe der Geister:** Schamanen und Geistheiler
+- **Anhöhe der Jäger:** Jäger und ihre Tiere
+- **Anhöhe der Ältesten:** Druiden und Weise; darunter liegen die Teiche der Visionen in einer Höhle
+
+## Wichtige Personen
+- Cairne Bluthuf (Großer Häuptling)
+- Hamuul Runentotem (Erzdruide)
+
+## Was die Gruppe über Donnerfels weiß
+- `, "Magatha Grimmtotem lebt ebenfalls auf der Anhöhe der Ältesten und intrigiert gegen Cairne.\n\nDie Teiche der Visionen sind ein guter Ort für Prophezeiungen oder Begegnungen mit Ahnengeistern."),
+  sources: [{ title: "Warcraft Wiki: Thunder Bluff", url: "https://warcraft.wiki.gg/wiki/Thunder_Bluff", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic" }],
+  note: "Hauptstadt der Tauren für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-tirisfal", "ort", "Tirisfal", "", `## Auf einen Blick
+- **Heimat der:** Verlassenen
+- **Lage:** im Norden der Östlichen Königreiche, im alten Reich Lordaeron
+- **Landschaft:** düstere Wälder, verlassene Bauernhöfe, Nebel und Friedhöfe
+- **Hauptort:** Unterstadt
+
+## Gebiete und Orte
+- **Unterstadt:** unter den Ruinen der Hauptstadt Lordaeron
+- **Todesend:** Gruft und Friedhof, wo viele Verlassene zum ersten Mal erwachen
+- **Brill:** einst ein Bauerndorf, heute die wichtigste Siedlung der Verlassenen an der Oberfläche
+- **Scharlachrotes Kloster:** im Nordosten, die Festung des Scharlachroten Kreuzzugs
+- **Silberwald (Nachbargebiet):** dunkle Wälder im Süden, mit dem Grabmal und der Burg Schattenfang
+
+## Geschichte
+Tirisfal war einst das fruchtbare Herz Lordaerons. Dann kam die Seuche, und die Untoten des Lichkönigs überrannten das Land. Als der Lichkönig schwächer wurde, erlangte ein Teil der Untoten seinen freien Willen zurück. Unter der Bansheekönigin Sylvanas Windläufer nennen sie sich die Verlassenen und haben sich in ihrer alten Heimat eingerichtet.
+
+Die Verlassenen kämpfen gegen die Geißel im Osten und gegen den Scharlachroten Kreuzzug, für den alle Untoten vernichtet gehören. Die Lebenden, auch die meisten Lebenden der Horde, begegnen ihnen mit Abscheu.
+
+## Wichtige Personen
+- Sylvanas Windläufer (Bansheekönigin)
+
+## Was die Gruppe über Tirisfal weiß
+- `, "Wo Thrall die Verlassenen in die Horde aufnahm, tat er es eher aus Pragmatismus; Cairne hatte sich dafür eingesetzt. Viele in der Horde trauen ihnen nicht.\n\nTiefe Geheimnisse sind in den Einträgen zu Unterstadt und Sylvanas."),
+  sources: [{ title: "Warcraft Wiki: Tirisfal Glades", url: "https://warcraft.wiki.gg/wiki/Tirisfal_Glades", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic" }],
+  note: "Heimatgebiet der Verlassenen für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-unterstadt", "ort", "Unterstadt", "", `## Auf einen Blick
+- **Was:** Hauptstadt der Verlassenen
+- **Lage:** in Tirisfal, unter den Ruinen der Hauptstadt Lordaeron
+- **Herrscherin:** Sylvanas Windläufer, Bansheekönigin
+- **Erreichbar:** durch den zerstörten Thronsaal von Lordaeron und Aufzüge in die Tiefe; ein Zeppelin verbindet Tirisfal mit Orgrimmar
+
+## Die Stadt
+Unterstadt war früher das Kanal- und Gruftsystem unter der Stadt Lordaeron. Heute ist es ein ringförmiges Labyrinth aus Gängen, Hallen und grün schimmernden Kanälen. Oben stehen nur noch die Ruinen von Palast und Mauern.
+- **Der Handelsviertel-Ring:** Händler, Gasthaus und Fluggreife (Fledermäuse)
+- **Das Apothekerviertel:** Labore der Königlichen Apothekervereinigung
+- **Die Königsviertel:** Sylvanas' Thronsaal in der Tiefe
+- **Magierviertel und Diebesviertel:** für Magier, Hexenmeister und Schurken
+
+## Wichtige Personen
+- Sylvanas Windläufer (Bansheekönigin)
+
+## Was die Gruppe über Unterstadt weiß
+- `, "Geheimnis, nur für dich: Die Königliche Apothekervereinigung arbeitet im Verborgenen an einer neuen Seuche, die angeblich gegen die Geißel gedacht ist, aber auch gegen die Lebenden eingesetzt werden könnte. Weder Thrall noch Cairne wissen davon.\n\nFür Spielende anderer Völker ist Unterstadt ein unheimlicher Ort. Gut für eine Szene, in der sie spüren, wie fremd die Verlassenen sind."),
+  sources: [{ title: "Warcraft Wiki: Undercity", url: "https://warcraft.wiki.gg/wiki/Undercity", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic" }],
+  note: "Hauptstadt der Verlassenen für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-immersangwald", "ort", "Immersangwald", "", `## Auf einen Blick
+- **Heimat der:** Blutelfen
+- **Lage:** im äußersten Norden der Östlichen Königreiche, im Elfenreich Quel'Thalas
+- **Landschaft:** ewiger Herbst, goldene Wälder, weiße Türme, schwebende Runensteine
+- **Hauptort:** Silbermond
+
+## Gebiete und Orte
+- **Silbermond:** die Hauptstadt, zur Hälfte wiederaufgebaut, zur Hälfte noch Ruine
+- **Sonnenstrandinsel:** Insel im Norden, auf der junge Blutelfen ausgebildet werden
+- **Die Runensteine:** magische Steine, die zusammen eine Schutzbarriere um das Land bilden
+- **Die Geisterlande (Nachbargebiet):** im Süden; eine Schneise der Verwüstung, die die Geißel geschlagen hat, mit dem Außenposten Tristessa
+
+## Geschichte
+Quel'Thalas war Jahrtausende lang das stolze Reich der Hochelfen, gespeist vom Sonnenbrunnen, einer Quelle gewaltiger Magie. Im Dritten Krieg zog Prinz Arthas mit der Geißel durch das Land, zerstörte die Verteidigung, tötete den König und missbrauchte den Sonnenbrunnen. Neun von zehn Elfen starben.
+
+Die Überlebenden nennen sich zu Ehren ihrer Toten Blutelfen. Ohne den Sonnenbrunnen leiden sie an einer quälenden Gier nach Magie. Von der Allianz fühlten sie sich im Stich gelassen, deshalb haben sie sich der Horde zugewandt.
+
+## Wichtige Personen
+- Lor'themar Theron (Regent von Quel'Thalas)
+
+## Was die Gruppe über den Immersangwald weiß
+- `, "Zwischen Blutelfen und den Amani-Trollen von Zul'Aman herrscht alter Hass. In der Horde reibt sich das auch mit den Dunkelspeertrollen.\n\nIn den Geisterlanden lauern noch Geißel-Truppen. Den eigentlichen König, Prinz Kael'thas, hat seit Langem niemand gesehen; Gerüchte sagen, er sei in eine andere Welt gegangen (siehe Lor'themar)."),
+  sources: [{ title: "Warcraft Wiki: Eversong Woods", url: "https://warcraft.wiki.gg/wiki/Eversong_Woods", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
+  note: "Heimatgebiet der Blutelfen für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-silbermond", "ort", "Silbermond", "", `## Auf einen Blick
+- **Was:** Hauptstadt der Blutelfen
+- **Lage:** im Norden des Immersangwalds
+- **Herrscher:** Lor'themar Theron als Regent
+- **Erreichbar:** über einen Teleporter (Orbis) nach Unterstadt und von dort per Zeppelin nach Orgrimmar
+
+## Die Stadt
+Silbermond ist eine Stadt aus Gold, Rot und weißem Stein, voller schwebender Besen, die von selbst fegen, und Händler, die mit Magie handeln. Die östliche Hälfte ist prächtig wiederaufgebaut, die westliche liegt noch in Trümmern und ist durch eine Mauer abgetrennt.
+- **Der Basar und der Mördergang:** Märkte, Handwerker und zwielichtige Gassen
+- **Der Sonnenzornturm:** Sitz des Regenten und der Ratsversammlung
+- **Der Hof der Sonne:** Zentrum der Stadt, Gasthaus und Magier
+
+## Wichtige Personen
+- Lor'themar Theron (Regent)
+
+## Was die Gruppe über Silbermond weiß
+- `, "Die Blutritter der Stadt beziehen ihre Lichtmagie auf fragwürdige Weise (kanonisch aus einem gefangenen Naaru). Das ist ein starkes, aber spätes Geheimnis.\n\nPraktisch: Die Stadt ist voller Magie-Junkies, Bettler am Rand und arroganter Adliger. Gute Kulisse für Intrigen."),
+  sources: [{ title: "Warcraft Wiki: Silvermoon City", url: "https://warcraft.wiki.gg/wiki/Silvermoon_City", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
+  note: "Hauptstadt der Blutelfen für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-echo-inseln", "ort", "Echo-Inseln", "", `## Auf einen Blick
+- **Heimat der:** Dunkelspeertrolle
+- **Lage:** kleine Inselgruppe vor der Ostküste von Durotar
+- **Landschaft:** Palmen, Strände, Dschungelhütten und alte Ritualplätze
+- **Hauptort:** Dorf Sen'jin an der Küste gegenüber
+
+## Gebiete und Orte
+- **Die Echo-Inseln:** die eigentliche Heimat des Stammes, mit Ritualplätzen und Lagern
+- **Dorf Sen'jin:** Trollsiedlung an der Küste von Durotar, benannt nach Vol'jins Vater
+- **Das Tal der Prüfungen (Durotar):** wo junge Trolle und Orcs zusammen ausgebildet werden
+- **Schlingendorntal (frühere Heimat):** der Dschungel im Süden der Östlichen Königreiche, aus dem der Stamm einst floh
+
+## Geschichte
+Die Dunkelspeertrolle wurden aus ihrer alten Heimat vertrieben und hausten auf Inseln im Südmeer, bedrängt von Murlocs und der Seehexe. Thrall und seine Orcs strandeten dort und retteten den Stamm. Häuptling Sen'jin starb dabei, sein Sohn Vol'jin schwor der Horde ewige Treue. Mit Thrall kamen die Trolle nach Kalimdor und ließen sich auf den Echo-Inseln nieder.
+
+## Wichtige Personen
+- Vol'jin (Häuptling der Dunkelspeertrolle)
+
+## Was die Gruppe über die Echo-Inseln weiß
+- `, "Aktuelle Lage in Classic: Der Hexendoktor Zalazane hat die Echo-Inseln mit Voodoo unter seine Kontrolle gebracht und viele Trolle verhext. Vol'jin musste mit seinen Getreuen ins Dorf Sen'jin ausweichen. Das ist ein perfekter Aufhänger für trollische Charaktere: Die Heimat zurückerobern."),
+  sources: [{ title: "Warcraft Wiki: Echo Isles", url: "https://warcraft.wiki.gg/wiki/Echo_Isles", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Stand WoW Classic" }],
+  note: "Heimatgebiet der Dunkelspeertrolle für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-kezan", "ort", "Kezan", "", `## Auf einen Blick
+- **Heimat der:** Goblins
+- **Lage:** Vulkaninsel in der Südsee, zwischen den Kontinenten
+- **Landschaft:** Dschungel, Minen, Fabriken, Villen und Hafenanlagen rund um einen Vulkan
+- **Heute:** zerstört; die Bilgewasser-Goblins leben auf den Verlorenen Inseln und in Orgrimmar
+
+## Gebiete und Orte
+- **Undermine:** die unterirdische Hauptstadt der Goblins, tief im Inneren von Kezan, Sitz der großen Handelskartelle
+- **Der Vulkan Kajaro:** schlummerte lange unter der Insel, bis er ausbrach
+- **Die Verlorenen Inseln:** eine Inselgruppe, auf der die geflohenen Goblins nach einem Schiffbruch strandeten
+- **Bilgewasser-Hafen:** neue Siedlung der Bilgewasser-Goblins in Azshara, nördlich von Orgrimmar
+
+## Geschichte
+Goblins sind die Händler Azeroths. Auf Kezan regieren Handelsprinzen und Kartelle, und alles hat seinen Preis. Das Bilgewasserkartell unter Handelsprinz Gallywix war eines der mächtigsten. Als der Vulkan ausbrach, mussten die Goblins fliehen. Auf der Flucht strandeten sie auf den Verlorenen Inseln, wurden in Kämpfe verwickelt und von der Horde gerettet. Seitdem gehören die Bilgewasser-Goblins zur Horde, während andere Kartelle wie das Dampfdruckkartell neutral bleiben.
+
+## Wichtige Personen
+- Jastor Gallywix (Handelsprinz des Bilgewasserkartells)
+
+## Was die Gruppe über Kezan weiß
+- `, "Kanonisch wird Kezan erst beim Kataklysmus durch den Drachen Todesschwinge zerstört. In Chromies Zeitlinie ist der Ausbruch schon geschehen; was ihn auslöste, kannst du offen lassen.\n\nViele Goblins arbeiten bei Gallywix in Schuldknechtschaft. Ein Goblin-Charakter könnte ihm noch Geld schulden."),
+  sources: [{ title: "Warcraft Wiki: Kezan", url: "https://warcraft.wiki.gg/wiki/Kezan", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
+  note: "Heimatgebiet der Goblins für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-suramar", "ort", "Suramar", "", `## Auf einen Blick
+- **Heimat der:** Nachtgeborenen
+- **Lage:** auf den Verheerten Inseln, einer abgelegenen Inselgruppe weit im Meer
+- **Landschaft:** eine Elfenstadt aus Mondstein und violettem Licht, umgeben von Wäldern, Ruinen und Küste
+- **Besonderheit:** stand zehntausend Jahre unter einer magischen Schutzkuppel
+
+## Gebiete und Orte
+- **Die Stadt Suramar:** prächtige Plätze, Gärten und Paläste, voller Magie
+- **Der Nachtbrunnen:** eine magische Quelle im Herzen der Stadt, von der die Nachtgeborenen leben
+- **Shal'Aran:** ein verborgenes Versteck in alten Ruinen, Zuflucht der Widerstandskämpfer
+- **Die Nachtfestung:** Palast der früheren Herrscherin
+
+## Geschichte
+Als vor zehntausend Jahren der Brunnen der Ewigkeit zerbrach, schützten die Elfen von Suramar ihre Stadt mit einer Kuppel. Darunter lebten sie in Luxus und Abgeschiedenheit, abhängig von der Magie des Nachtbrunnens. Wer zu lange ohne diese Magie bleibt, verkümmert zu einem Verdorrten.
+
+Vor Kurzem fiel die Kuppel. Ein Aufstand unter Erzmagierin Thalyssra stürzte die alte Herrscherin, und mit Hilfe der Horde gewannen die Nachtgeborenen ihre Freiheit. Seitdem sind sie Teil der Horde.
+
+## Wichtige Personen
+- Thalyssra (Erste Arkanistin, Anführerin der Nachtgeborenen)
+
+## Was die Gruppe über Suramar weiß
+- `, "Kanonisch: Großmagistrix Elisande hatte sich mit der Brennenden Legion verbündet; der Aufstand fiel in die Zeit der Legion-Invasion. In Chromies Zeitlinie kannst du die Legion als Grund weglassen oder als dunkle Fußnote behandeln.\n\nDie Nachtelfen sehen die Nachtgeborenen als abtrünnige Verwandte. Für eine Nachtgeborenen-Figur heißt das: Die Elfen der Allianz begegnen ihr mit Misstrauen."),
+  sources: [{ title: "Warcraft Wiki: Suramar", url: "https://warcraft.wiki.gg/wiki/Suramar", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
+  note: "Heimat der Nachtgeborenen für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-wandernde-insel", "ort", "Die Wandernde Insel", "", `## Auf einen Blick
+- **Heimat der:** Pandaren der Horde (und der Allianz)
+- **Was:** eine Insel auf dem Rücken einer riesigen, uralten Schildkröte namens Shen-zin Su
+- **Lage:** treibt langsam über die Meere Azeroths
+- **Landschaft:** Bambuswälder, Teiche, Tempel, Klöster und Reisfelder
+
+## Gebiete und Orte
+- **Die Klöster und Tempel:** Lehrstätten, in denen die Elemente geehrt werden
+- **Das Dorf der Bauern und Fischer:** schlichte Hütten, Felder und Brauereien
+- **Der Panzer selbst:** Höhlen und Wege, die tief in die lebendige Schildkröte führen
+
+## Geschichte
+Vor langer Zeit verließ der Pandaren-Wanderer Liu Lang die Heimat Pandaria auf dem Rücken einer jungen Schildkröte, um die Welt zu sehen. Die Schildkröte wuchs, und mit ihr wuchs ein ganzes Dorf auf ihrem Rücken. Generationen von Pandaren lebten seither abgeschieden auf der Insel.
+
+Als die Schildkröte schwer verletzt wurde, kamen die Pandaren in Kontakt mit Horde und Allianz. Dabei trennten sich ihre Wege: Die Huojin, die an Tat und Leidenschaft glauben, folgten Ji Feuerpfote zur Horde. Die Tushui, die an Pflicht und Besonnenheit glauben, gingen zur Allianz.
+
+## Wichtige Personen
+- Ji Feuerpfote (Anführer der Huojin-Pandaren)
+
+## Was die Gruppe über die Wandernde Insel weiß
+- `, "Das eigentliche Pandaria liegt in Chromies Zeitlinie noch weitgehend im Nebel verborgen. Pandaren-Charaktere kennen ihre Urheimat nur aus Erzählungen. Das ist ein schöner Langzeit-Aufhänger.\n\nHuojin und Tushui sind nicht verfeindet; viele haben Freunde oder Familie auf der anderen Seite."),
+  sources: [{ title: "Warcraft Wiki: Wandering Isle", url: "https://warcraft.wiki.gg/wiki/Wandering_Isle", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
+  note: "Heimat der Pandaren für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-voldun", "ort", "Vol'dun", "", `## Auf einen Blick
+- **Heimat der:** Vulpera
+- **Lage:** Wüste im Westen des fernen Kontinents Zandalar, Heimat der Zandalari-Trolle
+- **Landschaft:** endlose Dünen, Felsschluchten, Oasen und versandete Tempel
+- **Hauptort:** das Vulpera-Versteck
+
+## Gebiete und Orte
+- **Das Vulpera-Versteck:** eine verborgene Siedlung, Treffpunkt der Karawanen
+- **Der Tempel der Sethraliss:** ein riesiger alter Schlangentempel im Sand
+- **Die Karawanenwege:** Routen zwischen Oasen, gefährlich, aber lebenswichtig
+
+## Geschichte
+Die Vulpera sind ein kleines Fuchsvolk, das in Karawanen durch die Wüste zieht und aus allem, was es findet, etwas Nützliches baut. Lange wurden sie von den Sethrak gejagt und versklavt, einem Volk von Schlangenmenschen. Mit Hilfe von Abenteurern der Horde wehrten sich die Vulpera und baten schließlich Baine Bluthuf, den Sohn Cairnes, um Aufnahme in die Horde. Seitdem ziehen ihre Karawanen auch durch Kalimdor.
+
+## Wichtige Personen
+- Kiro (Karawanenführer und Sprecher der Vulpera)
+
+## Was die Gruppe über Vol'dun weiß
+- `, "Zandalar ist in Chromies Zeitlinie für die meisten noch ein ferner, sagenhafter Ort. Vulpera-Charaktere sind darum oft die Ersten, die anderen davon erzählen.\n\nDass Baine statt Cairne die Vulpera aufnahm, ist kanonisch; in deiner Zeit kannst du Cairne nehmen oder Baine als Gesandten seines Vaters."),
+  sources: [{ title: "Warcraft Wiki: Vulpera", url: "https://warcraft.wiki.gg/wiki/Vulpera", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
+  note: "Heimat der Vulpera für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-ort-verbotene-insel", "ort", "Die Verbotene Insel", "", `## Auf einen Blick
+- **Heimat der:** Dracthyr
+- **Lage:** abgelegene Insel bei den Dracheninseln, weit im Norden des Meeres
+- **Landschaft:** Klippen, Vulkangestein, alte Drachenbauten und versiegelte Hallen
+- **Besonderheit:** Hier schliefen die Dracthyr über zehntausend Jahre in magischen Brutkammern
+
+## Gebiete und Orte
+- **Die Brutstätten:** riesige Hallen, in denen die Dracthyr nach Einheiten, den Weyrn, geordnet schliefen
+- **Die Ruinen:** Spuren der Drachen, die die Dracthyr einst erschufen und bewachten
+
+## Geschichte
+Die Dracthyr sind Drachenwesen, die in einer kleineren, menschenähnlichen Gestalt auftreten können. Ein großer Drache erschuf sie in uralter Zeit als Soldaten. Weil sie ihm zu mächtig wurden, ließen die anderen Drachen sie versiegeln und in Schlaf versetzen. Erst vor Kurzem sind sie erwacht, in einer Welt, die sie nicht mehr kennen.
+
+Nach dem Erwachen teilten sich ihre Weyrn. Die Dunklen Krallen unter Schuppenkommandantin Cindrethresh schlossen sich der Horde an, die Obsidianwächter der Allianz. Andere blieben für sich.
+
+## Wichtige Personen
+- Cindrethresh (Schuppenkommandantin der Dunklen Krallen)
+
+## Was die Gruppe über die Verbotene Insel weiß
+- `, "Großes Geheimnis, nur für dich: Ihr Schöpfer war Neltharion, der Erdwächter, den die Welt als Todesschwinge kennt und der im Zweiten Krieg die Orcs und Menschen gleichermaßen verriet. Die Dracthyr sprechen von ihm als ihrem Vater. Wenn das herauskommt, ist das in der Horde und erst recht bei den Orcs ein Skandal.\n\nKanonisch erwachen die Dracthyr erst zur Zeit von Dragonflight. In Chromies Zeitlinie sind sie schon wach."),
+  sources: [{ title: "Warcraft Wiki: Dracthyr", url: "https://warcraft.wiki.gg/wiki/Dracthyr", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
+  note: "Heimat der Dracthyr für Session 0. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+// Anführer der Horde-Völker
+
+{ ...item("claude-npc-sylvanas-windlaeufer", "npc", "Sylvanas Windläufer", "", `## Auf einen Blick
+- **Rolle:** Bansheekönigin, Herrscherin der Verlassenen
+- **Volk:** Untote, einst Hochelfe
+- **Anzutreffen:** im Königsviertel von Unterstadt
+- **Zugehörigkeit:** Verlassene, Horde
+
+## Was man über sie weiß
+Sylvanas war einst Waldläufer-Generalin von Quel'Thalas. Sie verteidigte ihr Land gegen Arthas und die Geißel, unterlag und wurde vom Lichkönig zur Banshee gemacht, einem Geist in seinem Dienst. Als seine Macht nachließ, befreite sie sich, sammelte andere Untote mit freiem Willen um sich und nahm Unterstadt ein. Seitdem führt sie die Verlassenen.
+
+Sylvanas ist kühl, klug und unerbittlich. Ihr Ziel ist Rache am Lichkönig. Für die Horde ist sie eine nützliche, aber unbequeme Verbündete.
+
+## Was die Gruppe über sie weiß
+- `, "Geheimnis, nur für dich: Sylvanas lässt hinter Thralls Rücken an einer neuen Seuche forschen. Sie hält wenig von der Horde, solange sie ihr nicht nützt. Später wird sie selbst Kriegshäuptling und verrät die Horde; das liegt weit nach deiner Zeit.\n\nIhre Schwestern: Alleria (verschollen in einer anderen Welt) und Vereesa (in Dalaran)."),
+  sources: [{ title: "Warcraft Wiki: Sylvanas Windrunner", url: "https://warcraft.wiki.gg/wiki/Sylvanas_Windrunner", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), Stand WoW Classic" }],
+  note: "Anführerin der Verlassenen für Session 0. Bewusst knapp, Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-lorthemar-theron", "npc", "Lor'themar Theron", "", `## Auf einen Blick
+- **Rolle:** Regent von Quel'Thalas, führt die Blutelfen
+- **Volk:** Blutelf
+- **Anzutreffen:** im Sonnenzornturm in Silbermond
+- **Zugehörigkeit:** Blutelfen, Horde
+
+## Was man über ihn weiß
+Lor'themar war einer der ranghöchsten Waldläufer von Quel'Thalas und kämpfte im Dritten Krieg gegen die Geißel. Er überlebte, als fast alle fielen. Weil der rechtmäßige König, Prinz Kael'thas, fern ist, regiert Lor'themar in seinem Namen. Er ist pflichtbewusst, nüchtern und trägt schwer an der Verantwortung für ein traumatisiertes Volk.
+
+## Was die Gruppe über ihn weiß
+- `, "Geheimnis, nur für dich: Kael'thas ist in die Scherbenwelt gegangen und hat sich dort mit Illidan verbündet; später verfällt er der Brennenden Legion. Lor'themar ahnt, dass etwas nicht stimmt, spricht aber nicht darüber.\n\nGuter Gesprächspartner für einen Blutelfen-Charakter, der Fragen über die Zukunft seines Volkes stellt."),
+  sources: [{ title: "Warcraft Wiki: Lor'themar Theron", url: "https://warcraft.wiki.gg/wiki/Lor%27themar_Theron", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), für Chromies Zeitlinie angepasst" }],
+  note: "Anführer der Blutelfen für Session 0. Bewusst knapp, Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-jastor-gallywix", "npc", "Jastor Gallywix", "", `## Auf einen Blick
+- **Rolle:** Handelsprinz des Bilgewasserkartells, führt die Goblins der Horde
+- **Volk:** Goblin
+- **Anzutreffen:** in Orgrimmar oder Bilgewasser-Hafen, selten ohne Leibwächter
+- **Zugehörigkeit:** Bilgewasserkartell, Horde
+
+## Was man über ihn weiß
+Gallywix ist reich, laut, gerissen und vollkommen schamlos. Er hat sich zum Handelsprinzen hochgearbeitet, indem er Konkurrenten überlistet und Schuldner ausgepresst hat. Als Kezan unterging, rettete er vor allem sich selbst und sein Geld. Dass die Bilgewasser-Goblins heute zur Horde gehören, verdanken sie trotzdem auch ihm. Thrall traut ihm nicht weiter, als er ihn werfen kann.
+
+## Was die Gruppe über ihn weiß
+- `, "Gallywix verkaufte auf der Flucht von Kezan viele seiner eigenen Leute als Arbeitskräfte. Wer ihm Geld schuldet, steht in seinen Büchern; eine schöne Hintergrundschuld für einen Goblin-Charakter.\n\nAuftraggeber für zwielichtige, gut bezahlte Aufträge."),
+  sources: [{ title: "Warcraft Wiki: Jastor Gallywix", url: "https://warcraft.wiki.gg/wiki/Jastor_Gallywix", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), für Chromies Zeitlinie angepasst" }],
+  note: "Anführer der Goblins für Session 0. Bewusst knapp, Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-thalyssra", "npc", "Thalyssra", "", `## Auf einen Blick
+- **Rolle:** Erste Arkanistin, Anführerin der Nachtgeborenen
+- **Volk:** Nachtgeborene
+- **Anzutreffen:** in Suramar, gelegentlich als Gesandte in Orgrimmar
+- **Zugehörigkeit:** Nachtgeborene, Horde
+
+## Was man über sie weiß
+Thalyssra war eine hohe Magierin am Hof von Suramar. Als sie sich gegen die Herrscherin stellte, wurde sie verstoßen und ohne die Magie des Nachtbrunnens ausgesetzt, was sie fast zugrunde richtete. Im Verborgenen baute sie einen Widerstand auf und führte ihn zum Sieg. Sie ist entschlossen, klug und weiß, wie schnell Macht ein Volk verderben kann.
+
+## Was die Gruppe über sie weiß
+- `, "Kanonisch half ihr die Horde (und die Allianz) beim Sturz von Großmagistrix Elisande, die sich mit der Brennenden Legion verbündet hatte.\n\nSie fühlt sich der Horde verpflichtet, wägt aber genau ab, was ihr Volk für sie riskiert."),
+  sources: [{ title: "Warcraft Wiki: First Arcanist Thalyssra", url: "https://warcraft.wiki.gg/wiki/First_Arcanist_Thalyssra", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), für Chromies Zeitlinie angepasst" }],
+  note: "Anführerin der Nachtgeborenen für Session 0. Bewusst knapp, Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-ji-feuerpfote", "npc", "Ji Feuerpfote", "", `## Auf einen Blick
+- **Rolle:** Anführer der Huojin-Pandaren in der Horde
+- **Volk:** Pandaren
+- **Anzutreffen:** in Orgrimmar
+- **Zugehörigkeit:** Huojin, Horde
+
+## Was man über ihn weiß
+Ji ist ein Mönch und Kämpfer der Wandernden Insel. Er glaubt, dass richtiges Handeln wichtiger ist als langes Abwägen, und folgt seinem Herzen. Als die Pandaren vor der Wahl standen, wem sie sich anschließen, führte er die Huojin zur Horde, weil ihn ihre Entschlossenheit beeindruckte. Er ist herzlich, schlagfertig und mit seinem Gegenpart bei den Tushui, Aysa Wolkensänger, freundschaftlich verbunden, auch wenn sie ständig streiten.
+
+## Was die Gruppe über ihn weiß
+- `, "Ji ist ein idealer Mentor für Pandaren- oder Mönchscharaktere und kann die Gruppe in Orgrimmar mit kleinen Aufträgen versorgen.\n\nAysa Wolkensänger führt die Tushui in der Allianz; eine Begegnung der beiden kann eine schöne Szene über die Fraktionsgrenze hinweg sein."),
+  sources: [{ title: "Warcraft Wiki: Ji Firepaw", url: "https://warcraft.wiki.gg/wiki/Ji_Firepaw", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), für Chromies Zeitlinie angepasst" }],
+  note: "Anführer der Pandaren der Horde für Session 0. Bewusst knapp, Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-kiro", "npc", "Kiro", "", `## Auf einen Blick
+- **Rolle:** Karawanenführer, Sprecher der Vulpera in der Horde
+- **Volk:** Vulpera
+- **Anzutreffen:** im Vulpera-Versteck in Vol'dun oder bei den Karawanen in Orgrimmar
+- **Zugehörigkeit:** Vulpera, Horde
+
+## Was man über ihn weiß
+Kiro führt seit Langem eine der Vulpera-Karawanen durch die Wüste. Er ist besonnen, fürsorglich und kennt sich mit Heilkunde und Gegengiften aus. Er war es, der vor die Anführer der Horde trat und um Aufnahme seines Volkes bat. Seither vertritt er die Vulpera im Rat der Horde.
+
+## Was die Gruppe über ihn weiß
+- `, "Kiro nutzt Totems und könnte ein Schamane sein. An seiner Seite kämpft oft die mutige Nisha, eine Vulpera-Kriegerin, die gut als Kontakt für jüngere Vulpera-Charaktere taugt."),
+  sources: [{ title: "Warcraft Wiki: Kiro", url: "https://warcraft.wiki.gg/wiki/Kiro", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), für Chromies Zeitlinie angepasst" }],
+  note: "Anführer der Vulpera für Session 0. Bewusst knapp, Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-cindrethresh", "npc", "Cindrethresh", "", `## Auf einen Blick
+- **Rolle:** Schuppenkommandantin der Dunklen Krallen, führt die Dracthyr der Horde
+- **Volk:** Dracthyr, Ruferin
+- **Anzutreffen:** bei den Dunklen Krallen in Orgrimmar
+- **Zugehörigkeit:** Dunkle Krallen, Horde
+
+## Was man über sie weiß
+Cindrethresh ist eine Kriegerin aus einer anderen Zeit. Ihre Einheit, die Dunklen Krallen, war für gezielte Schläge, Spähen und Einsätze hinter feindlichen Linien geschaffen. Nach dem Erwachen führte sie ihre Leute nach Orgrimmar, um die Völker der Welt vor einer neuen Gefahr zu warnen, und blieb bei der Horde. Sie ist selbstbewusst, direkt und gewöhnt sich nur langsam an eine Welt, die viel voller ist, als sie erwartet hatte.
+
+## Was die Gruppe über sie weiß
+- `, "Kanonisch warnten die Dracthyr vor der Ur-Protodrachin Raszageth und den Primalisten. Begleitet wurden die Dunklen Krallen von Ebyssian, einem schwarzen Drachen.\n\nWie sie über ihren Schöpfer denkt, ist ein heikles Thema (siehe „Die Verbotene Insel“)."),
+  sources: [{ title: "Warcraft Wiki: Scalecommander Cindrethresh", url: "https://warcraft.wiki.gg/wiki/Scalecommander_Cindrethresh", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), für Chromies Zeitlinie angepasst" }],
+  note: "Anführerin der Dracthyr der Horde für Session 0. Bewusst knapp, Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
 // ---------- Lore ----------
 
 { ...item("claude-lore-chromies-zeitlinie", "lore", "Chromies Zeitlinie", "", `## Auf einen Blick

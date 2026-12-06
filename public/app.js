@@ -39,6 +39,10 @@ function md(src){ // kleiner, sicherer Markdown-Leser: zuerst alles maskieren
     if(L.every(l=>IMGLINE.test(l))) return L.map(l=>l.replace(IMG,(m,alt,id)=>`<figure class="img">${imgTag(alt,id)}${alt?`<figcaption>${alt}</figcaption>`:""}</figure>`)).join("");
     const withImg = t => inline(t.replace(IMG,(m,alt,id)=>imgTag(alt,id)));
     if(L.every(l=>/^\s*-\s/.test(l))) return "<ul>"+L.map(l=>`<li>${withImg(l.replace(/^\s*-\s/,""))}</li>`).join("")+"</ul>";
+    if(L.length>1&&L.every(l=>/^\s*\|.*\|\s*$/.test(l))){ // einfache Tabelle: | a | b |, zweite Zeile |---|---|
+      const cells = l => l.trim().slice(1,-1).split("|").map(c=>c.trim());
+      const rows = L.filter(l=>!/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(cells), head = /^\s*\|[\s:|-]+\|\s*$/.test(L[1]||"") ? rows.shift() : null;
+      return `<div class="tbl"><table>${head?`<thead><tr>${head.map(c=>`<th>${inline(c)}</th>`).join("")}</tr></thead>`:""}<tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${withImg(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`; }
     if(L.every(l=>/^&gt;\s?/.test(l))) return `<blockquote>${withImg(L.map(l=>l.replace(/^&gt;\s?/,"")).join("<br>"))}</blockquote>`;
     // gemischte Blöcke: Liste, Bild und Text nacheinander
     const i = L.findIndex(l=>/^\s*-\s/.test(l)||IMGLINE.test(l)||/^#{2,3}\s/.test(l));
