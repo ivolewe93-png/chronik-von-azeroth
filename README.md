@@ -184,3 +184,7 @@ Neue Oberflächentexte: deutschen Text und englische Übersetzung im Wörterbuch
 - `public/manifest.webmanifest` + Symbole in `public/icons/`: Die Seite lässt sich auf Android (Chrome: Knopf „📲 App installieren“ oben rechts oder Menü → „App installieren“) und am PC installieren; auf dem iPhone über Teilen → „Zum Home-Bildschirm“.
 - `functions/sw.js.js` liefert den Service Worker (`src/sw.js`) aus. Seine Version ist der Git-Commit des Deployments (`CF_PAGES_COMMIT_SHA`). Nach jedem Push erkennen alle Geräte die neue Version beim nächsten Öffnen (oder spätestens nach 15 Minuten) und zeigen „Neue Version verfügbar – Jetzt aktualisieren“. Bis dahin läuft die bisherige Version weiter.
 - Daten (`/api/…`) werden nie zwischengespeichert, Inhalte sind immer aktuell. Neue Dateien der Oberfläche in `SHELL` in `src/sw.js` eintragen.
+
+## Markierungen und Piktogramme (Einträge)
+- In der Liste „Einträge“ zeigt die Spalte „Inhalt“, was ein Eintrag schon hat: Bild, Karte, Musik, DM-Notiz, Quellen, feste Verknüpfungen (blass = fehlt).
+- **?** = offene Frage (nur für die Spielleitung), **!** = Aufgabe für Spielende. Beide lassen sich in der Liste per Klick setzen (mit optionalem Text) oder im Editor unter „Markierungen“. Das **!** und sein Text erscheinen bei Spielenden auf der Kachel und oben im Eintrag. Gespeichert in `entries.marks` (JSON).

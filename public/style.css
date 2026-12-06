@@ -586,3 +586,29 @@ label.inl{display:inline-flex;align-items:center;gap:6px}
 .updbar .btn.ghost{color:#f6ecd2;border-color:#f6ecd2}
 .appbtn{border-color:var(--accent);color:var(--accent);font-weight:600}
 @media (display-mode: standalone){ .appbtn{display:none} }
+
+/* Markierungen (?/!) und Inhalts-Piktogramme */
+.wowmark{display:inline-flex;align-items:center;justify-content:center;width:24px;height:30px;margin:0 1px;padding:0;border:0;background:none;cursor:pointer;
+  font:900 27px/1 "Arial Black","Segoe UI Black",Impact,Georgia,sans-serif;color:transparent;-webkit-text-stroke:1px var(--line);opacity:.55;border-radius:6px}
+.wowmark:hover,.wowmark:focus-visible{opacity:1;-webkit-text-stroke:1px var(--muted)}
+.wowmark.on{color:#ffd21f;-webkit-text-stroke:1.5px #3a2400;opacity:1;text-shadow:0 0 1px #3a2400,0 1px 2px rgba(0,0,0,.45),0 0 6px rgba(255,200,0,.45)}
+.wowmark.q.on{color:#ffd21f}
+.wowmark.static{cursor:default;vertical-align:middle}
+.mkcol{width:64px;white-space:nowrap;text-align:center}
+.mknote{font-size:.82rem;color:var(--muted);margin-top:2px}
+.mknote.q::first-letter,.mknote.a::first-letter{color:#b88a00;font-weight:800}
+tr.mkedit td{background:var(--card)}
+.icos{display:inline-flex;gap:6px;white-space:nowrap}
+.ico{display:inline-flex;color:var(--muted);opacity:.18}
+.ico.on{color:var(--accent);opacity:1}
+.legend{margin:6px 0 10px}
+.legend .wowmark{width:16px;height:18px;font-size:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+fieldset.marks .mkrow{display:flex;gap:10px;align-items:center;margin:6px 0;flex-wrap:wrap}
+fieldset.marks .mkrow .check{min-width:230px;margin:0}
+fieldset.marks .mkrow input[type=text]{flex:1;min-width:220px}
+.banner.action{display:flex;gap:12px;align-items:center;border-color:#d4a300}
+.banner.action .wowmark{width:28px;height:34px;font-size:30px}
+.card{position:relative}
+.card .wowmark.card-mark{position:absolute;top:8px;right:10px;width:24px;height:30px;font-size:28px;line-height:1;margin:0;display:inline-flex;color:#ffd21f;z-index:1}
+@media print{.wowmark:not(.on),.ico:not(.on){display:none}}

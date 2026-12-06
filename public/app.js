@@ -336,7 +336,7 @@ async function viewPlayerHome(asEmail){
     ${counts.length?`<h2>Kategorien</h2><div class="cards">${counts.map(([c,n])=>`<a class="card" href="#/wiki/${c[0]}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${c[1]}</b><span>${n} ${n===1?"Eintrag":"Einträge"}</span></a>`).join("")}</div>`:""}`;
 }
 function entryCard(e, asEmail){
-  return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}<b class="ugc">${esc(e.title)}</b><span>${catName(e.cat)}</span>${e.hidden?`<span class="hid-note">🔒 ${esc(e.hidden)}</span>`:""}</a>`;
+  return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}${e.action?`<span class="wowmark a on static card-mark" title="${esc(e.action)}" aria-label="Aufgabe: ${esc(e.action)}">!</span>`:""}<b class="ugc">${esc(e.title)}</b><span>${catName(e.cat)}</span>${e.hidden?`<span class="hid-note">🔒 ${esc(e.hidden)}</span>`:""}</a>`;
 }
 async function viewWiki(cat, asEmail){
   const cats = wikiCats(asEmail), entries = (await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries")).entries.filter(e=>cats.some(c=>c[0]===e.cat));
@@ -356,7 +356,7 @@ async function viewEntry(id, asEmail){
   if(asEmail){ try{ const r=await api("entries/"+encodeURIComponent(id)+"?as="+encodeURIComponent(asEmail)); e=r.entry; } catch(x){ main.innerHTML=`<div class="banner warn">Diesen Eintrag sieht ${esc(asEmail)} nicht.</div>`; return; } }
   let credits = {}, maps = [];
   if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; maps=r.maps||[]; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
-  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}${e.hidden?`<div class="banner warn noprint">🔒 Noch nicht freigegeben (${esc(e.hidden)}). Deine Spielenden sehen diesen Eintrag nicht. <a href="#/dm/eintrag/${e.id}">Freigabe ändern</a></div>`:""}<p class="crumb">${S.me.isDM?catName(e.cat):`<a href="#/">Mein Abenteuer</a> · <a href="#/wiki/${e.cat}">${catName(e.cat)}</a>`}</p><h1 class="ugc">${esc(e.title)}</h1>
+  main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}${e.hidden?`<div class="banner warn noprint">🔒 Noch nicht freigegeben (${esc(e.hidden)}). Deine Spielenden sehen diesen Eintrag nicht. <a href="#/dm/eintrag/${e.id}">Freigabe ändern</a></div>`:""}<p class="crumb">${S.me.isDM?catName(e.cat):`<a href="#/">Mein Abenteuer</a> · <a href="#/wiki/${e.cat}">${catName(e.cat)}</a>`}</p><h1 class="ugc">${esc(e.title)}</h1>${e.action?`<div class="banner action"><span class="wowmark a on static">!</span><div><b>Hier gibt es etwas zu tun</b><div class="ugc">${esc(e.action)}</div></div></div>`:""}
    <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
    ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
    <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">
@@ -461,21 +461,50 @@ async function exportAll(){
 }
 
 /* ---------- DM: Einträge ---------- */
+// Kleine Piktogramme: was steckt schon im Eintrag?
+const ICO = {
+  bild: '<path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="9.5" r="1.8" fill="currentColor"/><path d="M4 18l5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  karte: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/>',
+  musik: '<path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="17.5" cy="16" r="2.6" fill="currentColor"/>',
+  notiz: '<path d="M5 3h10l4 4v14H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 11h8M8 15h8M8 7h4" stroke="currentColor" stroke-width="2"/>',
+  quellen: '<path d="M4 4h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v15h-6a2 2 0 0 0-2 1 2 2 0 0 0-2-1H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 5v15" stroke="currentColor" stroke-width="2"/>',
+  links: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+};
+const ico = (k, on, title) => `<span class="ico ${on?"on":""}" title="${esc(title)}" aria-label="${esc(title)}" role="img"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${ICO[k]}</svg></span>`;
+function entryIcons(e){
+  const n=(x,one,many,none)=>x?(x===1?one:x+" "+many):none;
+  return `<span class="icos">${ico("bild", e.cover||e.imgs, e.imgs?n(e.imgs,"1 Bild","Bilder")+(e.cover?", mit Titelbild":""):"kein Bild")}${ico("karte", e.maps, e.maps?n(e.maps,"1 Karte","Karten"):"keine Karte")}${ico("musik", e.n_music, n(e.n_music,"1 Musikstück","Musikstücke","keine Musik"))}${ico("notiz", e.has_note, e.has_note?"DM-Notiz vorhanden":"keine DM-Notiz")}${ico("quellen", e.n_sources, n(e.n_sources,"1 Quelle","Quellen","keine Quellen"))}${ico("links", e.n_links, n(e.n_links,"1 feste Verknüpfung","feste Verknüpfungen","keine festen Verknüpfungen"))}</span>`;
+}
+// WoW-Markierungen: ? = offene Frage (nur du), ! = Spielende sollen etwas tun (sehen sie im Eintrag)
+const markHTML = (k, on, text) => `<button type="button" class="wowmark ${k==="q"?"q":"a"} ${on?"on":""}" data-mk="${k}" title="${esc(on?(text|| (k==="q"?"Offene Frage":"Aufgabe für Spielende")):(k==="q"?"Offene Frage markieren":"Aufgabe für Spielende markieren"))}" aria-pressed="${on?"true":"false"}">${k==="q"?"?":"!"}</button>`;
 async function viewDmEntries(){
   const ov = await loadOv();
   main.innerHTML = `<div class="spread"><div><p class="crumb">Spielleitung</p><h1>Einträge</h1></div><a class="btn" href="#/dm/eintrag/neu">Neuer Eintrag</a></div>
    <div class="filters"><input type="search" id="q" placeholder="Titel suchen …" aria-label="Einträge durchsuchen">
     <select id="c" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("")}</select>
-    <select id="v" aria-label="Sichtbarkeit"><option value="">Jede Sichtbarkeit</option><option value="dm">Nur DM</option><option value="all">Für alle</option><option value="chapter">Mit Kapitel</option><option value="players">Ausgewählte</option></select></div>
-   <div class="tbl"><table><thead><tr><th>Eintrag</th><th>Kategorie</th><th>Sichtbar für</th><th>Geändert</th><th class="noprint">Schnell</th></tr></thead><tbody id="rows"></tbody></table></div>`;
-  const draw=()=>{ const t=$("#q").value.toLowerCase(), c=$("#c").value, v=$("#v").value;
-    const l=ov.entries.filter(e=>(!c||e.cat===c)&&(!v||e.vis===v)&&(!t||e.title.toLowerCase().includes(t)));
-    $("#rows").innerHTML = l.length ? l.map(e=>`<tr><td><a href="#/dm/eintrag/${e.id}">${esc(e.title)}</a>${e.cover?' <span class="sub" title="hat Titelbild">· Bild</span>':""}${e.has_note?' <span class="sub" title="hat DM-Notiz">· Notiz</span>':""}</td><td>${catName(e.cat)}</td><td>${visPill(e,ov.chapters)}${grantCount(e)}</td><td class="num">${when(e.updated)}</td>
+    <select id="v" aria-label="Sichtbarkeit"><option value="">Jede Sichtbarkeit</option><option value="dm">Nur DM</option><option value="all">Für alle</option><option value="chapter">Mit Kapitel</option><option value="players">Ausgewählte</option></select>
+    <select id="m" aria-label="Markierung und Inhalt"><option value="">Alle Markierungen</option><option value="q">? Offene Fragen</option><option value="a">! Aufgabe für Spielende</option><option value="nobild">ohne Bild</option><option value="nomusik">ohne Musik</option><option value="nonotiz">ohne DM-Notiz</option></select></div>
+   <p class="sub legend noprint"><span class="wowmark q on static">?</span> offene Frage (nur für dich) · <span class="wowmark a on static">!</span> Aufgabe für Spielende (sehen sie im Eintrag) · Piktogramme: Bild, Karte, Musik, DM-Notiz, Quellen, Verknüpfungen. Blasse Symbole = fehlt noch.</p>
+   <div class="tbl"><table class="entries"><thead><tr><th class="mkcol"><span class="sr">Markierung</span></th><th>Eintrag</th><th>Inhalt</th><th>Kategorie</th><th>Sichtbar für</th><th>Geändert</th><th class="noprint">Schnell</th></tr></thead><tbody id="rows"></tbody></table></div>`;
+  const mOK=(e,m)=>!m||(m==="q"?e.marks?.q:m==="a"?e.marks?.a:m==="nobild"?!(e.cover||e.imgs):m==="nomusik"?!e.n_music:m==="nonotiz"?!e.has_note:true);
+  const draw=()=>{ const t=$("#q").value.toLowerCase(), c=$("#c").value, v=$("#v").value, m=$("#m").value;
+    const l=ov.entries.filter(e=>(!c||e.cat===c)&&(!v||e.vis===v)&&mOK(e,m)&&(!t||e.title.toLowerCase().includes(t)));
+    $("#rows").innerHTML = l.length ? l.map(e=>`<tr data-id="${e.id}"><td class="mkcol">${markHTML("q",e.marks?.q,e.marks?.qt)}${markHTML("a",e.marks?.a,e.marks?.at)}</td><td><a href="#/dm/eintrag/${e.id}">${esc(e.title)}</a>${e.marks?.q&&e.marks.qt?`<div class="mknote q">? ${esc(e.marks.qt)}</div>`:""}${e.marks?.a&&e.marks.at?`<div class="mknote a">! ${esc(e.marks.at)}</div>`:""}</td><td>${entryIcons(e)}</td><td>${catName(e.cat)}</td><td>${visPill(e,ov.chapters)}${grantCount(e)}</td><td class="num">${when(e.updated)}</td>
       <td class="noprint">${e.vis==="all"?`<button class="btn ghost small" data-q="${e.id}" data-vis="dm">Verbergen</button>`:`<button class="btn ghost small" data-q="${e.id}" data-vis="all">Für alle freigeben</button>`}</td></tr>`).join("")
-      : `<tr><td colspan="5" class="sub">${ov.entries.length?"Keine Treffer.":"Noch keine Einträge."}</td></tr>`;
+      : `<tr><td colspan="7" class="sub">${ov.entries.length?"Keine Treffer.":"Noch keine Einträge."}</td></tr>`;
+    $("#rows").querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{ // ? oder ! setzen: kleine Zeile darunter mit optionalem Text
+      const tr=b.closest("tr"), e=ov.entries.find(x=>x.id===tr.dataset.id), k=b.dataset.mk, on=e.marks?.[k];
+      $("#rows").querySelectorAll(".mkedit").forEach(x=>x.remove());
+      const row=document.createElement("tr"); row.className="mkedit";
+      row.innerHTML=`<td></td><td colspan="6"><div class="row"><span class="wowmark ${k} on static">${k==="q"?"?":"!"}</span><input type="text" maxlength="500" style="flex:1" value="${esc(e.marks?.[k+"t"]||"")}" placeholder="${k==="q"?"Was ist noch offen? (nur für dich)":"Was sollen die Spielenden tun? (sehen sie im Eintrag)"}" aria-label="Text zur Markierung">
+        <button type="button" class="btn small" data-s>${on?"Speichern":"Markieren"}</button>${on?'<button type="button" class="btn ghost small" data-r>Entfernen</button>':""}<button type="button" class="btn ghost small" data-c>Abbrechen</button></div></td>`;
+      tr.after(row); const inp=row.querySelector("input"); inp.focus();
+      const save=async(val)=>{ try{ const r=await api("dm/entries/"+e.id,"PATCH",{marks: k==="q"?{q:val,qt:inp.value}:{a:val,at:inp.value}}); e.marks=r.marks; toast(val?"Markiert.":"Markierung entfernt."); draw(); }catch(err){ toast(err.message); } };
+      row.querySelector("[data-s]").onclick=()=>save(true); inp.onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); save(true); } if(ev.key==="Escape") row.remove(); };
+      const rm=row.querySelector("[data-r]"); if(rm) rm.onclick=()=>save(false); row.querySelector("[data-c]").onclick=()=>row.remove(); });
     $("#rows").querySelectorAll("[data-q]").forEach(b=>b.onclick=async()=>{ await api("dm/entries/"+b.dataset.q,"PATCH",{vis:b.dataset.vis}); const e=ov.entries.find(x=>x.id===b.dataset.q); e.vis=b.dataset.vis; toast(b.dataset.vis==="all"?"Für alle freigegeben.":"Verborgen."); draw(); });
   };
-  $("#q").oninput=draw; $("#c").onchange=draw; $("#v").onchange=draw; draw();
+  $("#q").oninput=draw; $("#c").onchange=draw; $("#v").onchange=draw; $("#m").onchange=draw; draw();
 }
 const TEMPLATES = {
   rezept: "Kurze Beschreibung: Wo wurde das Rezept gefunden, was bewirkt das Ergebnis?\n\n## Wirkung\n- \n\n## Hinweise\n- ",
@@ -517,6 +546,10 @@ async function viewDmEditor(id){
   <form id="ef">
    <div class="cols wide"><div><label for="e-title">Titel</label><input type="text" id="e-title" maxlength="200" required value="${esc(e.title)}"></div>
    <div><label for="e-cat">Kategorie</label><select id="e-cat">${CATS.map(c=>`<option value="${c[0]}" ${c[0]===e.cat?"selected":""}>${c[1]}</option>`).join("")}</select></div></div>
+   <fieldset class="marks"><legend>Markierungen</legend>
+    <div class="mkrow"><label class="check"><input type="checkbox" id="mk-q" ${e.marks?.q?"checked":""}> <span class="wowmark q on static">?</span> Offene Frage</label><input type="text" id="mk-qt" maxlength="500" value="${esc(e.marks?.qt||"")}" placeholder="Was ist noch offen? Nur für dich sichtbar." aria-label="Offene Frage"></div>
+    <div class="mkrow"><label class="check"><input type="checkbox" id="mk-a" ${e.marks?.a?"checked":""}> <span class="wowmark a on static">!</span> Aufgabe für Spielende</label><input type="text" id="mk-at" maxlength="500" value="${esc(e.marks?.at||"")}" placeholder="Was sollen die Spielenden tun? Erscheint mit ! im Eintrag." aria-label="Aufgabe für Spielende"></div>
+   </fieldset>
    <fieldset><legend>Verknüpfte Einträge</legend>
     <p class="sub">Erscheinen als Buttons in einer Spalte neben dem Eintrag. Spielende sehen einen Button erst, wenn sie den Ziel-Eintrag selbst sehen dürfen.</p>
     <label class="check"><input type="checkbox" id="lk-auto" ${e.autolinks===0?"":"checked"}> Im Text erwähnte Einträge automatisch verlinken <span class="sub">(z. B. steht „Thrall“ im Text, erscheint der Eintrag Thrall in der Spalte)</span></label>
@@ -676,6 +709,7 @@ async function viewDmEditor(id){
     const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
       players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value),
       links: links.map(l=>({id:l.id,label:l.label.trim()})), autolinks: $("#lk-auto").checked,
+      marks: { q:$("#mk-q").checked, qt:$("#mk-qt").value, a:$("#mk-a").checked, at:$("#mk-at").value },
       music: mus.map(x=>({title:x.title.trim(), ...(parseYouTube(x.url)||{})})).filter(x=>x.title&&(x.yt||x.list)),
       sources: srcs.map(x=>({title:x.title.trim(),url:x.url.trim(),license:x.license.trim(),note:x.note||""})).filter(x=>x.title||x.url),
       data: $("#e-cat").value==="rezept" ? { beruf:$("#r-beruf").value, rang:$("#r-rang").value, ergebnis:$("#r-erg").value, menge:Number($("#r-menge").value)||1, zutaten:zut.filter(z=>z.name.trim()) } : null };
