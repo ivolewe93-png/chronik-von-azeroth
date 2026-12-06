@@ -336,7 +336,7 @@ async function viewPlayerHome(asEmail){
     ${counts.length?`<h2>Kategorien</h2><div class="cards">${counts.map(([c,n])=>`<a class="card" href="#/wiki/${c[0]}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${c[1]}</b><span>${n} ${n===1?"Eintrag":"Einträge"}</span></a>`).join("")}</div>`:""}`;
 }
 function entryCard(e, asEmail){
-  return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}${S.me?.isDM&&(e.marks?.q||e.marks?.a)?`<span class="card-marks" aria-label="Markierungen (nur für dich)">${e.marks.q?`<span class="wowmark q on static" title="${esc(e.marks.qt||"Offene Frage")}">?</span>`:""}${e.marks.a?`<span class="wowmark a on static" title="${esc(e.marks.at||"Spielende sollen etwas tun")}">!</span>`:""}</span>`:""}<b class="ugc">${esc(e.title)}</b><span>${catName(e.cat)}</span>${e.hidden?`<span class="hid-note">🔒 ${esc(e.hidden)}</span>`:""}</a>`;
+  return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}${S.me?.isDM&&(e.marks?.q||e.marks?.a)?`<span class="card-marks" aria-label="Markierungen (nur für dich)">${e.marks.q?`<span class="wowmark q on static" title="${esc(e.marks.qt||"Offene Frage")}">?</span>`:""}${e.marks.a?`<span class="wowmark a on static" title="${esc(e.marks.at||"Spielende sollen etwas tun")}">!</span>`:""}</span>`:""}<b class="ugc">${esc(e.title)}</b><span>${catName(e.cat)}${e.hidden?` <span class="lock" title="Noch nicht freigegeben: ${esc(e.hidden)}" aria-label="Noch nicht freigegeben: ${esc(e.hidden)}">🔒</span>`:""}</span>${e.icons||""}</a>`;
 }
 async function viewWiki(cat, asEmail){
   const cats = wikiCats(asEmail), entries = (await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries")).entries.filter(e=>cats.some(c=>c[0]===e.cat));
@@ -518,16 +518,26 @@ function entryIcons(e){
 const markHTML = (k, on, text) => `<button type="button" class="wowmark ${k==="q"?"q":"a"} ${on?"on":""}" data-mk="${k}" title="${esc(on?(text|| (k==="q"?"Offene Frage":"Aufgabe für Spielende")):(k==="q"?"Offene Frage markieren":"Aufgabe für Spielende markieren"))}" aria-pressed="${on?"true":"false"}">${k==="q"?"?":"!"}</button>`;
 async function viewDmEntries(){
   const ov = await loadOv();
-  main.innerHTML = `<div class="spread"><div><p class="crumb">Spielleitung</p><h1>Einträge</h1></div><a class="btn" href="#/dm/eintrag/neu">Neuer Eintrag</a></div>
+  let mode = (()=>{ try{ return localStorage.getItem("dmEntriesView")||"kacheln"; }catch(x){ return "kacheln"; } })();
+  main.innerHTML = `<div class="spread"><div><p class="crumb">Spielleitung</p><h1>Einträge</h1></div><div class="row"><div class="seg noprint" role="group" aria-label="Ansicht"><button type="button" class="btn ghost small" data-mode="kacheln">Kacheln</button><button type="button" class="btn ghost small" data-mode="liste">Liste</button></div><a class="btn" href="#/dm/eintrag/neu">Neuer Eintrag</a></div></div>
    <div class="filters"><input type="search" id="q" placeholder="Titel suchen …" aria-label="Einträge durchsuchen">
     <select id="c" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("")}</select>
     <select id="v" aria-label="Sichtbarkeit"><option value="">Jede Sichtbarkeit</option><option value="dm">Nur DM</option><option value="all">Für alle</option><option value="chapter">Mit Kapitel</option><option value="players">Ausgewählte</option></select>
     <select id="m" aria-label="Markierung und Inhalt"><option value="">Alle Markierungen</option><option value="q">? Offene Fragen</option><option value="a">! Aufgabe für Spielende</option><option value="nobild">ohne Bild</option><option value="nomusik">ohne Musik</option><option value="nonotiz">ohne DM-Notiz</option></select></div>
    <p class="sub legend noprint">Alles hier siehst nur du. <span class="wowmark q on static">?</span> offene Frage · <span class="wowmark a on static">!</span> Spielende sollen noch etwas mit dem Eintrag tun · Piktogramme: Bild, Karte, Musik, DM-Notiz, Quellen, Verknüpfungen. Blasse Symbole = fehlt noch.</p>
-   <div class="tbl"><table class="entries"><thead><tr><th class="mkcol"><span class="sr">Markierung</span></th><th>Eintrag</th><th>Inhalt</th><th>Kategorie</th><th>Sichtbar für</th><th>Geändert</th><th class="noprint">Schnell</th></tr></thead><tbody id="rows"></tbody></table></div>`;
+   <div class="cards" id="ecards"></div>
+   <div class="tbl" id="etbl"><table class="entries"><thead><tr><th class="mkcol"><span class="sr">Markierung</span></th><th>Eintrag</th><th>Inhalt</th><th>Kategorie</th><th>Sichtbar für</th><th>Geändert</th><th class="noprint">Schnell</th></tr></thead><tbody id="rows"></tbody></table></div>`;
+  const chap = new Map(ov.chapters.map(c=>[c.id,c]));
+  const hiddenOf = e => { if(e.vis==="all") return ""; const c=e.vis==="chapter"?chap.get(e.chapter_id):null; if(c&&c.unlocked) return "";
+    if((ov.grants||[]).some(g=>g.entry_id===e.id)) return "nur für einzelne Spielende"; return e.vis==="chapter" ? "Kapitel noch gesperrt"+(c?": "+c.title:"") : "nur für dich"; };
   const mOK=(e,m)=>!m||(m==="q"?e.marks?.q:m==="a"?e.marks?.a:m==="nobild"?!(e.cover||e.imgs):m==="nomusik"?!e.n_music:m==="nonotiz"?!e.has_note:m==="pnotes"?e.n_pnotes>0:true);
   const draw=()=>{ const t=$("#q").value.toLowerCase(), c=$("#c").value, v=$("#v").value, m=$("#m").value;
     const l=ov.entries.filter(e=>(!c||e.cat===c)&&(!v||e.vis===v)&&mOK(e,m)&&(!t||e.title.toLowerCase().includes(t)));
+    $("#ecards").hidden = mode!=="kacheln"; $("#etbl").hidden = mode==="kacheln";
+    main.querySelectorAll("[data-mode]").forEach(b=>{ b.classList.toggle("on", b.dataset.mode===mode); b.setAttribute("aria-pressed", b.dataset.mode===mode); });
+    if(mode==="kacheln"){ const sorted=[...l].sort((a,b)=>CATS.findIndex(x=>x[0]===a.cat)-CATS.findIndex(x=>x[0]===b.cat)||a.title.localeCompare(b.title,"de"));
+      $("#ecards").innerHTML = sorted.length ? sorted.map(e=>entryCard({...e, hidden:hiddenOf(e), icons:`<span class="card-icos">${entryIcons(e)}</span>`})).join("") : `<p class="sub">${ov.entries.length?"Keine Treffer.":"Noch keine Einträge."}</p>`;
+      return; }
     $("#rows").innerHTML = l.length ? l.map(e=>`<tr data-id="${e.id}"><td class="mkcol">${markHTML("q",e.marks?.q,e.marks?.qt)}${markHTML("a",e.marks?.a,e.marks?.at)}</td><td><a href="#/dm/eintrag/${e.id}">${esc(e.title)}</a>${e.marks?.q&&e.marks.qt?`<div class="mknote q">? ${esc(e.marks.qt)}</div>`:""}${e.marks?.a&&e.marks.at?`<div class="mknote a">! ${esc(e.marks.at)}</div>`:""}</td><td>${entryIcons(e)}</td><td>${catName(e.cat)}</td><td>${visPill(e,ov.chapters)}${grantCount(e)}</td><td class="num">${when(e.updated)}</td>
       <td class="noprint">${e.vis==="all"?`<button class="btn ghost small" data-q="${e.id}" data-vis="dm">Verbergen</button>`:`<button class="btn ghost small" data-q="${e.id}" data-vis="all">Für alle freigeben</button>`}</td></tr>`).join("")
       : `<tr><td colspan="7" class="sub">${ov.entries.length?"Keine Treffer.":"Noch keine Einträge."}</td></tr>`;
@@ -543,7 +553,9 @@ async function viewDmEntries(){
       const rm=row.querySelector("[data-r]"); if(rm) rm.onclick=()=>save(false); row.querySelector("[data-c]").onclick=()=>row.remove(); });
     $("#rows").querySelectorAll("[data-q]").forEach(b=>b.onclick=async()=>{ await api("dm/entries/"+b.dataset.q,"PATCH",{vis:b.dataset.vis}); const e=ov.entries.find(x=>x.id===b.dataset.q); e.vis=b.dataset.vis; toast(b.dataset.vis==="all"?"Für alle freigegeben.":"Verborgen."); draw(); });
   };
-  $("#q").oninput=draw; $("#c").onchange=draw; $("#v").onchange=draw; $("#m").onchange=draw; draw();
+  $("#q").oninput=draw; $("#c").onchange=draw; $("#v").onchange=draw; $("#m").onchange=draw;
+  main.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ mode=b.dataset.mode; try{ localStorage.setItem("dmEntriesView",mode); }catch(x){} draw(); });
+  draw();
 }
 const TEMPLATES = {
   rezept: "Kurze Beschreibung: Wo wurde das Rezept gefunden, was bewirkt das Ergebnis?\n\n## Wirkung\n- \n\n## Hinweise\n- ",

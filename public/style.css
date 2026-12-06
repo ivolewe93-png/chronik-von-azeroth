@@ -627,3 +627,9 @@ fieldset.marks .mkrow input[type=text]{flex:1;min-width:220px}
 .card .card-marks .wowmark{width:20px;height:26px;font-size:24px;line-height:1;color:#ffd21f}
 
 .pnotes.plain{margin-top:0;border-top:0;padding-top:0}
+
+.card .lock{font-size:13px;cursor:help}
+.card .card-icos{display:block;margin-top:8px}
+.card .card-icos .ico svg{width:16px;height:16px}
+.seg{display:inline-flex;gap:4px}
+.seg .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
