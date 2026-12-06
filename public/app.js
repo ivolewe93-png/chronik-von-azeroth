@@ -335,8 +335,22 @@ async function viewPlayerHome(asEmail){
     ${recent.length?`<h2>Zuletzt freigegeben</h2><div class="cards">${recent.map(e=>entryCard(e,asEmail)).join("")}</div>`:""}
     ${counts.length?`<h2>Kategorien</h2><div class="cards">${counts.map(([c,n])=>`<a class="card" href="#/wiki/${c[0]}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><b>${c[1]}</b><span>${n} ${n===1?"Eintrag":"Einträge"}</span></a>`).join("")}</div>`:""}`;
 }
+// Titelbild mit gewähltem Ausschnitt (Fokuspunkt) oder ganz gezeigt
+function coverImg(id, cp, cls, alt){
+  const st = cp && !cp.full ? ` style="object-position:${cp.x}% ${cp.y}%"` : "";
+  return `<img class="${cls}${cp?.full?" full":""}" src="/api/images/${id}" alt="${esc(alt||"")}"${st} loading="lazy">`;
+}
+// Spielleitung: Knopf zum Freigeben/Verbergen direkt an der Kachel
+function dmCard(e, hidden, extra){
+  return `<div class="cardwrap">${entryCard({...e, hidden, icons:extra||e.icons})}<button type="button" class="btn small cardrel ${hidden?"":"ghost"}" data-rel="${e.id}" data-to="${hidden?"all":"dm"}" title="${hidden?"Für alle Spielenden sichtbar machen":"Wieder nur für dich"}">${hidden?"Freigeben":"Verbergen"}</button></div>`;
+}
+function bindCardRel(root, onDone){
+  root.querySelectorAll("[data-rel]").forEach(b=>b.onclick=async ev=>{ ev.preventDefault(); b.disabled=true;
+    try{ await api("dm/entries/"+b.dataset.rel,"PATCH",{vis:b.dataset.to}); S.ov=null; toast(b.dataset.to==="all"?"Für alle freigegeben.":"Verborgen."); onDone(b.dataset.rel, b.dataset.to); }
+    catch(err){ toast(err.message); b.disabled=false; } });
+}
 function entryCard(e, asEmail){
-  return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?`<img class="card-img" src="/api/images/${e.cover}" alt="" loading="lazy">`:""}${S.me?.isDM&&(e.marks?.q||e.marks?.a)?`<span class="card-marks" aria-label="Markierungen (nur für dich)">${e.marks.q?`<span class="wowmark q on static" title="${esc(e.marks.qt||"Offene Frage")}">?</span>`:""}${e.marks.a?`<span class="wowmark a on static" title="${esc(e.marks.at||"Spielende sollen etwas tun")}">!</span>`:""}</span>`:""}<b class="ugc">${esc(e.title)}</b><span>${catName(e.cat)}${e.hidden?` <span class="lock" title="Noch nicht freigegeben: ${esc(e.hidden)}" aria-label="Noch nicht freigegeben: ${esc(e.hidden)}">🔒</span>`:""}</span>${e.icons||""}</a>`;
+  return `<a class="card ${e.cover?"has-img":""} ${e.hidden?"hid":""}" href="#/eintrag/${e.id}${asEmail?"?as="+encodeURIComponent(asEmail):""}">${e.cover?coverImg(e.cover, e.cover_pos, "card-img", ""):""}${S.me?.isDM&&(e.marks?.q||e.marks?.a)?`<span class="card-marks" aria-label="Markierungen (nur für dich)">${e.marks.q?`<span class="wowmark q on static" title="${esc(e.marks.qt||"Offene Frage")}">?</span>`:""}${e.marks.a?`<span class="wowmark a on static" title="${esc(e.marks.at||"Spielende sollen etwas tun")}">!</span>`:""}</span>`:""}<b class="ugc">${esc(e.title)}</b><span>${catName(e.cat)}${e.hidden?` <span class="lock" title="Noch nicht freigegeben: ${esc(e.hidden)}" aria-label="Noch nicht freigegeben: ${esc(e.hidden)}">🔒</span>`:""}</span>${e.icons||""}</a>`;
 }
 async function viewWiki(cat, asEmail){
   const cats = wikiCats(asEmail), entries = (await api(asEmail ? "entries?as="+encodeURIComponent(asEmail) : "entries")).entries.filter(e=>cats.some(c=>c[0]===e.cat));
@@ -348,7 +362,8 @@ async function viewWiki(cat, asEmail){
    <div class="cards" id="list"></div>`;
   const draw = () => { const t=$("#q").value.toLowerCase(), c=$("#c").value;
     const l = entries.filter(e=>(!c||e.cat===c)&&(!t||(e.title+" "+e.body).toLowerCase().includes(t)));
-    $("#list").innerHTML = l.length ? l.map(e=>entryCard(e,asEmail)).join("") : `<p class="sub">Nichts gefunden.</p>`; };
+    $("#list").innerHTML = l.length ? l.map(e=>S.me.isDM&&!asEmail ? dmCard(e, e.hidden||"") : entryCard(e,asEmail)).join("") : `<p class="sub">Nichts gefunden.</p>`;
+    if(S.me.isDM&&!asEmail) bindCardRel($("#list"), (id,to)=>{ const x=entries.find(y=>y.id===id); if(x){ if(to==="all") delete x.hidden; else x.hidden="nur für dich"; } draw(); }); };
   $("#q").oninput=draw; $("#c").onchange=draw; draw();
 }
 /* Notizen der Spielenden: Text und/oder Bild, zu einem Eintrag (entryId) oder allgemein (entryId = null).
@@ -395,7 +410,7 @@ async function viewEntry(id, asEmail){
   if(!asEmail){ try { const r=await api("entries/"+encodeURIComponent(id)); e=r.entry; credits=r.credits||{}; maps=r.maps||[]; } catch(err){ main.innerHTML=`<div class="banner warn">Dieser Eintrag ist (noch) nicht für dich freigegeben.</div>`; return; } }
   main.innerHTML = `${asEmail?`<div class="banner preview noprint"><b>Vorschau</b> als ${esc(asEmail)}</div>`:""}${e.hidden?`<div class="banner warn noprint">🔒 Noch nicht freigegeben (${esc(e.hidden)}). Deine Spielenden sehen diesen Eintrag nicht. <a href="#/dm/eintrag/${e.id}">Freigabe ändern</a></div>`:""}<p class="crumb">${S.me.isDM?catName(e.cat):`<a href="#/">Mein Abenteuer</a> · <a href="#/wiki/${e.cat}">${catName(e.cat)}</a>`}</p><h1 class="ugc">${esc(e.title)}</h1>${S.me.isDM&&!asEmail?["q","a"].filter(k=>e.marks?.[k]).map(k=>`<div class="banner action noprint"><span class="wowmark ${k} on static">${k==="q"?"?":"!"}</span><div><b>${k==="q"?"Offene Frage":"Spielende sollen etwas tun"}</b> <span class="sub">(nur für dich)</span>${e.marks[k+"t"]?`<div class="ugc">${esc(e.marks[k+"t"])}</div>`:""}</div></div>`).join(""):""}
    <div class="row noprint" style="margin:4px 0 16px">${maps.length?`<button class="btn" id="mapbtn">🗺 ${maps.length>1?`Karten ansehen (${maps.length})`:"Karte ansehen"}</button>`:""}<button class="btn ghost small" onclick="print()">Drucken</button>${S.me.isDM?`<a class="btn ghost small" href="#/dm/eintrag/${e.id}">Bearbeiten</a>`:""}</div>
-   ${e.cover?`<figure class="img cover"><img src="/api/images/${e.cover}" alt="${esc(e.title)}"></figure>`:""}
+   ${e.cover?`<figure class="img cover">${coverImg(e.cover, e.cover_pos, "", e.title)}</figure>`:""}
    <div class="${e.links?.length?"entry-cols":""}"><div class="entry-main">
    ${e.music?.length?`<section class="entry-music noprint" aria-label="Musik"><span class="sub">♪ Musik</span>${e.music.map((t,i)=>`<button type="button" class="btn ghost small" data-emu="${i}">▶ ${esc(t.title)}</button>`).join("")}</section>`:""}
    <article class="prose">${md(e.body)}</article>
@@ -536,7 +551,8 @@ async function viewDmEntries(){
     $("#ecards").hidden = mode!=="kacheln"; $("#etbl").hidden = mode==="kacheln";
     main.querySelectorAll("[data-mode]").forEach(b=>{ b.classList.toggle("on", b.dataset.mode===mode); b.setAttribute("aria-pressed", b.dataset.mode===mode); });
     if(mode==="kacheln"){ const sorted=[...l].sort((a,b)=>CATS.findIndex(x=>x[0]===a.cat)-CATS.findIndex(x=>x[0]===b.cat)||a.title.localeCompare(b.title,"de"));
-      $("#ecards").innerHTML = sorted.length ? sorted.map(e=>entryCard({...e, hidden:hiddenOf(e), icons:`<span class="card-icos">${entryIcons(e)}</span>`})).join("") : `<p class="sub">${ov.entries.length?"Keine Treffer.":"Noch keine Einträge."}</p>`;
+      $("#ecards").innerHTML = sorted.length ? sorted.map(e=>dmCard(e, hiddenOf(e), `<span class="card-icos">${entryIcons(e)}</span>`)).join("") : `<p class="sub">${ov.entries.length?"Keine Treffer.":"Noch keine Einträge."}</p>`;
+      bindCardRel($("#ecards"), (id,to)=>{ const x=ov.entries.find(y=>y.id===id); if(x) x.vis=to; draw(); });
       return; }
     $("#rows").innerHTML = l.length ? l.map(e=>`<tr data-id="${e.id}"><td class="mkcol">${markHTML("q",e.marks?.q,e.marks?.qt)}${markHTML("a",e.marks?.a,e.marks?.at)}</td><td><a href="#/dm/eintrag/${e.id}">${esc(e.title)}</a>${e.marks?.q&&e.marks.qt?`<div class="mknote q">? ${esc(e.marks.qt)}</div>`:""}${e.marks?.a&&e.marks.at?`<div class="mknote a">! ${esc(e.marks.at)}</div>`:""}</td><td>${entryIcons(e)}</td><td>${catName(e.cat)}</td><td>${visPill(e,ov.chapters)}${grantCount(e)}</td><td class="num">${when(e.updated)}</td>
       <td class="noprint">${e.vis==="all"?`<button class="btn ghost small" data-q="${e.id}" data-vis="dm">Verbergen</button>`:`<button class="btn ghost small" data-q="${e.id}" data-vis="all">Für alle freigeben</button>`}</td></tr>`).join("")
@@ -591,7 +607,7 @@ async function viewDmEditor(id){
   let e = { id:newEntryId(), title:"", cat:"kampagne", body:"", dm_note:"", vis:"dm", chapter_id:"", sort:0, cover:null }, players=[];
   if(!isNew){ try{ const r=await api("dm/entries/"+encodeURIComponent(id)); e=r.entry; players=r.players; } catch(err){ main.innerHTML=`<div class="banner warn">Eintrag nicht gefunden.</div>`; return; } }
   let images = isNew ? [] : (await api("dm/images?entry="+encodeURIComponent(e.id))).images;
-  let cover = e.cover || null;
+  let cover = e.cover || null, coverPos = e.cover_pos || { x:50, y:50, full:false };
   const people = ov.users.filter(u=>u.status!=="blocked");
   main.innerHTML = `<p class="crumb"><a href="#/dm/eintraege">Einträge</a></p><h1>${isNew?"Neuer Eintrag":"Eintrag bearbeiten"}</h1>
   <form id="ef">
@@ -631,6 +647,7 @@ async function viewDmEditor(id){
      <p><b>Bilder hierher ziehen</b> oder <button type="button" class="btn ghost small" id="pick">Bilder auswählen</button></p>
      <p class="sub">Porträts, Karten, Gegenstände. Große Bilder werden automatisch verkleinert (Karten bis 2400 Pixel). Ein Bild aus der Zwischenablage kannst du auch direkt in den Text einfügen (Strg+V).</p></div>
     <div class="thumbs" id="thumbs"></div>
+    <div id="cropbox" class="cropbox" hidden></div>
    </fieldset>
    <div class="editor"><div><div class="spread"><label for="e-body">Text für Spielende</label><button type="button" class="btn ghost small" id="tpl">Vorlage einfügen</button></div><textarea id="e-body" rows="18">${esc(e.body)}</textarea>
      <p class="sub">Leerzeile = Absatz · <code>## Überschrift</code> · <code>- Liste</code> · <code>**fett**</code> · <code>*kursiv*</code> · <code>&gt; Zitat</code> · <code>[Text](https://…)</code> · Bilder über „In Text“</p></div>
@@ -649,7 +666,25 @@ async function viewDmEditor(id){
     ${!isNew?`<div class="confirm" id="delbox"><button type="button" class="btn danger" id="del">Löschen</button></div>`:""}</div>
   </form>`;
   const body = $("#e-body");
-  const prev=()=>{$("#e-prev").innerHTML=(cover?`<figure class="img cover"><img src="/api/images/${cover}" alt=""></figure>`:"")+(md(body.value)||'<p class="sub">Noch kein Text.</p>');};
+  const drawCrop = () => { const box=$("#cropbox"); box.hidden=!cover; if(!cover){ box.innerHTML=""; return; }
+    box.innerHTML = `<h3>Bildausschnitt des Titelbilds</h3><p class="sub">Ziehe den hellen Rahmen auf die Stelle, die sichtbar sein soll (z. B. das Gesicht), oder klicke dorthin. Rechts siehst du das Ergebnis im Eintrag und auf der Kachel.</p>
+      <label class="check"><input type="checkbox" id="cp-full" ${coverPos.full?"checked":""}> Ganzes Bild zeigen, nichts abschneiden <span class="sub">(gut für Hochformat-Porträts und Wappen)</span></label>
+      <div class="crop-prev"><div class="crop-src ${coverPos.full?"off":""}" id="cp-src"><img src="/api/images/${cover}" alt="Ganzes Titelbild"><span class="crop-frame" id="cp-frame"></span></div>
+       <div class="crop-outs"><span class="sub">Im Eintrag</span><div class="crop-a">${coverImg(cover, coverPos, "", "Ausschnitt im Eintrag")}</div><span class="sub">Auf der Kachel</span><div class="crop-b">${coverImg(cover, coverPos, "", "Ausschnitt auf der Kachel")}</div></div></div>`;
+    $("#cp-full").onchange=ev=>{ coverPos={...coverPos, full:ev.target.checked}; drawCrop(); prev(); };
+    const src=$("#cp-src"), img=src.querySelector("img"), frame=$("#cp-frame"), A=1080/420;
+    // Sichtbarer Anteil im Eintrag (Seitenverhältnis 1080:420) und Lage des Rahmens aus dem Fokuspunkt
+    const geo = () => { const ia=(img.naturalWidth||1)/(img.naturalHeight||1); return ia<A ? { fw:1, fh:ia/A } : { fw:A/ia, fh:1 }; };
+    const place = () => { if(coverPos.full){ frame.hidden=true; return; } frame.hidden=false; const g=geo();
+      frame.style.width=g.fw*100+"%"; frame.style.height=g.fh*100+"%"; frame.style.left=(1-g.fw)*coverPos.x+"%"; frame.style.top=(1-g.fh)*coverPos.y+"%"; };
+    const set = ev => { if(coverPos.full) return; const r=img.getBoundingClientRect(), g=geo();
+      const cx=(ev.clientX-r.left)/r.width, cy=(ev.clientY-r.top)/r.height;
+      const pct=(c,f)=> f>=1 ? 50 : Math.round(Math.min(1,Math.max(0,(c-f/2)/(1-f)))*100);
+      coverPos={ x:pct(cx,g.fw), y:pct(cy,g.fh), full:false }; place();
+      box.querySelectorAll(".crop-a img,.crop-b img").forEach(i=>i.style.objectPosition=`${coverPos.x}% ${coverPos.y}%`); };
+    if(img.complete) place(); else img.onload=place;
+    let down=false; src.onpointerdown=ev=>{ down=true; src.setPointerCapture(ev.pointerId); set(ev); }; src.onpointermove=ev=>{ if(down) set(ev); }; src.onpointerup=()=>{ down=false; prev(); }; };
+  const prev=()=>{$("#e-prev").innerHTML=(cover?`<figure class="img cover">${coverImg(cover, coverPos, "", "")}</figure>`:"")+(md(body.value)||'<p class="sub">Noch kein Text.</p>');};
   body.oninput=prev;
   const insertAt = text => { const s=body.selectionStart??body.value.length, en=body.selectionEnd??s; const before=body.value.slice(0,s), after=body.value.slice(en);
     const pre = before && !before.endsWith("\n\n") ? (before.endsWith("\n")?"\n":"\n\n") : ""; const post = after && !after.startsWith("\n") ? "\n\n" : "";
@@ -663,7 +698,8 @@ async function viewDmEditor(id){
       <div class="thumb-credit" data-crbox="${im.id}" hidden></div></div>`).join("")
       : '<p class="sub">Noch keine Bilder.</p>';
     $("#thumbs").querySelectorAll("[data-ins]").forEach(b=>b.onclick=()=>{ const im=images.find(x=>x.id===b.dataset.ins); insertAt(`![${(im.name||"Bild").replace(/\.[a-z0-9]+$/i,"").replace(/[\[\]]/g,"")}](bild:${im.id})`); });
-    $("#thumbs").querySelectorAll("[data-cov]").forEach(b=>b.onclick=()=>{ cover = cover===b.dataset.cov ? null : b.dataset.cov; drawThumbs(); prev(); });
+    $("#thumbs").querySelectorAll("[data-cov]").forEach(b=>b.onclick=()=>{ cover = cover===b.dataset.cov ? null : b.dataset.cov; coverPos={x:50,y:50,full:false}; drawThumbs(); prev(); });
+    drawCrop();
     $("#thumbs").querySelectorAll("[data-map]").forEach(b=>b.onclick=async()=>{
       const im=images.find(x=>x.id===b.dataset.map);
       try{ const r=await api("dm/images/"+im.id,"PATCH",{map:!im.is_map}); im.is_map=r.map; b.textContent=im.is_map?"Karte ✓":"Als Karte";
@@ -760,6 +796,7 @@ async function viewDmEditor(id){
     const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
       players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value),
       links: links.map(l=>({id:l.id,label:l.label.trim()})), autolinks: $("#lk-auto").checked,
+      cover_pos: coverPos,
       marks: { q:$("#mk-q").checked, qt:$("#mk-qt").value, a:$("#mk-a").checked, at:$("#mk-at").value },
       music: mus.map(x=>({title:x.title.trim(), ...(parseYouTube(x.url)||{})})).filter(x=>x.title&&(x.yt||x.list)),
       sources: srcs.map(x=>({title:x.title.trim(),url:x.url.trim(),license:x.license.trim(),note:x.note||""})).filter(x=>x.title||x.url),

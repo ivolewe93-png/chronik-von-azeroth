@@ -633,3 +633,26 @@ fieldset.marks .mkrow input[type=text]{flex:1;min-width:220px}
 .card .card-icos .ico svg{width:16px;height:16px}
 .seg{display:inline-flex;gap:4px}
 .seg .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Titelbild: Ausschnitt oder ganzes Bild */
+figure.img.cover img.full{object-fit:contain;max-height:600px;background:var(--panel)}
+.card-img.full{object-fit:contain}
+.cropbox{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.cropbox h3{margin:0 0 4px}
+.crop-prev{display:grid;grid-template-columns:auto 1fr;gap:16px;margin-top:10px;align-items:start}
+.crop-src{position:relative;display:inline-block;cursor:move;touch-action:none;user-select:none;line-height:0;border-radius:8px;overflow:hidden}
+.crop-src img{max-height:340px;max-width:min(420px,100%);display:block;pointer-events:none}
+.crop-src.off{cursor:default}
+.crop-frame{position:absolute;z-index:1;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none;background:rgba(255,255,255,.0)}
+.crop-outs{display:grid;gap:4px;align-content:start}
+.crop-a,.crop-b{position:relative;overflow:hidden;border-radius:10px;background:var(--panel)}
+.crop-a{aspect-ratio:1080/420}.crop-b{aspect-ratio:16/9;max-width:320px}
+.crop-a img,.crop-b img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.crop-a img.full,.crop-b img.full{object-fit:contain}
+.crop-dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none}
+@media (max-width:700px){.crop-prev{grid-template-columns:1fr}}
+/* Freigabe-Knopf auf Kacheln (nur Spielleitung) */
+.cardwrap{position:relative;display:flex}
+.cardwrap>.card{flex:1}
+.cardrel{position:absolute;right:10px;bottom:10px;z-index:2}
+.cardwrap .card{padding-bottom:46px}
