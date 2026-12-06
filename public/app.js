@@ -401,13 +401,12 @@ async function viewEntry(id, asEmail){
    <article class="prose">${md(e.body)}</article>
    ${e.sources?.length?`<section class="entry-src noprint"><h2>Quellen <span class="sub">(nur für dich sichtbar)</span></h2>${sourcesHTML(e.sources)}<p class="sub">Spielende sehen keine Quellen, damit sie sich nicht vorab spoilern. Alle Quellen auch unter <a href="#/bildnachweise">Quellen &amp; Bildnachweise</a>.</p></section>`:""}
    <p class="sub">Zuletzt geändert: ${when(e.updated)}</p>
-   ${e.id!=="feature-charakter"&&!asEmail?`<section class="pnotes noprint" id="pnotes"></section>`:""}</div>
+</div>
    ${e.links?.length?`<aside class="entry-links noprint" aria-label="Verknüpfte Einträge"><h2>Siehe auch</h2>${e.links.map(l=>`<a class="lkbtn ${l.hidden?"hid":""}" href="#/eintrag/${encodeURIComponent(l.id)}${asEmail?"?as="+encodeURIComponent(asEmail):""}"><span class="sub">${esc(l.label||catName(l.cat))}</span><b>${esc(l.title)}</b>${l.hidden?'<span class="lk-note">für Spielende noch verborgen</span>':""}</a>`).join("")}</aside>`:""}</div>`;
   if(maps.length) $("#mapbtn").onclick = () => openMap(maps, credits, e.title);
   if(e.id==="feature-charakter"){ main.querySelector("article.prose").insertAdjacentHTML("afterend", S.me.isDM && !asEmail
       ? `<div class="card noprint"><p><b>Freischaltung:</b> Über die Sichtbarkeit dieses Eintrags bestimmst du, wer den Charakterbogen nutzen kann (für alle, mit einem Kapitel oder für einzelne Spielende).</p><div class="row"><a class="btn" href="#/dm/eintrag/feature-charakter">Freigabe ändern</a><a class="btn ghost" href="#/charakter">Charaktererstellung ansehen</a></div></div>`
       : !asEmail ? `<div class="row noprint" style="margin:14px 0"><a class="btn big" href="#/charakter">Zu meinem Charakter</a><a class="btn ghost" href="#/charakter/bogen">Charakterbogen drucken</a></div>` : ""); }
-  if($("#pnotes")) notesBox($("#pnotes"), e.id);
   main.querySelectorAll("[data-emu]").forEach(b=>b.onclick=()=>{ MUSIC.tracks=e.music.map(t=>({...t, id:e.id+"-"+t.id, group:e.title})); playTrack(+b.dataset.emu); });
   if(!asEmail && !S.me.isDM){
     const row = main.querySelector(".row.noprint");
@@ -513,7 +512,7 @@ const ICO = {
 const ico = (k, on, title) => `<span class="ico ${on?"on":""}" title="${esc(title)}" aria-label="${esc(title)}" role="img"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${ICO[k]}</svg></span>`;
 function entryIcons(e){
   const n=(x,one,many,none)=>x?(x===1?one:x+" "+many):none;
-  return `<span class="icos">${ico("bild", e.cover||e.imgs, e.imgs?n(e.imgs,"1 Bild","Bilder")+(e.cover?", mit Titelbild":""):"kein Bild")}${ico("karte", e.maps, e.maps?n(e.maps,"1 Karte","Karten"):"keine Karte")}${ico("musik", e.n_music, n(e.n_music,"1 Musikstück","Musikstücke","keine Musik"))}${ico("notiz", e.has_note, e.has_note?"DM-Notiz vorhanden":"keine DM-Notiz")}${ico("quellen", e.n_sources, n(e.n_sources,"1 Quelle","Quellen","keine Quellen"))}${ico("links", e.n_links, n(e.n_links,"1 feste Verknüpfung","feste Verknüpfungen","keine festen Verknüpfungen"))}${ico("pnotes", e.n_pnotes, n(e.n_pnotes,"1 Notiz von Spielenden","Notizen von Spielenden","keine Notizen von Spielenden"))}</span>`;
+  return `<span class="icos">${ico("bild", e.cover||e.imgs, e.imgs?n(e.imgs,"1 Bild","Bilder")+(e.cover?", mit Titelbild":""):"kein Bild")}${ico("karte", e.maps, e.maps?n(e.maps,"1 Karte","Karten"):"keine Karte")}${ico("musik", e.n_music, n(e.n_music,"1 Musikstück","Musikstücke","keine Musik"))}${ico("notiz", e.has_note, e.has_note?"DM-Notiz vorhanden":"keine DM-Notiz")}${ico("quellen", e.n_sources, n(e.n_sources,"1 Quelle","Quellen","keine Quellen"))}${ico("links", e.n_links, n(e.n_links,"1 feste Verknüpfung","feste Verknüpfungen","keine festen Verknüpfungen"))}</span>`;
 }
 // WoW-Markierungen: ? = offene Frage (nur du), ! = Spielende sollen etwas tun (sehen sie im Eintrag)
 const markHTML = (k, on, text) => `<button type="button" class="wowmark ${k==="q"?"q":"a"} ${on?"on":""}" data-mk="${k}" title="${esc(on?(text|| (k==="q"?"Offene Frage":"Aufgabe für Spielende")):(k==="q"?"Offene Frage markieren":"Aufgabe für Spielende markieren"))}" aria-pressed="${on?"true":"false"}">${k==="q"?"?":"!"}</button>`;
@@ -523,8 +522,8 @@ async function viewDmEntries(){
    <div class="filters"><input type="search" id="q" placeholder="Titel suchen …" aria-label="Einträge durchsuchen">
     <select id="c" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("")}</select>
     <select id="v" aria-label="Sichtbarkeit"><option value="">Jede Sichtbarkeit</option><option value="dm">Nur DM</option><option value="all">Für alle</option><option value="chapter">Mit Kapitel</option><option value="players">Ausgewählte</option></select>
-    <select id="m" aria-label="Markierung und Inhalt"><option value="">Alle Markierungen</option><option value="q">? Offene Fragen</option><option value="a">! Aufgabe für Spielende</option><option value="nobild">ohne Bild</option><option value="nomusik">ohne Musik</option><option value="nonotiz">ohne DM-Notiz</option><option value="pnotes">mit Notizen der Spielenden</option></select></div>
-   <p class="sub legend noprint">Alles hier siehst nur du. <span class="wowmark q on static">?</span> offene Frage · <span class="wowmark a on static">!</span> Spielende sollen noch etwas mit dem Eintrag tun · Piktogramme: Bild, Karte, Musik, DM-Notiz, Quellen, Verknüpfungen, Notizen der Spielenden. Blasse Symbole = fehlt noch.</p>
+    <select id="m" aria-label="Markierung und Inhalt"><option value="">Alle Markierungen</option><option value="q">? Offene Fragen</option><option value="a">! Aufgabe für Spielende</option><option value="nobild">ohne Bild</option><option value="nomusik">ohne Musik</option><option value="nonotiz">ohne DM-Notiz</option></select></div>
+   <p class="sub legend noprint">Alles hier siehst nur du. <span class="wowmark q on static">?</span> offene Frage · <span class="wowmark a on static">!</span> Spielende sollen noch etwas mit dem Eintrag tun · Piktogramme: Bild, Karte, Musik, DM-Notiz, Quellen, Verknüpfungen. Blasse Symbole = fehlt noch.</p>
    <div class="tbl"><table class="entries"><thead><tr><th class="mkcol"><span class="sr">Markierung</span></th><th>Eintrag</th><th>Inhalt</th><th>Kategorie</th><th>Sichtbar für</th><th>Geändert</th><th class="noprint">Schnell</th></tr></thead><tbody id="rows"></tbody></table></div>`;
   const mOK=(e,m)=>!m||(m==="q"?e.marks?.q:m==="a"?e.marks?.a:m==="nobild"?!(e.cover||e.imgs):m==="nomusik"?!e.n_music:m==="nonotiz"?!e.has_note:m==="pnotes"?e.n_pnotes>0:true);
   const draw=()=>{ const t=$("#q").value.toLowerCase(), c=$("#c").value, v=$("#v").value, m=$("#m").value;
@@ -1157,6 +1156,7 @@ async function route(){
       if(p[0]==="inventar") return await viewInventory();
       if(p[0]==="berufe") return await viewProfessions();
       if(p[0]==="tagebuch") return await viewJournal(p[1]);
+      if(p[0]==="notizen") return await viewNotes();
       if(p[0]==="verbindungen") return await viewContacts();
       return await viewHub();
     }

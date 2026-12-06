@@ -190,4 +190,4 @@ Neue Oberflächentexte: deutschen Text und englische Übersetzung im Wörterbuch
 - **?** = offene Frage, **!** = Spielende sollen noch etwas mit dem Eintrag tun. Beides und alle Piktogramme sieht nur die Spielleitung (Liste, Wiki-Kacheln, oben im Eintrag). Setzen per Klick in der Liste oder im Editor unter „Markierungen“. Gespeichert in `entries.marks` (JSON).
 
 ## Notizen der Spielenden
-- Spielende können bei jedem Eintrag („Meine Notizen“) und im Reisetagebuch („Notizen & Bilder“) Text und/oder ein Bild hochladen. Tabelle `pnotes`, Bilder als Base64, Endpunkte `/api/notes`. Sichtbar nur für die Person selbst und die Spielleitung (im Eintrag, im Spielerprofil, Piktogramm in der Liste). Wird ein Eintrag gelöscht, bleiben die Notizen als allgemeine Notizen erhalten.
+- Spielende laden auf ihrer Startseite unter der Kachel „Notizen“ (`#/notizen`) Text und/oder ein Bild hoch; bei den Wiki-Einträgen gibt es bewusst keine Notizen. Tabelle `pnotes`, Bilder als Base64, Endpunkte `/api/notes`. Sichtbar nur für die Person selbst und die Spielleitung (im Spielerprofil). Wird ein Eintrag gelöscht, bleiben die Notizen als allgemeine Notizen erhalten.

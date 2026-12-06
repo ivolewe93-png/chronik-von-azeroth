@@ -625,3 +625,5 @@ fieldset.marks .mkrow input[type=text]{flex:1;min-width:220px}
 @media (max-width:560px){.pnote{flex-direction:column}.pnote-img img{max-width:100%;max-height:320px}}
 .card-marks{position:absolute;top:6px;right:8px;display:flex;gap:2px;z-index:1}
 .card .card-marks .wowmark{width:20px;height:26px;font-size:24px;line-height:1;color:#ffd21f}
+
+.pnotes.plain{margin-top:0;border-top:0;padding-top:0}

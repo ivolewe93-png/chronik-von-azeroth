@@ -21,10 +21,11 @@ const ICON = {
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6M9 11h6"/>',
   people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.3c3 .3 5.5 2.6 5.5 5.7"/>',
   wiki: '<path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="M15.5 4.8l3.8-1 3.2 15.5-3.8 1z"/>',
+  notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 11h6M9 15h4"/><path d="M16.5 13.5l2 2-4 4h-2v-2z"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9z"/>'
 };
 const icon = (k, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
-const HUB_ALL = [["#/charakter","char","Charakter"],["#/inventar","inv","Inventar"],["#/berufe","prof","Berufe"],["#/tagebuch","book","Reisetagebuch"],["#/verbindungen","people","Verbindungen"],["#/wiki","wiki","Wiki"],["#/azeroth","globe","Azeroth"]];
+const HUB_ALL = [["#/charakter","char","Charakter"],["#/inventar","inv","Inventar"],["#/berufe","prof","Berufe"],["#/tagebuch","book","Reisetagebuch"],["#/notizen","notes","Notizen"],["#/verbindungen","people","Verbindungen"],["#/wiki","wiki","Wiki"],["#/azeroth","globe","Azeroth"]];
 // Ohne Charaktererstellung (FEATURES in app.js) fehlt die Kachel „Charakter“
 const hubItems = () => HUB_ALL.filter(x => x[0] !== "#/charakter" || FEATURES.charCreator);
 function hubBar(active){
@@ -76,11 +77,12 @@ function listManager({ root, kind, fields, title, empty, render, sort, filter, o
 
 /* ---------- Startseite: Mein Abenteuer ---------- */
 async function viewHub(){
-  const [{ entries }, my, ch] = await Promise.all([api("entries"), loadMy(), api("char")]);
+  const [{ entries }, my, ch, nt] = await Promise.all([api("entries"), loadMy(), api("char"), api("notes").catch(()=>({notes:[]}))]);
   const d = ch.char?.data || {};
   const recent = [...entries].sort((a,b)=>b.updated-a.updated).slice(0,4);
   const cnt = { "#/charakter": d.race||d.cls ? charLine(d) : "noch leer", "#/inventar": my.item.length+" Gegenstände", "#/berufe": my.prof.length ? my.prof.map(p=>p.name).join(", ") : "noch kein Beruf",
     "#/tagebuch": entries.filter(e=>e.cat==="ort").length+" Orte · "+my.journal.length+" Notizen", "#/verbindungen": my.contact.length+" Personen",
+    "#/notizen": nt.notes.length ? nt.notes.length+(nt.notes.length===1?" Notiz":" Notizen")+(nt.notes.some(n=>n.img)?" · mit Bildern":"") : "Text oder Bild hochladen",
     "#/wiki": entries.length+" Einträge", "#/azeroth": "Die Welt und ihre Fraktionen" };
   const f = S.me.user?.faction;
   main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${f==="horde"?LAND.horde.kicker:f==="alli"?LAND.alli.kicker:"Chronik von Azeroth"}</p>
@@ -168,9 +170,9 @@ async function viewContacts(){
 /* ---------- Reisetagebuch ---------- */
 async function viewJournal(tab){
   const [{ entries }] = await Promise.all([api("entries"), loadMy()]);
-  tab = ["orte","personen","notizen","uploads"].includes(tab) ? tab : "orte";
+  tab = ["orte","personen","notizen"].includes(tab) ? tab : "orte";
   const orte = entries.filter(e=>e.cat==="ort"), npcs = entries.filter(e=>e.cat==="npc");
-  const tabs = [["orte","Entdeckte Orte",orte.length],["personen","Begegnungen",npcs.length+S.my.contact.filter(c=>!c.entry).length],["notizen","Meine Einträge",S.my.journal.length],["uploads","Notizen & Bilder",""]];
+  const tabs = [["orte","Entdeckte Orte",orte.length],["personen","Begegnungen",npcs.length+S.my.contact.filter(c=>!c.entry).length],["notizen","Meine Einträge",S.my.journal.length]];
   main.innerHTML = hubBar("#/tagebuch") + `<h1>Reisetagebuch</h1>
     <div class="tabs pt" role="tablist">${tabs.map(t=>`<a role="tab" href="#/tagebuch/${t[0]}" class="${t[0]===tab?"on":""}" aria-selected="${t[0]===tab}">${t[1]} <span class="sub">${t[2]}</span></a>`).join("")}</div><div id="tb"></div>`;
   const box = $("#tb");
@@ -181,9 +183,6 @@ async function viewJournal(tab){
     box.innerHTML = (npcs.length ? `<h2>Aus der Chronik</h2><div class="cards">${npcs.map(e=>entryCard(e).replace("</a>", linked.has(e.id)?'<span class="pill ok">in deinen Verbindungen</span></a>':"</a>")).join("")}</div>` : '<p class="sub">Die Spielleitung hat noch keine Persönlichkeiten freigegeben.</p>')
       + (own.length ? `<h2>Selbst notiert</h2><div class="cards">${own.map(c=>`<a class="card" href="#/verbindungen"><b>${esc(c.name)}</b><span>${label(RELS,c.rel)}${c.place?" · "+esc(c.place):""}</span></a>`).join("")}</div>` : "")
       + `<p class="row" style="margin-top:14px"><a class="btn ghost" href="#/verbindungen">Verbindungen verwalten</a></p>`;
-  } else if(tab==="uploads"){
-    box.innerHTML = `<p class="sub">Hier lädst du eigene Notizen als Text oder Bild hoch, z. B. ein Foto deiner Mitschrift. Notizen, die du direkt bei einem Wiki-Eintrag schreibst, erscheinen hier ebenfalls.</p><section class="pnotes" id="pn-all"></section>`;
-    notesBox($("#pn-all"), null, { showEntry:true, title:"Notizen &amp; Bilder" });
   } else {
     listManager({ root:box, kind:"journal", title:"Tagebucheintrag schreiben", empty:"Noch keine Einträge. Halte fest, was ihr erlebt habt.",
       fields:[{ k:"title", label:"Überschrift", req:true, max:120, ph:"z. B. Die Schlacht am Hügel" },{ k:"day", label:"Wann", max:40, ph:"z. B. Session 3 oder Tag 12" },
@@ -192,6 +191,12 @@ async function viewJournal(tab){
       render:x=>`<div class="journal"><b>${esc(x.title)}</b><div class="sub">${[x.day,x.place].filter(Boolean).map(esc).join(" · ")}</div>${x.text?`<div class="prose">${md(x.text)}</div>`:""}</div>` });
     box.insertAdjacentHTML("beforeend", `<datalist id="orte">${orte.map(o=>`<option value="${esc(o.title)}">`).join("")}</datalist>`);
   }
+}
+
+/* ---------- Notizen: eigene Texte und Bilder (z. B. Fotos der Mitschrift) ---------- */
+async function viewNotes(){
+  main.innerHTML = hubBar("#/notizen") + `<h1>Notizen</h1><p class="lead">Halte fest, was du dir merken willst, als Text oder als Bild, etwa ein Foto deiner handschriftlichen Mitschrift oder eine Skizze.</p><section class="pnotes plain" id="pn-all"></section>`;
+  notesBox($("#pn-all"), null, { showEntry:true, title:"Meine Notizen" });
 }
 
 /* ---------- Berufe und Rezepte ---------- */
