@@ -656,3 +656,19 @@ figure.img.cover img.full{object-fit:contain;max-height:600px;background:var(--p
 .cardwrap>.card{flex:1}
 .cardrel{position:absolute;right:10px;bottom:10px;z-index:2}
 .cardwrap .card{padding-bottom:46px}
+
+/* Editor: automatisch speichern + Schloss für Text & Bilder */
+.edhead{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.edhead h1{margin:0}
+.savestate{font-size:14px;color:var(--muted);min-width:170px;text-align:right}
+.savestate.ok{color:#2f7a3a}
+.savestate.warn{color:#b3261e;font-weight:600}
+.lockable{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:16px 0}
+.lockable:not(.locked){border-color:#d4a300;box-shadow:0 0 0 3px rgba(212,163,0,.15)}
+.lockhead h2{margin:0}
+.lockbtn .lk{font-size:18px}
+.lockable.locked:not(:hover) .lockbtn{border-color:var(--line)}
+.lockable.locked #e-body{background:var(--panel);color:var(--muted);cursor:not-allowed}
+.lockable.locked #imgfs{opacity:.6}
+.lockable.locked .crop-src,.lockable.locked .thumb-act{pointer-events:none}
+#imgfs{border:0;padding:0;margin:0 0 12px}

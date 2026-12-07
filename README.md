@@ -191,3 +191,7 @@ Neue Oberflächentexte: deutschen Text und englische Übersetzung im Wörterbuch
 
 ## Notizen der Spielenden
 - Spielende laden auf ihrer Startseite unter der Kachel „Notizen“ (`#/notizen`) Text und/oder ein Bild hoch; bei den Wiki-Einträgen gibt es bewusst keine Notizen. Tabelle `pnotes`, Bilder als Base64, Endpunkte `/api/notes`. Sichtbar nur für die Person selbst und die Spielleitung (im Spielerprofil). Wird ein Eintrag gelöscht, bleiben die Notizen als allgemeine Notizen erhalten.
+
+## Einträge bearbeiten (Spielleitung)
+- Für die Spielleitung öffnet jeder Eintrag (`#/eintrag/…`) direkt den Editor. Änderungen werden nach kurzer Pause automatisch gespeichert (Anzeige oben rechts); beim Verlassen der Seite wird Ausstehendes sofort gespeichert. Die reine Ansicht mit Musik-Knöpfen liegt unter `#/ansicht/…`.
+- „Text & Bilder“ sind beim Öffnen mit einem Schloss gesperrt (🔒) und werden per Klick entsperrt (🔓), damit nichts aus Versehen verändert wird. Neue Einträge starten entsperrt.

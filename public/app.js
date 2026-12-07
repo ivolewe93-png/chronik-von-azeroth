@@ -609,8 +609,10 @@ async function viewDmEditor(id){
   let images = isNew ? [] : (await api("dm/images?entry="+encodeURIComponent(e.id))).images;
   let cover = e.cover || null, coverPos = e.cover_pos || { x:50, y:50, full:false };
   const people = ov.users.filter(u=>u.status!=="blocked");
-  main.innerHTML = `<p class="crumb"><a href="#/dm/eintraege">Einträge</a></p><h1>${isNew?"Neuer Eintrag":"Eintrag bearbeiten"}</h1>
-  <form id="ef">
+  main.innerHTML = `<div class="edhead"><p class="crumb"><a href="#/dm/eintraege">Einträge</a></p>
+   <div class="spread"><h1 id="ed-h">${isNew?"Neuer Eintrag":esc(e.title)}</h1><div class="row"><span class="savestate" id="ss" role="status" aria-live="polite">${isNew?"Gib einen Titel ein, dann wird automatisch gespeichert.":"✓ Alles gespeichert"}</span>
+    <a class="btn ghost small" id="ed-view" href="#/ansicht/${e.id}" ${isNew?"hidden":""}>Ansicht &amp; Musik</a></div></div></div>
+  <form id="ef" novalidate>
    <div class="cols wide"><div><label for="e-title">Titel</label><input type="text" id="e-title" maxlength="200" required value="${esc(e.title)}"></div>
    <div><label for="e-cat">Kategorie</label><select id="e-cat">${CATS.map(c=>`<option value="${c[0]}" ${c[0]===e.cat?"selected":""}>${c[1]}</option>`).join("")}</select></div></div>
    <fieldset class="marks"><legend>Markierungen <span class="sub">(nur für dich)</span></legend>
@@ -642,7 +644,9 @@ async function viewDmEditor(id){
     <label>Zutaten</label><div id="r-zut"></div><button type="button" class="btn ghost small" id="r-add">+ Zutat</button>
     <p class="sub">Die Namen der Zutaten werden mit dem Inventar der Spielenden abgeglichen (Groß-/Kleinschreibung egal). Wer das Rezept sieht, bestimmst du unten bei „Wer sieht den Eintrag?“.</p>
    </fieldset>
-   <fieldset><legend>Bilder</legend>
+   <section class="lockable locked" id="tb">
+    <div class="spread lockhead"><h2>Text &amp; Bilder</h2><button type="button" class="btn ghost lockbtn" id="tb-lock" aria-pressed="false" title="Zum Bearbeiten entsperren"><span class="lk" aria-hidden="true">🔒</span> <span class="lt">Gesperrt – zum Bearbeiten klicken</span></button></div>
+   <fieldset id="imgfs"><legend>Bilder</legend>
     <div class="drop-zone" id="dz"><input type="file" id="e-files" accept="image/*" multiple hidden>
      <p><b>Bilder hierher ziehen</b> oder <button type="button" class="btn ghost small" id="pick">Bilder auswählen</button></p>
      <p class="sub">Porträts, Karten, Gegenstände. Große Bilder werden automatisch verkleinert (Karten bis 2400 Pixel). Ein Bild aus der Zwischenablage kannst du auch direkt in den Text einfügen (Strg+V).</p></div>
@@ -652,6 +656,7 @@ async function viewDmEditor(id){
    <div class="editor"><div><div class="spread"><label for="e-body">Text für Spielende</label><button type="button" class="btn ghost small" id="tpl">Vorlage einfügen</button></div><textarea id="e-body" rows="18">${esc(e.body)}</textarea>
      <p class="sub">Leerzeile = Absatz · <code>## Überschrift</code> · <code>- Liste</code> · <code>**fett**</code> · <code>*kursiv*</code> · <code>&gt; Zitat</code> · <code>[Text](https://…)</code> · Bilder über „In Text“</p></div>
      <div><label>Vorschau</label><div class="preview prose" id="e-prev"></div></div></div>
+   </section>
    <fieldset class="secret"><legend>Nur für dich: DM-Notiz</legend><textarea id="e-note" rows="5" aria-label="DM-Notiz">${esc(e.dm_note)}</textarea><p class="sub">Geheimnisse, Werte, Pläne. Wird niemals an Spielende gesendet.</p></fieldset>
    <fieldset><legend>Wer sieht den Eintrag?</legend>
     <label class="opt"><input type="radio" name="vis" value="dm" ${e.vis==="dm"?"checked":""}><span>Nur ich (DM)<small>Entwurf, später freischalten</small></span></label>
@@ -662,7 +667,7 @@ async function viewDmEditor(id){
     <h3 id="pl-h">${e.vis==="players"?"Wer darf ihn sehen?":"Zusätzlich vorab sehen dürfen"}</h3>
     <div class="checks">${people.length?people.map(u=>`<label class="opt"><input type="checkbox" value="${esc(u.email)}" ${players.includes(u.email)?"checked":""}><span>${esc(u.name)} ${u.status==="pending"?'<small>wartet auf Freigabe</small>':""}</span></label>`).join(""):'<p class="sub">Noch keine Spielenden registriert.</p>'}</div>
    </fieldset>
-   <div class="spread"><div class="row"><button class="btn" type="submit">Speichern</button><a class="btn ghost" href="#/dm/eintraege">Abbrechen</a>${!isNew?`<a class="btn ghost" href="#/eintrag/${e.id}">Als Spieler ansehen</a>`:""}</div>
+   <div class="spread"><div class="row"><a class="btn ghost" href="#/dm/eintraege">Zur Übersicht</a><a class="btn ghost" id="ed-view2" href="#/ansicht/${e.id}" ${isNew?"hidden":""}>Ansicht &amp; Musik</a></div>
     ${!isNew?`<div class="confirm" id="delbox"><button type="button" class="btn danger" id="del">Löschen</button></div>`:""}</div>
   </form>`;
   const body = $("#e-body");
@@ -727,14 +732,14 @@ async function viewDmEditor(id){
         if(insert) insertAt(`![${(f.name||"Bild").replace(/\.[a-z0-9]+$/i,"")}](bild:${r.id})`);
       }catch(err){ toast(err.message); }
     }
-    drawThumbs(); prev(); toast(isNew?"Bild hochgeladen. Speichere den Eintrag, damit es erhalten bleibt.":"Bild hochgeladen.");
+    drawThumbs(); prev(); toast("Bild hochgeladen."); if(window.__edFlush){ ef.dispatchEvent(new Event("change")); }
   };
   $("#pick").onclick=()=>$("#e-files").click();
   $("#e-files").onchange=ev=>{ upload([...ev.target.files], false); ev.target.value=""; };
   const dz=$("#dz");
   dz.ondragover=ev=>{ ev.preventDefault(); dz.classList.add("over"); }; dz.ondragleave=()=>dz.classList.remove("over");
-  dz.ondrop=ev=>{ ev.preventDefault(); dz.classList.remove("over"); upload([...ev.dataTransfer.files], false); };
-  body.addEventListener("paste", ev=>{ const fs=[...(ev.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/")); if(fs.length){ ev.preventDefault(); upload(fs, true); } });
+  dz.ondrop=ev=>{ ev.preventDefault(); dz.classList.remove("over"); if(body.readOnly){ toast("Text & Bilder sind gesperrt. Erst mit dem Schloss entsperren."); return; } upload([...ev.dataTransfer.files], false); };
+  body.addEventListener("paste", ev=>{ if(body.readOnly) return; const fs=[...(ev.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/")); if(fs.length){ ev.preventDefault(); upload(fs, true); } });
   $("#tpl").onclick=()=>{ const t=TEMPLATES[$("#e-cat").value]; if(!t){ toast("Für diese Kategorie gibt es keine Vorlage."); return; } if(!body.value.trim()) { body.value=t; prev(); body.focus(); } else insertAt(t); };
   drawThumbs(); prev();
   let links = (e.links||[]).filter(l=>ov.entries.some(x=>x.id===l.id)).map(l=>({...l}));
@@ -769,10 +774,12 @@ async function viewDmEditor(id){
   const drawMu = () => { $("#mu-list").innerHTML = mus.map((x,i)=>`<div class="srcrow mu">
       <input type="text" maxlength="80" value="${esc(x.title)}" data-mu="${i}" data-f="title" placeholder="Titel, z. B. Durotar" aria-label="Titel der Musik">
       <input type="url" maxlength="300" value="${esc(x.url)}" data-mu="${i}" data-f="url" placeholder="https://www.youtube.com/watch?v=…" aria-label="YouTube-Link">
-      <a class="btn ghost small" href="${ytSearch(x.title||$("#e-title").value||"World of Warcraft")}" target="_blank" rel="noopener noreferrer">Suchen</a>
+      ${parseYouTube(x.url)?`<button type="button" class="btn small" data-mplay="${i}" aria-label="Abspielen">▶</button>`:""}<a class="btn ghost small" href="${ytSearch(x.title||$("#e-title").value||"World of Warcraft")}" target="_blank" rel="noopener noreferrer">Suchen</a>
       <button type="button" class="btn ghost small" data-mx="${i}" aria-label="Musik entfernen">✕</button></div>`).join("") || '<p class="sub">Keine Musik.</p>';
     $("#mu-list").querySelectorAll("[data-mu]").forEach(i=>i.oninput=()=>mus[i.dataset.mu][i.dataset.f]=i.value);
-    $("#mu-list").querySelectorAll("[data-mx]").forEach(b=>b.onclick=()=>{ mus.splice(+b.dataset.mx,1); drawMu(); }); };
+    $("#mu-list").querySelectorAll("[data-mx]").forEach(b=>b.onclick=()=>{ mus.splice(+b.dataset.mx,1); drawMu(); });
+    $("#mu-list").querySelectorAll("[data-mplay]").forEach(b=>b.onclick=()=>{ const list=mus.map((x,i)=>({title:x.title||"Musik", ...(parseYouTube(x.url)||{}), id:e.id+"-m"+i, group:$("#e-title").value})).filter(x=>x.yt||x.list);
+      const k=list.findIndex(t=>t.id===e.id+"-m"+b.dataset.mplay); MUSIC.tracks=list; playTrack(Math.max(0,k)); }); };
   $("#mu-add").onclick = () => { mus.push({title:$("#e-title").value.trim(),url:""}); drawMu(); $("#mu-list").querySelector(`[data-mu="${mus.length-1}"][data-f=url]`).focus(); };
   drawMu();
   api("dm/music").then(r=>{ const lib=r.tracks||[]; if(!lib.length) return; const sel=$("#mu-lib"); sel.hidden=false;
@@ -791,21 +798,53 @@ async function viewDmEditor(id){
   drawZut();
   main.querySelectorAll("input[name=vis]").forEach(r=>r.onchange=()=>{ $("#pl-h").textContent = r.value==="players"?"Wer darf ihn sehen?":"Zusätzlich vorab sehen dürfen"; });
   $("#e-ch").onchange=()=>{ if($("#e-ch").value) main.querySelector("input[name=vis][value=chapter]").checked=true; };
-  $("#ef").onsubmit=async ev=>{ ev.preventDefault();
-    const vis=main.querySelector("input[name=vis]:checked").value;
-    const payload={ title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
+  // ---- Automatisch speichern: jede Änderung wird nach kurzer Pause übernommen ----
+  const ss=$("#ss"); let timer=null, saving=false, again=false, lastJSON=null, created=!isNew, pendingPl=null;
+  const state=(t,cls)=>{ ss.textContent=t; ss.className="savestate "+(cls||""); };
+  const buildPayload=()=>{ const vis=main.querySelector("input[name=vis]:checked").value;
+    return { title:$("#e-title").value, cat:$("#e-cat").value, body:body.value, dm_note:$("#e-note").value, vis, chapter_id:$("#e-ch").value||null, sort:e.sort||0, cover,
       players:[...main.querySelectorAll(".checks input:checked")].map(i=>i.value),
       links: links.map(l=>({id:l.id,label:l.label.trim()})), autolinks: $("#lk-auto").checked,
       cover_pos: coverPos,
       marks: { q:$("#mk-q").checked, qt:$("#mk-qt").value, a:$("#mk-a").checked, at:$("#mk-at").value },
       music: mus.map(x=>({title:x.title.trim(), ...(parseYouTube(x.url)||{})})).filter(x=>x.title&&(x.yt||x.list)),
       sources: srcs.map(x=>({title:x.title.trim(),url:x.url.trim(),license:x.license.trim(),note:x.note||""})).filter(x=>x.title||x.url),
-      data: $("#e-cat").value==="rezept" ? { beruf:$("#r-beruf").value, rang:$("#r-rang").value, ergebnis:$("#r-erg").value, menge:Number($("#r-menge").value)||1, zutaten:zut.filter(z=>z.name.trim()) } : null };
-    const badMu = mus.find(x=>x.url.trim()&&!parseYouTube(x.url)); if(badMu){ toast("Kein gültiger YouTube-Link: "+(badMu.title||badMu.url)); return; }
-    if(mus.some(x=>x.url.trim()&&!x.title.trim())){ toast("Bitte jeder Musik einen Titel geben."); return; }
-    if(vis==="players"&&!payload.players.length){ toast("Bitte mindestens eine Person auswählen."); return; }
-    try{ await api("dm/entries/"+e.id,"PUT",payload); S.ov=null; toast("Gespeichert."); if(isNew) location.hash="#/dm/eintrag/"+e.id; else viewDmEditor(e.id); }
-    catch(err){ toast(err.message); } };
+      data: $("#e-cat").value==="rezept" ? { beruf:$("#r-beruf").value, rang:$("#r-rang").value, ergebnis:$("#r-erg").value, menge:Number($("#r-menge").value)||1, zutaten:zut.filter(z=>z.name.trim()) } : null }; };
+  const problem=pl=>{ if(!pl.title.trim()) return "Titel fehlt";
+    const badMu=mus.find(x=>x.url.trim()&&!parseYouTube(x.url)); if(badMu) return "kein gültiger YouTube-Link";
+    if(mus.some(x=>x.url.trim()&&!x.title.trim())) return "Musik ohne Titel";
+    if(pl.vis==="players"&&!pl.players.length) return "bitte mindestens eine Person auswählen";
+    return ""; };
+  const saveNow=async()=>{ clearTimeout(timer); timer=null;
+    if(saving){ again=true; return; }
+    const alive=document.body.contains($("#ef")&&ef), pl=alive?buildPayload():pendingPl; if(!pl) return; const why=problem(pl);
+    if(why){ state("Nicht gespeichert: "+why, "warn"); return; }
+    const js=JSON.stringify(pl); if(js===lastJSON){ state("✓ Alles gespeichert","ok"); return; }
+    saving=true; state("Speichert …");
+    try{ await api("dm/entries/"+e.id,"PUT",pl); lastJSON=js; S.ov=null; state("✓ Alles gespeichert","ok");
+      $("#ed-h").textContent=pl.title;
+      if(!created){ created=true; history.replaceState(null,"","#/dm/eintrag/"+e.id); ["#ed-view","#ed-view2"].forEach(x=>{ const el=$(x); if(el) el.hidden=false; }); } }
+    catch(err){ state("Nicht gespeichert: "+err.message, "warn"); }
+    saving=false; if(again){ again=false; saveNow(); } };
+  const schedule=()=>{ if(!document.body.contains(ef)) return; pendingPl=buildPayload(); clearTimeout(timer); state("Änderungen …"); timer=setTimeout(saveNow, 800); };
+  lastJSON = created ? JSON.stringify(buildPayload()) : null;
+  const ef=$("#ef");
+  ef.onsubmit=ev=>{ ev.preventDefault(); saveNow(); };
+  ef.addEventListener("input", ev=>{ if(ev.target.closest("#cropbox")) return; schedule(); });
+  ef.addEventListener("change", schedule);
+  ef.addEventListener("click", ev=>{ if(ev.target.closest("button:not(#tb-lock):not([data-mplay]):not(#del)")) setTimeout(schedule,0); });
+  ef.addEventListener("pointerup", ev=>{ if(ev.target.closest("#cropbox")) schedule(); });
+  window.__edFlush = () => { if(timer) saveNow(); };
+  const leave=()=>{ if(timer) saveNow(); window.removeEventListener("hashchange", leave); };
+  window.addEventListener("hashchange", leave);
+  window.addEventListener("beforeunload", ev=>{ if(timer||saving){ saveNow(); ev.preventDefault(); ev.returnValue=""; } });
+  // ---- Schloss für Text & Bilder ----
+  const tb=$("#tb"), lockBtn=$("#tb-lock");
+  const setLock=locked=>{ tb.classList.toggle("locked",locked); body.readOnly=locked; $("#imgfs").disabled=locked; const t=$("#tpl"); if(t) t.disabled=locked;
+    lockBtn.setAttribute("aria-pressed", locked?"false":"true"); lockBtn.title=locked?"Zum Bearbeiten entsperren":"Wieder sperren";
+    lockBtn.querySelector(".lk").textContent=locked?"🔒":"🔓"; lockBtn.querySelector(".lt").textContent=locked?"Gesperrt – zum Bearbeiten klicken":"Entsperrt – zum Sperren klicken"; };
+  lockBtn.onclick=()=>{ const nowLocked=!tb.classList.contains("locked"); if(nowLocked && timer) saveNow(); setLock(nowLocked); if(!nowLocked) body.focus(); };
+  setLock(!isNew);
   const del=$("#del"); if(del) del.onclick=()=>confirmInline($("#delbox"),"Eintrag und seine Bilder endgültig löschen?",async()=>{ await api("dm/entries/"+e.id,"DELETE"); S.ov=null; toast("Gelöscht."); location.hash="#/dm/eintraege"; });
 }
 
@@ -1199,7 +1238,9 @@ async function route(){
     }
     const asE = S.me.isDM ? as : null;
     if(p[0]==="wiki") return await viewWiki(p[1]||"", asE);
-    if(p[0]==="eintrag" && p[1]) return await viewEntry(p[1], asE);
+    // Spielleitung: Einträge öffnen sich direkt bearbeitbar; die reine Ansicht gibt es unter #/ansicht/…
+    if(p[0]==="eintrag" && p[1]) return S.me.isDM && !asE ? await viewDmEditor(p[1]) : await viewEntry(p[1], asE);
+    if(p[0]==="ansicht" && p[1] && S.me.isDM) return await viewEntry(p[1]);
     if(!S.me.isDM){
       if(p[0]==="charakter"){ if(!FEATURES.charCreator){ location.hash = PLAYER_START(); return; } return p[1]==="bogen" ? await viewPrintSheet() : await viewCharSheet(); }
       if(p[0]==="inventar") return await viewInventory();
