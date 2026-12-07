@@ -645,7 +645,7 @@ async function viewDmEditor(id){
     <p class="sub">Die Namen der Zutaten werden mit dem Inventar der Spielenden abgeglichen (Groß-/Kleinschreibung egal). Wer das Rezept sieht, bestimmst du unten bei „Wer sieht den Eintrag?“.</p>
    </fieldset>
    <section class="lockable locked" id="tb">
-    <div class="spread lockhead"><h2>Text &amp; Bilder</h2><button type="button" class="btn ghost lockbtn" id="tb-lock" aria-pressed="false" title="Zum Bearbeiten entsperren"><span class="lk" aria-hidden="true">🔒</span> <span class="lt">Gesperrt – zum Bearbeiten klicken</span></button></div>
+    <div class="spread lockhead"><h2>Text &amp; Bilder</h2><button type="button" class="lockswitch" id="tb-lock" role="switch" aria-checked="false" aria-label="Text und Bilder entsperren" title="Zum Bearbeiten entsperren"><span class="ls-knob"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="ls-shackle" d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><circle cx="12" cy="16" r="1.6" fill="#fff"/></svg></span></button></div>
    <fieldset id="imgfs"><legend>Bilder</legend>
     <div class="drop-zone" id="dz"><input type="file" id="e-files" accept="image/*" multiple hidden>
      <p><b>Bilder hierher ziehen</b> oder <button type="button" class="btn ghost small" id="pick">Bilder auswählen</button></p>
@@ -841,8 +841,8 @@ async function viewDmEditor(id){
   // ---- Schloss für Text & Bilder ----
   const tb=$("#tb"), lockBtn=$("#tb-lock");
   const setLock=locked=>{ tb.classList.toggle("locked",locked); body.readOnly=locked; $("#imgfs").disabled=locked; const t=$("#tpl"); if(t) t.disabled=locked;
-    lockBtn.setAttribute("aria-pressed", locked?"false":"true"); lockBtn.title=locked?"Zum Bearbeiten entsperren":"Wieder sperren";
-    lockBtn.querySelector(".lk").textContent=locked?"🔒":"🔓"; lockBtn.querySelector(".lt").textContent=locked?"Gesperrt – zum Bearbeiten klicken":"Entsperrt – zum Sperren klicken"; };
+    lockBtn.setAttribute("aria-checked", locked?"false":"true"); lockBtn.classList.toggle("open", !locked);
+    lockBtn.title=locked?"Zum Bearbeiten entsperren":"Wieder sperren"; lockBtn.setAttribute("aria-label", locked?"Text und Bilder entsperren":"Text und Bilder sperren"); };
   lockBtn.onclick=()=>{ const nowLocked=!tb.classList.contains("locked"); if(nowLocked && timer) saveNow(); setLock(nowLocked); if(!nowLocked) body.focus(); };
   setLock(!isNew);
   const del=$("#del"); if(del) del.onclick=()=>confirmInline($("#delbox"),"Eintrag und seine Bilder endgültig löschen?",async()=>{ await api("dm/entries/"+e.id,"DELETE"); S.ov=null; toast("Gelöscht."); location.hash="#/dm/eintraege"; });

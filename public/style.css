@@ -666,9 +666,20 @@ figure.img.cover img.full{object-fit:contain;max-height:600px;background:var(--p
 .lockable{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:16px 0}
 .lockable:not(.locked){border-color:#d4a300;box-shadow:0 0 0 3px rgba(212,163,0,.15)}
 .lockhead h2{margin:0}
-.lockbtn .lk{font-size:18px}
-.lockable.locked:not(:hover) .lockbtn{border-color:var(--line)}
 .lockable.locked #e-body{background:var(--panel);color:var(--muted);cursor:not-allowed}
 .lockable.locked #imgfs{opacity:.6}
 .lockable.locked .crop-src,.lockable.locked .thumb-act{pointer-events:none}
 #imgfs{border:0;padding:0;margin:0 0 12px}
+
+/* Schalter mit Schloss: links = gesperrt, rechts = offen */
+.lockswitch{position:relative;width:64px;height:34px;padding:0;border:2px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;flex:none;
+  transition:background .25s ease,border-color .25s ease}
+.lockswitch:hover{border-color:var(--accent)}
+.lockswitch:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lockswitch .ls-knob{position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--accent);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.4,1.4,.6,1),color .25s ease}
+.lockswitch .ls-shackle{transform-origin:16px 11px;transition:transform .3s ease .08s}
+.lockswitch.open{background:#d4a300;border-color:#b88a00}
+.lockswitch.open .ls-knob{transform:translateX(30px);color:#b88a00}
+.lockswitch.open .ls-shackle{transform:translateY(-2.5px) rotate(28deg)}
+@media (prefers-reduced-motion:reduce){.lockswitch,.lockswitch .ls-knob,.lockswitch .ls-shackle{transition:none}}
