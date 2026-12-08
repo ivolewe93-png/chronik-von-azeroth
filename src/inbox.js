@@ -1165,6 +1165,138 @@ Cindrethresh ist eine Kriegerin aus einer anderen Zeit. Ihre Einheit, die Dunkle
   sources: [{ title: "Warcraft Wiki: Scalecommander Cindrethresh", url: "https://warcraft.wiki.gg/wiki/Scalecommander_Cindrethresh", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, bewusst knapp (Spoilerschutz), für Chromies Zeitlinie angepasst" }],
   note: "Anführerin der Dracthyr der Horde für Session 0. Bewusst knapp, Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
 
+// ---------- Archäologische Akademie ----------
+
+{ ...item("claude-fraktion-archaeologische-akademie", "fraktion", "Archäologische Akademie", "", `## Auf einen Blick
+- **Was:** eine Gemeinschaft von Archäologen der Horde, das Gegenstück zur zwergischen Forscherliga
+- **Gegründet:** in Silbermond, von einem Gremium, dessen Mitglieder kaum jemand kennt
+- **Anführer:** der Oberste Prüfer Tae'thelan Blutwächter
+- **Mitglieder:** vor allem Blutelfen, aber jedes Volk der Horde ist willkommen
+- **Anlaufstelle:** Bellok Leuchtklinge in der Feste Grommash in Orgrimmar
+- **Haltung:** Horde, erbitterte Rivalin der Forscherliga
+
+## Wer sie sind
+Die Akademie entstand als Antwort auf die Forscherliga. Seit die Zwerge überall auf der Welt nach Ruinen graben, wollte man in Silbermond nicht länger zusehen, wie die wertvollsten Funde in Eisenschmiede landen. Die Akademie bildet deshalb Mitglieder der Horde im Ausgraben aus und schickt sie los, um wichtige Artefakte zu bergen, bevor die Liga sie findet.
+
+Beide Seiten liefern sich seitdem ein Wettrennen um Relikte und Wissen. Man belauert sich auf Grabungsstätten, kauft sich gegenseitig Informanten ab und gibt keine Entdeckung freiwillig preis.
+
+## Was sie von der Liga unterscheidet
+Für die Akademie ist Geschichte kein Selbstzweck. Ein Artefakt in einer Vitrine ist in ihren Augen verschwendet. Sie will verstehen, was ein Fund kann, und ihn dann auch benutzen. Darum geht es ihr letztlich um Macht, nicht um Museen. Die Zwerge halten sie für naive Sammler.
+
+## Für Abenteurer
+Wer graben, kämpfen und schweigen kann, findet bei der Akademie Arbeit:
+- Ausgrabungen schützen und Fundstücke sicher nach Orgrimmar oder Silbermond bringen
+- der Forscherliga zuvorkommen, wenn sie einer Spur folgt
+- verschollene Expeditionen suchen
+- Artefakte untersuchen, die niemand anfassen will
+
+## Wichtige Personen
+- Tae'thelan Blutwächter (Oberster Prüfer, Anführer)
+- Tae'shara Blutwächter (Prüferin, seine Tochter)
+- Bellok Leuchtklinge (Archäologielehrer in Orgrimmar)
+- Jes'ca Finstersonne (Reliquarin)
+- Prüfer Rowe (Feldforscher)
+- Nerin Solvis (Geldgeber)
+
+## Was die Gruppe über die Akademie weiß
+- `, "Kanonisch tritt die Akademie (englisch „Reliquary“) erst mit Cataclysm auf. In Chromies Zeitlinie gibt es sie schon, als gerade erst gegründete Organisation, die händeringend Leute sucht. Für eine Horde-Gruppe ist sie ein idealer Auftraggeber und ein natürlicher Gegenspieler zur Forscherliga.\n\nHintergrund, nur für dich: Laut englischem Warcraft Wiki wollte Tae'thelan mit der Akademie ursprünglich einen Weg finden, die Blutelfen von ihrer Sucht nach Magie zu befreien. Deshalb sucht sie gezielt nach mächtigen Artefakten. Das ist ein guter verborgener Antrieb, der über bloße Machtgier hinausgeht.\n\nAufhänger: Wettlauf mit Prospektor Ryedol (Forscherliga) um Hammerzehs Aufzeichnungen im Ödland; Uldaman als gemeinsames Ziel beider Seiten; Tauren in der Gruppe könnten es der Akademie übel nehmen, wenn sie genauso rücksichtslos gräbt wie die Bael'dun-Zwerge der Liga."),
+  sources: [
+    { title: "Forscherliga-Wiki (Nachtliga): Die Archäologische Akademie", url: "https://nachtliga.fandom.com/wiki/Die_Arch%C3%A4ologische_Akademie", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" },
+    { title: "Warcraft Wiki: Reliquary", url: "https://warcraft.wiki.gg/wiki/Reliquary", license: "CC BY-SA", note: "Hintergrund zur Gründung (DM-Notiz)" }],
+  note: "Fraktionseintrag zur Archäologischen Akademie, dem Horde-Gegenstück zur Forscherliga. Die Personen haben eigene Einträge und verknüpfen sich automatisch. Geheimnisse stehen nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-taethelan-blutwaechter", "npc", "Tae'thelan Blutwächter", "", `## Auf einen Blick
+- **Rolle:** Oberster Prüfer, Anführer der Archäologischen Akademie
+- **Volk:** Blutelf
+- **Anzutreffen:** meist im Feld, derzeit bei den Grabungen rund um Uldaman im Ödland
+- **Zugehörigkeit:** Archäologische Akademie, Horde
+
+## Was man über ihn weiß
+Tae'thelan führt die Akademie nicht vom Schreibtisch in Silbermond aus, sondern dort, wo gegraben wird. Er ist gebildet, ehrgeizig und ein harter Verhandler. Für die Forscherliga hat er wenig mehr übrig als ein spöttisches Lächeln. Wer ihm nützlich ist, wird gut bezahlt. Wer ihn enttäuscht, bekommt keinen zweiten Auftrag.
+
+Seine Tochter Tae'shara arbeitet ebenfalls für die Akademie.
+
+## Was die Gruppe über ihn weiß
+- `, "Verborgener Antrieb, nur für dich: Tae'thelan sucht vor allem nach Artefakten, die seinem Volk helfen könnten, die Gier nach Magie zu überwinden. Ob er damit Gutes will oder selbst schon zu weit geht, kannst du offen halten.\n\nIn Uldaman stehen sich Akademie und Forscherliga direkt gegenüber. Tae'thelan ist dort ein möglicher Auftraggeber für die Gruppe."),
+  sources: [
+    { title: "Forscherliga-Wiki (Nachtliga): Die Archäologische Akademie", url: "https://nachtliga.fandom.com/wiki/Die_Arch%C3%A4ologische_Akademie", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Persönlichkeit frei ausgestaltet" },
+    { title: "Warcraft Wiki: Reliquary", url: "https://warcraft.wiki.gg/wiki/Reliquary", license: "CC BY-SA", note: "Gründer und Ziel (DM-Notiz)" }],
+  note: "Neuer NPC der Archäologischen Akademie. Persönlichkeit frei ausgestaltet, weil die Quellen wenig über ihn sagen. Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-taeshara-blutwaechter", "npc", "Tae'shara Blutwächter", "", `## Auf einen Blick
+- **Rolle:** Prüferin der Archäologischen Akademie
+- **Volk:** Blutelfe, Tochter von Tae'thelan Blutwächter
+- **Anzutreffen:** wechselnd; sie reist zu den entlegensten Fundstellen
+- **Zugehörigkeit:** Archäologische Akademie, Horde
+
+## Was man über sie weiß
+Tae'shara steht im Schatten ihres Vaters und will beweisen, dass sie ihren Rang selbst verdient hat. Sie geht dorthin, wohin andere nicht wollen, und ist dafür bekannt, eher selbst die Schaufel in die Hand zu nehmen als Befehle zu geben.
+
+## Was die Gruppe über sie weiß
+- `, "Kanonisch forscht sie später in Zuldazar (Xibala). In Chromies Zeitlinie kannst du sie als Expeditionsleiterin einsetzen, die mit der Gruppe in etwa gleichauf ist: eine mögliche Verbündete, Rivalin oder Freundin.\n\nKonfliktpotenzial: Sie teilt nicht alle Ansichten ihres Vaters."),
+  sources: [{ title: "Forscherliga-Wiki (Nachtliga): Die Archäologische Akademie", url: "https://nachtliga.fandom.com/wiki/Die_Arch%C3%A4ologische_Akademie", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, Persönlichkeit frei ausgestaltet" }],
+  note: "Neuer NPC der Archäologischen Akademie. Persönlichkeit frei ausgestaltet, weil die Quellen wenig über sie sagen. Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-bellok-leuchtklinge", "npc", "Bellok Leuchtklinge", "", `## Auf einen Blick
+- **Rolle:** Archäologielehrer der Akademie
+- **Volk:** Blutelf
+- **Anzutreffen:** in der Feste Grommash im Tal der Stärke, Orgrimmar
+- **Zugehörigkeit:** Archäologische Akademie, Horde
+
+## Was man über ihn weiß
+Bellok bringt Neulingen bei, wie man richtig gräbt, Funde erkennt und Fundstücke unbeschädigt nach Hause bringt. Er ist charmant, eitel und ein Meister darin, die richtigen Leute zu kennen. Für eine große Entdeckung lädt er gern einflussreiche Gäste ein und sorgt dafür, dass sie sich wie Ehrengäste fühlen. Am Ende soll aber vor allem sein eigener Name in den Berichten stehen.
+
+Für Abenteurer der Horde ist er meist der erste Kontakt zur Akademie.
+
+## Was die Gruppe über ihn weiß
+- `, "Kanonisch leitet Bellok später die Akademie-Expedition nach Uldum und arbeitet dort ausgerechnet mit dem zwielichtigen Goblin-Kommandanten Schnottz zusammen. Er nimmt es mit der Wahl seiner Partner also nicht so genau.\n\nOoc: Benannt nach René Belloq, dem Rivalen von Indiana Jones. Spiel ihn gern genauso."),
+  sources: [{ title: "Forscherliga-Wiki (Nachtliga): Bellok Leuchtklinge", url: "https://nachtliga.fandom.com/wiki/Bellok_Leuchtklinge", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten, für Chromies Zeitlinie angepasst" }],
+  note: "Neuer NPC der Archäologischen Akademie, Anlaufstelle in Orgrimmar. Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-jesca-finstersonne", "npc", "Jes'ca Finstersonne", "", `## Auf einen Blick
+- **Rolle:** Reliquarin der Archäologischen Akademie, zuständig für gefährliche und magische Fundstücke
+- **Volk:** Blutelfe
+- **Anzutreffen:** dort, wo ein Fund zu gefährlich für Laien ist
+- **Zugehörigkeit:** Archäologische Akademie, Horde
+
+## Was man über sie weiß
+Jes'ca ist die Fachfrau, die gerufen wird, wenn ein Artefakt summt, leuchtet oder schon jemanden verletzt hat. Sie ist kühl, gründlich und ungeduldig mit allen, die unvorsichtig mit Magie umgehen. Ihr Wissen über Kulte und verbotene Rituale ist beachtlich.
+
+## Was die Gruppe über sie weiß
+- `, "Kanonisch deckt sie in Tiefenheim einen Plan des Schattenhammerkults auf, über ein Titanentor nach Uldum zu gelangen. In Chromies Zeitlinie eignet sie sich als Expertin, wenn die Gruppe auf Kultisten oder ein unheimliches Artefakt stößt."),
+  sources: [
+    { title: "Forscherliga-Wiki (Nachtliga): Die Archäologische Akademie", url: "https://nachtliga.fandom.com/wiki/Die_Arch%C3%A4ologische_Akademie", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten" },
+    { title: "Warcraft Wiki: Reliquary", url: "https://warcraft.wiki.gg/wiki/Reliquary", license: "CC BY-SA", note: "Rolle in Tiefenheim (DM-Notiz)" }],
+  note: "Neuer NPC der Archäologischen Akademie. Persönlichkeit frei ausgestaltet. Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-pruefer-rowe", "npc", "Prüfer Rowe", "", `## Auf einen Blick
+- **Rolle:** Prüfer und Feldforscher der Archäologischen Akademie
+- **Anzutreffen:** an alten Titanenanlagen und tief unter der Erde
+- **Zugehörigkeit:** Archäologische Akademie, Horde
+
+## Was man über ihn weiß
+Rowe ist eher Gelehrter als Abenteurer. Er untersucht Steinmechanismen, Inschriften und Kristalle mit Messgeräten und Geduld. Wenn er ein Rätsel gelöst hat, schreibt er sofort an Bellok in Orgrimmar, oft in großer Aufregung.
+
+## Was die Gruppe über ihn weiß
+- `, "Kanonisch findet Rowe heraus, dass die Pyramide in Uldum in Wahrheit eine gewaltige Titanenmaschine ist, die als Waffe missbraucht werden könnte. Als Briefpartner, der die Gruppe mit einer dringenden Warnung losschickt, ist er gut zu gebrauchen."),
+  sources: [
+    { title: "Forscherliga-Wiki (Nachtliga): Bellok Leuchtklinge", url: "https://nachtliga.fandom.com/wiki/Bellok_Leuchtklinge", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten" },
+    { title: "Warcraft Wiki: Reliquary", url: "https://warcraft.wiki.gg/wiki/Reliquary", license: "CC BY-SA", note: "Zusammenfassung in eigenen Worten" }],
+  note: "Neuer NPC der Archäologischen Akademie. Persönlichkeit frei ausgestaltet. Geheimnisse nur in der DM-Notiz. Wird beim Übernehmen erst nur für dich sichtbar." },
+
+{ ...item("claude-npc-nerin-solvis", "npc", "Nerin Solvis", "", `## Auf einen Blick
+- **Rolle:** Geldgeber der Archäologischen Akademie
+- **Anzutreffen:** selten persönlich; meist schickt er Boten und Geld
+- **Zugehörigkeit:** Förderer der Archäologischen Akademie
+
+## Was man über ihn weiß
+Nerin Solvis bezahlt Expeditionen, die sonst nie zustande kämen. Was er dafür will, sagt er nicht offen. Manche vermuten einen reichen Sammler, andere einen Händler, der mit seltenen Fundstücken handelt. Sicher ist nur: Wer seine Expedition bezahlt, erwartet Ergebnisse.
+
+## Was die Gruppe über ihn weiß
+- `, "Die Quellen sagen kaum etwas über ihn, nur dass er die Akademie finanziert (kanonisch später in Vol'dun und an der Verheerten Küste). Ideal als geheimnisvoller Auftraggeber mit eigener Agenda, den du ganz nach Bedarf ausgestalten kannst."),
+  sources: [{ title: "Forscherliga-Wiki (Nachtliga): Die Archäologische Akademie", url: "https://nachtliga.fandom.com/wiki/Die_Arch%C3%A4ologische_Akademie", license: "CC BY-SA", note: "Nur Rolle aus der Quelle, Rest frei ausgestaltet" }],
+  note: "Neuer NPC der Archäologischen Akademie. Fast alles frei ausgestaltet, weil die Quellen kaum etwas über ihn sagen. Wird beim Übernehmen erst nur für dich sichtbar." },
+
 // ---------- Lore ----------
 
 { ...item("claude-lore-chromies-zeitlinie", "lore", "Chromies Zeitlinie", "", `## Auf einen Blick
