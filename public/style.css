@@ -723,3 +723,18 @@ main .wmap.dm .pin.locked{cursor:pointer}
 .maplinks{display:flex;flex-wrap:wrap;gap:6px}
 #sp-t{width:100%;margin:6px 0}
 @media (max-width:900px){main .wmap{grid-template-columns:1fr}.mapside{position:static;max-height:none}}
+
+/* Karte im Vollbild */
+main.mapfs{max-width:none !important;margin:0;padding:12px 16px;background:var(--bg);overflow:auto}
+main.mapfs:fullscreen{width:100vw;height:100vh}
+main.fakefs{position:fixed;inset:0;z-index:200;width:100vw;height:100vh;height:100dvh}
+main.mapfs .wmap{grid-template-columns:minmax(0,1fr) minmax(300px,420px);height:calc(100vh - 24px);height:calc(100dvh - 24px)}
+main.mapfs .mappane{display:flex;flex-direction:column;min-height:0;height:100%}
+main.mapfs .mapstage-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#120d05}
+main.mapfs .mapstage{width:min(100%, calc((100vh - 130px) * var(--ar)));width:min(100%, calc((100dvh - 130px) * var(--ar)))}
+main.mapfs .mappane > p.sub{display:none}
+main.mapfs .mapside{max-height:100%;top:0}
+main .wmap.noside{grid-template-columns:1fr}
+main .wmap.noside .mapside{display:none}
+main.mapfs .wmap.noside .mapstage{width:min(100%, calc((100vh - 110px) * var(--ar)))}
+@media (max-width:900px){main.mapfs .wmap{grid-template-columns:1fr;height:auto}main.mapfs .mapstage{width:100%}}

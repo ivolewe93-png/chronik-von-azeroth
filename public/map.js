@@ -22,14 +22,16 @@ async function viewMap(id){
   if(!d.map){ location.hash = "#/eintrag/"+encodeURIComponent(d.id); return; }
   const dm = S.me.isDM, W = 1000, H = Math.round(1000*(d.map.h||700)/(d.map.w||1000));
   const up = d.path.length>1 ? d.path[d.path.length-2] : null;
-  main.innerHTML = `<div class="wmap ${MAP.edit?"editing":""} ${S.me.isDM?"dm":""}">
+  main.innerHTML = `<div class="wmap ${MAP.edit?"editing":""} ${S.me.isDM?"dm":""} ${MAP.noside?"noside":""}">
    <div class="mappane">
     <div class="spread mapbar"><nav class="mapcrumb" aria-label="Kartenebenen">${d.path.map((p,i)=>i<d.path.length-1?`<a href="#/karte/${encodeURIComponent(p.id)}">${esc(p.title)}</a><span aria-hidden="true">›</span>`:`<b>${esc(p.title)}</b>`).join("")}</nav>
      <div class="row">${up?`<a class="btn ghost small" href="#/karte/${encodeURIComponent(up.id)}" title="Auch per Rechtsklick auf die Karte">⤺ Hinauszoomen</a>`:""}
+      <button type="button" class="btn ghost small" id="mp-side" title="Text rechts ein- oder ausblenden" aria-pressed="${MAP.noside?"true":"false"}">${MAP.noside?"📖 Text zeigen":"📖 Text ausblenden"}</button>
+      <button type="button" class="btn ghost small" id="mp-fs" title="Vollbild (Esc beendet)">${mapIsFs()?"✕ Vollbild beenden":"⛶ Vollbild"}</button>
       ${dm?`<button type="button" class="btn ${MAP.edit?"":"ghost"} small" id="mp-edit">${MAP.edit?"Bearbeiten beenden":"Karte bearbeiten"}</button>`:""}</div></div>
     ${dm&&MAP.edit?`<div class="maptools row"><button type="button" class="btn small" data-tool="poly">⬠ Gebiet zeichnen</button><button type="button" class="btn small" data-tool="pin">📍 Ort setzen</button>
       ${d.isRoot?`<span class="sub">Startkarte</span>`:`<button type="button" class="btn ghost small" id="mp-root">Als Startkarte festlegen</button>`}<span class="sub" id="mp-hint">Wähle ein Werkzeug. Gebiete: Punkte um das Gebiet klicken, auf den ersten Punkt klicken oder doppelklicken zum Abschließen.</span></div>`:""}
-    <div class="mapstage-wrap"><div class="mapstage" id="mstage" style="aspect-ratio:${W}/${H}">
+    <div class="mapstage-wrap"><div class="mapstage" id="mstage" style="aspect-ratio:${W}/${H};--ar:${(W/H).toFixed(4)}">
      <img src="/api/images/${d.map.image}" alt="Karte: ${esc(d.map.title)}" draggable="false">
      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" id="msvg" aria-label="Gebiete auf der Karte"></svg>
      <div class="maptip" id="mtip" hidden></div>
@@ -103,6 +105,9 @@ async function viewMap(id){
       $("#mp-hint").textContent = b.dataset.tool==="pin" ? "Klicke auf die Stelle des Ortes. Esc bricht ab." : "Klicke Punkt für Punkt um das Gebiet. Esc bricht ab."; });
     const rb=$("#mp-root"); if(rb) rb.onclick=async()=>{ try{ await api("dm/map/root","PUT",{id:d.map.entry}); toast("Ist jetzt die Startkarte."); viewMap(d.map.entry); }catch(err){ toast(err.message); } };
   }
+  $("#mp-fs").onclick = () => mapToggleFs();
+  $("#mp-side").onclick = () => { MAP.noside = !MAP.noside; main.querySelector(".wmap").classList.toggle("noside", MAP.noside);
+    const b=$("#mp-side"); b.textContent = MAP.noside?"📖 Text zeigen":"📖 Text ausblenden"; b.setAttribute("aria-pressed", MAP.noside?"true":"false"); };
   draw();
   const focusSpot = d.spots.find(s=>s.id===d.focus);
   showSide(focusSpot ? focusSpot.target : d.map.entry);
@@ -124,3 +129,17 @@ async function showSide(id){
     <p class="noprint" style="margin-top:14px"><a class="btn ghost small" href="#/eintrag/${encodeURIComponent(e.id)}">${S.me.isDM?"Eintrag bearbeiten":"Im Wiki öffnen"}</a></p>`;
   if(typeof linkMentions==="function") try{ linkMentions(side.querySelector(".prose"), e); }catch(x){}
 }
+
+/* Vollbild: das ganze Hauptfenster (Karte + Text) bleibt beim Hinein- und Hinauszoomen im Vollbild.
+   Wo der Browser kein echtes Vollbild kann (z. B. iPhone), füllt die Karte das Fenster. */
+function mapIsFs(){ return document.fullscreenElement===main || main.classList.contains("fakefs"); }
+function mapFsLabel(){ const b=document.getElementById("mp-fs"); if(b) b.textContent = mapIsFs()?"✕ Vollbild beenden":"⛶ Vollbild"; }
+async function mapToggleFs(){
+  if(mapIsFs()){ if(document.fullscreenElement) await document.exitFullscreen().catch(()=>{}); main.classList.remove("fakefs","mapfs"); mapFsLabel(); return; }
+  main.classList.add("mapfs");
+  if(main.requestFullscreen){ try{ await main.requestFullscreen({ navigationUI:"hide" }); mapFsLabel(); return; }catch(e){} }
+  main.classList.add("fakefs"); mapFsLabel();
+}
+document.addEventListener("fullscreenchange", () => { if(document.fullscreenElement!==main) main.classList.remove("mapfs"); mapFsLabel(); });
+document.addEventListener("keydown", ev => { if(ev.key==="Escape" && main.classList.contains("fakefs") && !MAP.draft){ main.classList.remove("fakefs","mapfs"); mapFsLabel(); } });
+window.addEventListener("hashchange", () => { if(!location.hash.startsWith("#/karte") && mapIsFs()){ if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); main.classList.remove("fakefs","mapfs"); } });
