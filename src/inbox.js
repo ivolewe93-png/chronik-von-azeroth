@@ -23,6 +23,7 @@ const src = (title, page) => [{ title: "WoWWiki (Fandom): " + title, url: WIKI +
 const NOTE_NEW = "Neuer Eintrag aus der Thrall-Reihe, in eigenen Worten zusammengefasst (Stand WoW Classic). Quelle ist hinterlegt. Wird beim Übernehmen erst nur für dich sichtbar.";
 const SRC_CHROMIE = (title, page) => src(title, page).map(x => ({ ...x, note: "Zusammenfassung in eigenen Worten, Stand WoW Classic (Chromies Zeitlinie)" }));
 const item = (id, cat, title, page, body, dm_note) => ({ id, version: 1, prepared: "2026-12-01", cat, title, body, dm_note, note: NOTE_NEW, sources: src(title, page) });
+const item8 = (id, cat, title, page, body, dm_note) => ({ ...item(id, cat, title, page, body, dm_note), prepared: "2026-12-08", note: "Neuer Eintrag (08.12.2026), in eigenen Worten zusammengefasst. Quelle ist hinterlegt. Wird beim Übernehmen erst nur für dich sichtbar." });
 
 export const INBOX = [
 {
@@ -1360,4 +1361,383 @@ Für die meisten Bewohner ist das einfach die Welt, wie sie ist. Nur wenige ahne
   notes: "Taktik: stapft geradeaus auf die stärkste Nahkämpferin zu, zieht Fernkämpfer mit dem Haken heran. Mit 1–2 Ghulen oder Skeletten als Begleitung eine harte Begegnung für Stufe 4–5; allein eher mittel. Beute: Seuchenbehälter, rostiges Hackbeil, Zettel mit Befehlen eines Nekromanten (Aufhänger für die Pestländer)."
  }
 },
+
+// ---------- Die Geißel und der Norden (08.12.2026) ----------
+
+item8("claude-npc-der-lichkoenig", "npc", "Der Lichkönig", "Lichkönig", `## Auf einen Blick
+- **Rolle:** Herr der Geißel
+- **Wer er einmal war:** Arthas Menethil, Kronprinz von Lordaeron und Paladin der Silbernen Hand
+- **Sitz:** der Frostthron in der Eiskrone, im hohen Norden von Nordend
+- **Status:** er wartet
+- **Erkennungszeichen:** der gehörnte Helm des Grauens und das Runenschwert Frostgram
+
+## Der Prinz
+Arthas war der Erbe Lordaerons und der Stolz seines Vaters. Als die Pest der Untoten sein Reich erfasste, folgte er ihrer Spur nach Norden. Was als Pflicht begann, wurde Besessenheit: Er ließ die eigenen Schiffe verbrennen, damit keiner seiner Männer umkehren konnte, und griff schließlich nach einem Runenschwert, das ihm die Macht versprach, sie alle zu rächen.
+
+Das Schwert nahm seine Seele. Arthas kehrte als Todesritter heim, erschlug seinen Vater auf dem Thron und lieferte Lordaeron den Untoten aus.
+
+## Die Verschmelzung
+Im Eis des Nordens saß bereits ein anderer: Ner'zhul, einst ein Schamane der Orcs, den die Brennende Legion zum Lichkönig gemacht hatte, damit er Azeroth eine Seuche bringe. Arthas folgte seinem Ruf bis zum Frostthron, zerschlug das Eis und setzte den Helm auf. Seitdem sind die beiden eins.
+
+## Was heute von ihm ausgeht
+Der Lichkönig selbst rührt sich nicht. Viele in Azeroth halten ihn deshalb für ein abgeschlossenes Kapitel – ein Schrecken des letzten Krieges, erledigt mit dem Sieg am Berg Hyjal. Sein Wille reicht trotzdem bis weit in den Süden: Die Geißel hält die Pestländer, der Lich Kel'Thuzad führt dort seine Heere, und der Kult der Verdammten wirbt unter den Lebenden, die etwas zu gewinnen hoffen.
+
+## Sein Griff ist nicht unzerbrechlich
+Sylvanas Windläufer und ihre Verlassenen haben sich aus seinem Bann gelöst. Einzelnen seiner Todesritter ist dasselbe gelungen. Wer einmal frei gekommen ist, gilt deshalb aber nicht als sicher: Dem Lichkönig wird nachgesagt, dass er nichts vergisst, was ihm einmal gehört hat.
+
+## Was die Gruppe über ihn weiß
+- `, "Zeitstand: Classic in Chromies Zeitlinie – er sitzt untätig in der Eiskrone, die Geißel im Süden handelt unter Kel'Thuzad. Alles aus Nordend-Zeiten (Feldzug, Eiskronenzitadelle, sein Sturz, Bolvar) ist bewusst weggelassen.\n\nWichtig für unseren Kanon: Er hat die Macht NICHT verloren. Das ist die Festlegung, an der Tharoks Hintergrund hängt – und an der Nikos ursprüngliche Fassung ('als der Lichkönig die Macht verlor') scheitern würde.\n\nDer Absatz 'Sein Griff ist nicht unzerbrechlich' ist die öffentlich sichtbare Erklärung dafür, wie Tharok frei kam – derselbe Mechanismus wie bei den Verlassenen. Er spoilert nichts, macht die spätere Enthüllung aber nachvollziehbar.\n\nSpielen: eher als fernes Gewicht über der Kampagne, nicht als Endgegner. Ein Traum, ein Flüstern, ein Bote reicht."),
+
+item8("claude-fraktion-die-geissel", "fraktion", "Die Geißel", "Geißel", `## Auf einen Blick
+- **Was:** die Untotenheere des Lichkönigs
+- **Anführer im Süden:** der Lich Kel'Thuzad
+- **Gebiet:** die Pestländer, das verseuchte Herz des alten Lordaeron
+- **Ziel:** alles Lebende in Untod verwandeln
+- **Haltung zur Horde:** Feind ohne Verhandlungsspielraum
+
+## Woher sie kommt
+Die Geißel wurde nicht als Armee aufgestellt, sondern gezüchtet. Der Lichkönig schickte eine Seuche nach Lordaeron, die die Toten wieder aufstehen ließ, und ließ sie durch den Kult der Verdammten verbreiten – lebende Menschen, denen man Macht oder Unsterblichkeit versprochen hatte. Als die Pest zuschlug, waren die Opfer selbst die nächste Welle.
+
+## Wie sie aufgebaut ist
+- **Liche und Nekromanten** führen. Sie denken, planen und sind das eigentliche Gefährliche.
+- **Ghule, Skelette und Monstrositäten** sind Masse. Einzeln kaum ein Problem, in Zahlen erdrückend.
+- **Der Kult der Verdammten** besteht aus Lebenden. Seine Mitglieder sehen aus wie alle anderen, sitzen in Dörfern, Gilden und manchmal in Ämtern.
+- **Nekropolen** sind fliegende Festungen aus schwarzem Stein, die über dem Land hängen und von dort aus Seuche und Truppen abwerfen.
+
+## Was sie gefährlich macht
+Die Geißel verhandelt nicht, ermüdet nicht und wächst mit jedem Gefallenen – auch mit den eigenen Gegnern. Wer gegen sie fällt, steht am nächsten Morgen auf ihrer Seite. Deshalb gilt unter denen, die sie bekämpfen, eine eiserne Regel: Die eigenen Toten bleiben nicht liegen.
+
+## Wer gegen sie steht
+Die **Argentumdämmerung** ist der einzige Verband, der dauerhaft in den Pestländern aushält – ein Bündnis aus Menschen, Hochelfen, Zwergen und Verlassenen, das Fraktionsgrenzen ausdrücklich ignoriert. Daneben kämpfen die Verlassenen aus eigenem Antrieb, denn sie waren selbst einmal Teil der Geißel.
+
+## Was die Gruppe über sie weiß
+- `, "Bewusst OHNE nerubische Teile und ohne Spinnen geschrieben – das bleibt für diesen Tisch komplett draußen. Es fehlt nichts: Ghule, Skelette, Monstrositäten, Liche, Banshees und der Kult tragen die Fraktion vollständig.\n\nDer Absatz 'Die eigenen Toten bleiben nicht liegen' ist der Aufhänger für Tharoks früheren Dienst als Hüter der Ahnen – genau das war seine Aufgabe.\n\nDer Kult der Verdammten ist der nützlichste Teil für Sessions: lebende Gegner, soziale Ermittlung, Verrat im Rücken. Damit lassen sich Geißel-Abenteuer bauen, ohne dass es jedes Mal Untotenschlachten gibt.\n\nDie Argentumdämmerung eignet sich als erste Fraktion für den Fraktionsruf im Tisch-Wiki: fraktionsübergreifend, nimmt auch Außenseiter, verlangt aber Taten."),
+
+item8("claude-fraktion-ritter-der-schwarzen-schneide", "fraktion", "Ritter der Schwarzen Schneide", "Ritter_der_Schwarzen_Schneide", `## Auf einen Blick
+- **Was:** ein Orden freier Todesritter
+- **Herkunft:** einst Champions der Geißel, dem Lichkönig entrissen
+- **Ziel:** die Geißel vernichten, mit ihren eigenen Mitteln
+- **Größe:** sehr klein, kaum bekannt
+- **Haltung von Horde und Allianz:** geduldet, gefürchtet, nirgends willkommen
+
+## Wie der Orden entstand
+Todesritter sind keine Freiwilligen. Der Lichkönig nahm gefallene Helden beider Seiten, hob sie und machte sie zu seinen Champions. Sie töteten in seinem Namen, ohne eigenen Willen.
+
+Einigen von ihnen wurde dieser Bann gebrochen. Was danach blieb, war eine Handvoll Untoter mit Erinnerungen an ein Leben, das ihnen nicht mehr gehört, und mit Fähigkeiten, die sie nicht abgelegt bekommen. Sie schlossen sich zusammen, weil sonst niemand sie wollte.
+
+## Was sie tun
+Die Ritter jagen die Geißel. Sie tun es ohne Rücksicht und ohne saubere Mittel: Sie befehligen Untote, nutzen Nekromantie und gehen dorthin, wo Lebende nicht überleben. Dass ihre Waffen dieselben sind wie die ihres Feindes, stört sie nicht – es ist der Grund, warum sie nützlich sind.
+
+## Wie man ihnen begegnet
+Mit Abstand. Ein Todesritter ist ein wandelnder Toter, der einmal zur Geißel gehört hat, und niemand kann von außen erkennen, wie fest der Bruch mit dem alten Herrn wirklich sitzt. In Orgrimmar duldet man sie, solange sie nützlich sind und nicht auffallen. In Donnerfels ist die Ablehnung tiefer: Für Tauren ist ein Untoter eine Seele, die nicht heimgefunden hat.
+
+Der Orden hat keine Fürsprecher bei den Mächtigen, keine Ländereien und keine Stimme im Rat. Wer ihm angehört, steht allein.
+
+## Was die Gruppe über sie weiß
+- `, "FREIGABE: Dieser Eintrag ist der direkte Hintergrund von Tharok. Erst freigeben, wenn er seine Vergangenheit kennt (Stufe 3) – oder vorher bewusst, wenn die Gruppe ahnen soll, worauf es hinausläuft.\n\nPasst zu dem, was im Lore-Eintrag 'Chromies Zeitlinie' schon steht: Todesritter sind Ritter, die sich aus dem Bann des Lichkönigs gelöst haben – selten, gefürchtet, misstrauisch beäugt.\n\nDer letzte Absatz ist absichtlich so geschrieben, dass er das 'Wir gegen die Welt'-Gefühl stützt: Der Orden ist selbst ein Außenseiter und taugt nicht als Mäzen.\n\nOffen für dich: Wer hat Tharok losgerissen, und gehört diese Figur dem Orden an? Das ist der NPC, dem er am meisten schuldet."),
+
+item8("claude-npc-kelthuzad", "npc", "Kel'Thuzad", "Kel'Thuzad", `## Auf einen Blick
+- **Rolle:** Lich, Statthalter des Lichkönigs im Süden
+- **Wer er war:** Erzmagier von Dalaran, Mitglied des Rats der Sechs
+- **Gründer:** des Kults der Verdammten
+- **Anzutreffen:** in der fliegenden Nekropole Naxxramas über den Pestländern
+- **Status:** untot, und zwar aus eigenem Entschluss
+
+## Der Magier
+Kel'Thuzad war einer der fähigsten Köpfe Dalarans. Die Nekromantie faszinierte ihn so sehr, dass er sie offen erforschen wollte – der Rat der Sechs verbot es ihm. Er legte sein Amt nieder, verließ die Stadt und folgte einer Stimme aus dem Norden.
+
+Der Lichkönig nahm ihn auf. Kel'Thuzad kehrte als sein Werkzeug zurück, gründete den Kult der Verdammten und verseuchte das Getreide Lordaerons mit der Pest der Untoten. Er war der Mann, der die Seuche in die Welt brachte.
+
+## Der Lich
+Als er dafür erschlagen wurde, war das Teil des Plans. Seine Überreste wurden nach Norden gebracht und in den Wassern des Sonnenbrunnens wiedererweckt. Was zurückkam, war kein Mensch mehr, sondern ein Lich – und einer der mächtigsten Magier, die Azeroth je gesehen hat.
+
+## Was er heute tut
+Während der Lichkönig im Eis wartet, führt Kel'Thuzad dessen Krieg im Süden. Von Naxxramas aus, einer Festung aus schwarzem Stein, die über den Pestländern hängt, schickt er Seuche, Heere und Kultisten aus. Er ist der Grund, warum die Pestländer nicht zurückerobert werden.
+
+Anders als die Ghule unter ihm ist er kein Werkzeug. Er hat sich für diesen Weg entschieden, und er ist zufrieden damit.
+
+## Was die Gruppe über ihn weiß
+- `, "Zeitstand: Classic. Naxxramas hängt über den Östlichen Pestländern.\n\nNoGo-Hinweis: Naxxramas hat im Spiel einen Spinnenflügel – der kommt bei uns nicht vor. Wenn die Gruppe je dort hineingeht, besteht die Festung aus Seuchen-, Nekromanten- und Militärbereichen. Das reicht vollkommen.\n\nKel'Thuzad ist der bessere Gegenspieler als der Lichkönig selbst: erreichbar, redet gern, hat einen Plan und hält sich für den Klügsten im Raum. Er eignet sich für Botschaften, Angebote und Spott aus der Ferne – lange bevor die Gruppe ihm gegenübersteht.\n\nFür Tharok: Wenn jemand wusste, dass ein Hüter der Ahnen die Wege der Toten kennt, dann er."),
+
+item8("claude-ort-pestlaender", "ort", "Die Pestländer", "Pestländer", `## Auf einen Blick
+- **Was:** das verseuchte Kernland des alten Königreichs Lordaeron
+- **Lage:** im Norden der Östlichen Königreiche
+- **Beherrscht von:** der Geißel unter Kel'Thuzad
+- **Wer sich hält:** die Argentumdämmerung
+- **Reisewarnung:** kein Ort für Unvorbereitete
+
+## Was dort geschah
+Die Pestländer waren einmal die Kornkammer Lordaerons: sanfte Hügel, Obstgärten, wohlhabende Dörfer. Kel'Thuzads Kult vergiftete das Getreide mit der Pest der Untoten, und wer davon aß, starb und stand wieder auf. Innerhalb weniger Monate war aus dem Herzen eines Königreichs ein Leichenfeld geworden.
+
+Die Erde hat sich nie erholt. Das Gras ist aschgrau, das Wasser trübe, und über dem Land liegt ein Geruch, den man nicht wieder loswird.
+
+## Orte, die man kennt
+- **Andorhal:** einst der Kornspeicher der Region, heute eine Ruinenstadt in der Hand der Geißel. Von hier ging die Seuche aus.
+- **Stratholme:** die Stadt, die Prinz Arthas niederbrennen ließ, um die Seuche aufzuhalten. Heute eine Festung der Untoten.
+- **Scholomance:** eine Schule für Nekromantie in den Gewölben unter einem alten Familiensitz.
+- **Die Kapelle des Hoffnungsvollen Lichts:** ein winziges Heiligtum im Osten, das trotz allem nie gefallen ist. Hier liegen viele der gefallenen Helden des letzten Krieges begraben, und hier hat die Argentumdämmerung ihren festen Halt.
+- **Naxxramas:** die schwarze Nekropole, die über dem östlichen Teil in der Luft hängt.
+
+## Wer dort unterwegs ist
+Die Argentumdämmerung hält die wenigen sicheren Punkte und nimmt jeden auf, der gegen die Geißel kämpft – Horde wie Allianz. Daneben kommen Plünderer, Schatzsucher und Leute, die nach Angehörigen suchen. Die meisten kehren nicht zurück.
+
+## Was die Gruppe über das Gebiet weiß
+- `, "Zeitstand: Classic. Westliche und Östliche Pestländer zusammengefasst, weil die Unterscheidung am Tisch selten gebraucht wird.\n\nDie Kapelle des Hoffnungsvollen Lichts ist der wichtigste Ort in diesem Eintrag: ein geweihter Fleck, der der Geißel standhält, voller Gräber gefallener Helden. Das ist der naheliegendste Ort dafür, wo Tharok dem Bann des Lichkönigs entrissen wurde – ein Ort, an dem das Licht stark genug dafür ist, und an dem auch andere Todesritter frei geworden sein können.\n\nAußerdem der natürliche Fundort für Lisas Grabung: eine abgestürzte Nekropole am Rand des verseuchten Gebiets, um die herum die Archäologische Akademie gräbt.\n\nNoGo: In Düsterwald und einigen Pestland-Ruinen gibt es im Spiel Spinnen. Bei uns nicht – ersetze sie durch Ghule, Kriechpflanzen oder Seuchenhunde."),
+
+item8("claude-ort-nordend", "ort", "Nordend", "Nordend", `## Auf einen Blick
+- **Was:** der eisige Kontinent im hohen Norden
+- **Bekannt für:** den Frostthron des Lichkönigs in der Eiskrone
+- **Erreichbar:** kaum – wenige Schiffe fahren so weit, und noch weniger kommen wieder
+- **Was man weiß:** sehr wenig, und das meiste davon aus zweiter Hand
+
+## Das Land hinter dem Eis
+Nordend ist für die allermeisten Bewohner Azeroths ein Gerücht. Man weiß, dass es dort oben Gletscher gibt, Fjorde, Wälder unter Schnee und Ruinen von Völkern, deren Namen niemand mehr kennt. Man weiß auch, dass Prinz Arthas dorthin segelte und als etwas anderes zurückkam.
+
+Seitdem gilt der Kontinent als das Ende der Welt. Walfänger und Händler halten sich an die südlichen Küsten. Wer weiter nach Norden will, braucht einen sehr guten Grund.
+
+## Die Eiskrone
+Im Zentrum des Nordens liegt die Eiskrone, eine Hochebene aus schwarzem Fels und ewigem Eis. Dort steht der Frostthron, und dort sitzt der Lichkönig. Die Geißel hat hier ihren Ursprung und ihre größte Macht – nur geschieht gerade nichts. Er wartet.
+
+## Warum das wichtig ist
+Alles, was die Geißel im Süden tut, beginnt hier. Jeder Lich, jede Nekropole, jeder Kultist ist ein Ausläufer von etwas, das viel weiter nördlich sitzt und sich nicht bewegt. Für die Völker Azeroths ist das beruhigend. Für die wenigen, die genauer hinsehen, ist es das Gegenteil.
+
+## Was die Gruppe über das Gebiet weiß
+- `, "Zeitstand: Classic – Nordend ist bewusst unerschlossen. Keine Hafenstädte, keine Feldzüge, keine Karte. Das hält es als Drohung am Horizont nützlich, ohne dass du den Kontinent ausarbeiten musst.\n\nFür Tharok: Wenn er je herausfindet, wo er gestorben ist, führt die Spur hierher. Das ist ein Kampagnenziel für viel später, kein frühes Reiseziel.\n\nNoGo: Azjol-Nerub und alles Nerubische kommt bei uns nicht vor – deshalb steht im Text nur 'Ruinen von Völkern, deren Namen niemand mehr kennt'. Falls die Gruppe je dort gräbt, sind es titanische Anlagen oder Vrykul-Ruinen."),
+
+// ---------- Spielercharaktere: Hintergrund und Motivation (nur DM) ----------
+// Diese Einträge NIEMALS freigeben. Sie sind die Übersicht der Spielleitung.
+
+{
+ id: "claude-kampagne-sc-tharok", version: 1, prepared: "2026-12-08", cat: "kampagne",
+ title: "Spielercharakter: Tharok (Niko)",
+ body: `> **Nur für die Spielleitung.** Dieser Eintrag enthält Tharoks Geheimnis und darf nicht freigegeben werden.
+
+## Auf einen Blick
+- **Spieler:** Niko
+- **Volk und Klasse:** Tauren, Paladin → Todesritter (Eid der Schwarzen Schneide) ab Stufe 3
+- **Beruf:** Inschriftenkunde
+- **Stellung:** Herold der Hordenarmee
+- **Früher:** Hüter der Ahnen
+- **Motiv:** Wiedergutmachung
+- **Besitz:** ein Buch voller Namen, unvollständig
+
+## Hintergrund
+**Vor dem Tod.** Tharok sorgte als Hüter der Ahnen dafür, dass die Seelen Sterbender die Erdenmutter erreichen. Sein Handwerk war die Inschriftenkunde: Er führte die Totenbücher – Namen, Riten, Wege. Wer eingetragen war, war heimgeleitet.
+
+**Die Lücke.** Er starb. Was danach kam, fehlt ihm. Der Lichkönig hat ihn nicht zufällig genommen, sondern weil er der Mann war, der die Wege der Toten kennt.
+
+**Das Erwachen.** Vor Jahren wacht er auf, ohne zu wissen, wer er ist. Bei sich hat er nur das Buch.
+
+**Gefunden.** Lisas Charakter findet ihn – bei einer Grabung mit Geißel-Bezug, vermutlich an einer abgestürzten Nekropole am Rand der verseuchten Gebiete.
+
+**Heute.** Er hat sich nach Orgrimmar durchgeschlagen, dient in der Armee und ist zum Herold aufgestiegen. Kein Umherirrender. Die Suche nach seiner Vergangenheit läuft seit Jahren nebenher und kommt nicht voran.
+
+## Motivation
+Wiedergutmachung – aber ohne zu wissen, wofür genau. Er spürt eine Schuld, die er nicht benennen kann, und arbeitet sie ab, indem er anderen hilft, ihre Toten zur Ruhe zu bringen.
+
+Dazu das Gefühl, in der Welt der Lebenden ein Fremdkörper zu sein. Er hält es für eine Nachwirkung seines Erwachens.
+
+## Die Ironie, die alles trägt
+Er hat sein Leben damit verbracht, dafür zu sorgen, dass Seelen ankommen. **Seine eigene ist es nicht.** Der Hüter der Ahnen ist selbst ein Ahn, der nie heimgefunden hat – und trägt das Buch mit sich, in dem er die Heimgekehrten verzeichnete.
+
+## Ziele
+- **Kurz:** herausfinden, was zwischen seinem Tod und dem Erwachen liegt
+- **Mittel:** die fehlenden Seiten seines Buches wiederfinden
+- **Lang:** seinen eigenen Namen eintragen können – also wirklich heimfinden
+
+## Verbindungen
+- **Lisas Charakter:** kennt ihn seit Jahren, hat ihn gefunden. Die engste Bindung in der Gruppe.
+- **Archäologische Akademie:** hat Aufzeichnungen über jene Grabung. Bellok Leuchtklinge weiß, was damals gefunden wurde.
+- **Zirkel des Cenarius:** offen. Hamuul Runentotem als möglicher Fürsprecher.
+- **Die Hordenarmee:** seine Vorgesetzten kennen ihn als zuverlässigen Herold.
+
+## Offene Punkte
+- Spezialisierung: Blood, Frost oder Unholy
+- Wer hat ihn dem Lichkönig entrissen?
+- Wer hat die Seiten aus dem Buch getrennt?
+- Weiß die Armee, was er ist?`,
+ dm_note: "DIE WAHRHEIT (verschlossener Umschlag, Öffnung auf Stufe 3):\nTharok ist untot und weiß es nicht. Er wurde vom Lichkönig erhoben, diente ihm, und sein Bann wurde gebrochen – vermutlich bei der Kapelle des Hoffnungsvollen Lichts, wie bei anderen Rittern der Schwarzen Schneide. 'Wieder lebendig' ist er nie geworden. Sein Gefühl, ein Fremdkörper zu sein, ist kein Gefühl, sondern ein Befund.\n\nREGELN: Auf Stufen 1-2 behält er die Paladin-Merkmale und ist regeltechnisch ein lebender Humanoider. Auf Stufe 3 wechselt der Kreaturentyp auf Untot, Handauflegen wird zu Death Coil, der gleißende Göttliche Zorn wird nekrotisch. Die Regeln erzählen das Geheimnis mit.\n\nAMNESIE: dünn halten, Niko will sie nicht breit ausspielen. Drei bis vier Auslöser als Liste an ihn geben (Geruch, Siegel, Name, Ort); er entscheidet, wann ein Fetzen kommt. Ausklingen auf Stufe 3.\n\nDAS BUCH: Die letzten Seiten fehlen – genau die mit seinem Namen. Die Spieler dürfen darin lesen, so viel sie wollen. Jede zurückkehrende Erinnerung kann als nachgetragene Zeile erscheinen. Als Requisite ausdrucken, handgeschrieben, am Ende ein Riss.\n\nAM TISCH: Die Runde weiß, DASS er eine verborgene Vergangenheit hat, nicht WAS. Achtung bei Annas Klasse: Priesterin oder Paladin könnte ihn über Göttliches Gespür oder Untote Vertreiben früh auffliegen lassen.",
+ note: "Neu: DM-Dossier für Nikos Charakter. NICHT freigeben – enthält die Auflösung. Alle anderen Spielercharakter-Dossiers liegen ebenfalls im Posteingang.",
+ sources: []
+},
+
+{
+ id: "claude-kampagne-sc-paul", version: 1, prepared: "2026-12-08", cat: "kampagne",
+ title: "Spielercharakter: Paul",
+ body: `> **Nur für die Spielleitung.**
+
+## Auf einen Blick
+- **Spieler:** Paul
+- **Volk und Klasse:** Nachtgeborener, Hexenmeister
+- **Beruf:** Schmied
+- **Name des Charakters:** offen
+- **Anker in der Welt:** fehlt noch
+
+## Hintergrund
+Nachtgeborener aus Suramar, der Stadt, die zehntausend Jahre unter einer Schutzkuppel lag. Sein Volk hat sich inzwischen der Horde angeschlossen.
+
+Arkane Magie und Handwerk greifen bei ihm ineinander – ein Volk, das sehr lange von Magie abhängig gelebt hat, und einer, der mit den Händen arbeitet.
+
+## Motivation
+Noch offen. Die tragfähigste Frage ist nicht, wann er Suramar verlassen hat, sondern **warum** – und was er draußen sucht.
+
+## Offene Punkte
+- Charaktername
+- Warum hat er Suramar verlassen?
+- Ein Ort und eine Kontaktperson. Als einziger in der Gruppe hat er noch keinen Anker, während Rasmus eine Gastwirtin und Lisa einen Archäologen hat.
+- Langfristiges Ziel
+
+## Verbindungen
+Noch keine. Der dringendste Punkt bei ihm – ein Hexenmeister ohne Anbindung bleibt leicht außen vor.
+
+## Mögliche Anknüpfung
+Ein Schmied braucht eine Werkstatt, und eine Werkstatt ist ein Ort, an den die Gruppe zurückkehren kann – wie Rasmus' Gasthaus. Dazu ein Auftraggeber oder Lehrmeister, der ihm misstraut, weil Hexenmeisterei in Orgrimmar geduldet, aber nicht gern gesehen ist.`,
+ dm_note: "Offenster Charakter der Gruppe nach Anna. Mit Paul vor Session 1 Name, Grund für das Verlassen Suramars und einen Ankerort klären.\n\nDer Wiki-Eintrag Suramar liegt bereits vor und kann für ihn freigegeben werden.\n\nAchtung Außenseiter-Thema: Ein Hexenmeister, dem grundsätzlich misstraut wird, trägt das Gruppengefühl gut mit – aber er braucht trotzdem eine Tür in die Welt, sonst hat sein Spieler nichts zu greifen.",
+ note: "Neu: DM-Dossier für Pauls Charakter. NICHT freigeben. Viel ist noch offen – der Eintrag hält fest, was fehlt.",
+ sources: []
+},
+
+{
+ id: "claude-kampagne-sc-rasmus", version: 1, prepared: "2026-12-08", cat: "kampagne",
+ title: "Spielercharakter: Rasmus",
+ body: `> **Nur für die Spielleitung.**
+
+## Auf einen Blick
+- **Spieler:** Rasmus
+- **Volk und Klasse:** Ork, Schurke (Säbelrassler)
+- **Beruf:** Koch
+- **Name des Charakters:** offen
+- **Anker in der Welt:** das Gasthaus zum Gebrochenen Hauer im Tal der Stärke, Orgrimmar
+- **Kontaktperson:** Gryshka, die Gastwirtin
+
+## Hintergrund
+Ork mit einer Küche statt einer Axt. Der Säbelrassler ist der auffälligste Schurke, den es gibt – kein Schleicher, sondern jemand, der im Mittelpunkt steht und damit durchkommt.
+
+## Motivation
+Noch offen. Koch und Säbelrassler zusammen legen jemanden nahe, der Menschen gern um sich hat und über das Essen an Informationen kommt.
+
+## Ziele
+Noch offen.
+
+## Verbindungen
+- **Gryshka:** Gastwirtin im Gebrochenen Hauer. Für einen Koch die natürliche Bezugsperson – und für die ganze Gruppe ein Informationsknoten.
+- **Das Gasthaus** ist der naheliegendste Startpunkt für Session 1 und eine Adresse, an die die Gruppe immer zurückkehren kann.
+
+## Offene Punkte
+- Charaktername
+- Motivation und langfristiges Ziel
+- Wie ist er zu Gryshka gekommen? Lehre, Schulden, Familie?`,
+ dm_note: "Mechanisch der geselligste Charakter der Gruppe. Über das Gasthaus laufen Gerüchte, Aufträge und Kontakte – das ist dein bequemster Weg, der Gruppe etwas zuzuspielen, ohne einen Mäzen einzuführen.\n\nGryshka hat noch keinen Wiki-Eintrag. Lohnt sich anzulegen, sobald Rasmus' Verhältnis zu ihr feststeht.\n\nSäbelrassler heißt: Er zieht Aufmerksamkeit auf sich. Das verträgt sich gut mit Tharok, der möglichst wenig auffallen will.",
+ note: "Neu: DM-Dossier für Rasmus' Charakter. NICHT freigeben.",
+ sources: []
+},
+
+{
+ id: "claude-kampagne-sc-lisa", version: 1, prepared: "2026-12-08", cat: "kampagne",
+ title: "Spielercharakter: Lisa",
+ body: `> **Nur für die Spielleitung.**
+
+## Auf einen Blick
+- **Spielerin:** Lisa
+- **Volk und Klasse:** Vulpera, Schurkin (Seelenklinge)
+- **Beruf:** Archäologie
+- **Name des Charakters:** offen
+- **Anker in der Welt:** die Archäologische Akademie in Orgrimmar
+- **Kontaktperson:** Bellok Leuchtklinge
+
+## Hintergrund
+Vulpera aus Vol'dun, dem Wüstenland auf Zandalar. Karawanenvolk, findig, zäh. Die Seelenklinge zieht ihre Waffen aus dem eigenen Geist – ungewöhnlich genug, dass es auffällt.
+
+## Motivation
+Noch offen. Die Archäologie gibt ihr eine eingebaute Triebfeder: Sie will wissen, was unter der Erde liegt.
+
+## Die wichtigste Verbindung
+**Sie hat Tharok gefunden.** Vor Jahren, bei einer Grabung mit Geißel-Bezug, kurz nach seinem Erwachen. Sie ist der Grund, dass er heute steht, wo er steht.
+
+Damit ist sie der feste Kern der Gruppe: Zwei Charaktere, die sich seit Jahren kennen, brauchen keine Erklärung dafür, warum sie zusammen losziehen.
+
+Außerdem liegt in den Aufzeichnungen ihrer eigenen Organisation, was über jene Grabung bekannt ist. **Tharoks Vergangenheit ist im Archiv der Archäologischen Akademie abgelegt** – sie hat Zugang, er nicht.
+
+## Ziele
+- Noch offen
+- Angeboten: herausfinden, was sie damals wirklich ausgegraben hat
+
+## Offene Punkte
+- Charaktername
+- Motivation und langfristiges Ziel
+- Wie steht sie zur Akademie? Angestellte, Schülerin, geduldete Außenseiterin?
+- Weiß sie mehr über Tharoks Fundort, als sie ihm gesagt hat?`,
+ dm_note: "Der letzte offene Punkt ist der ergiebigste: Wenn sie damals etwas gesehen oder mitgenommen hat, das sie ihm nie erzählt hat, hast du einen Konflikt zwischen den beiden engsten Verbündeten der Gruppe – ohne dass jemand böse sein muss. Vorher mit Lisa absprechen.\n\nDie Archäologische Akademie sammelt rücksichtslos. Daraus lassen sich Aufträge bauen, bei denen die Gruppe nicht sauber dasteht – gut für das Außenseiter-Thema.\n\nBellok Leuchtklinge und die Archäologische Akademie liegen bereits als Wiki-Einträge vor und können für sie freigegeben werden.",
+ note: "Neu: DM-Dossier für Lisas Charakter. NICHT freigeben – enthält die Verbindung zu Tharoks Vergangenheit.",
+ sources: []
+},
+
+{
+ id: "claude-kampagne-sc-ange", version: 1, prepared: "2026-12-08", cat: "kampagne",
+ title: "Spielercharakter: Ange",
+ body: `> **Nur für die Spielleitung.**
+
+## Auf einen Blick
+- **Spielerin:** Ange
+- **Volk:** offen
+- **Klasse:** Mönch
+- **Beruf:** Kräuterkunde
+- **Name des Charakters:** offen
+- **Anker in der Welt:** fehlt noch
+
+## Hintergrund
+Noch offen. Kräuterkunde und Mönch greifen gut ineinander – Heilkräuter binden sie leicht an Orte und Personen.
+
+## Motivation
+Noch offen.
+
+## Offene Punkte
+- **Volk.** Das Setting ist locker, also ist alles möglich. Die ergiebigere Frage ist nicht welches Volk, sondern **bei wem sie gelernt hat.**
+- Charaktername
+- Ein Ort und eine Kontaktperson
+- Langfristiges Ziel
+
+## Mögliche Anknüpfung
+Eine Lehrerfigur ist ein NPC mit eigenem Anliegen, den du geschenkt bekommst – jemand, der sie geschickt hat, etwas von ihr erwartet oder ihr etwas verschwiegen hat. Das ist der schnellste Weg, ihr einen Anker zu geben.
+
+Über die Kräuterkunde lässt sie sich zudem an die Pestländer anbinden: Dort wächst nichts mehr, und wer herausfinden will, warum, braucht jemanden, der Pflanzen liest.`,
+ dm_note: "Mit Ange vor Session 1 das Volk klären, vor allem aber die Lehrerfigur. Ohne die bleibt sie ohne Anbindung.\n\nDie Kräuterkunde-Anbindung an die Pestländer ist ein guter Hebel, wenn du die Geißel als Hauptstrang willst: Dann hat nicht nur Tharok einen Grund, dorthin zu gehen.",
+ note: "Neu: DM-Dossier für Anges Charakter. NICHT freigeben. Viel ist noch offen.",
+ sources: []
+},
+
+{
+ id: "claude-kampagne-sc-anna", version: 1, prepared: "2026-12-08", cat: "kampagne",
+ title: "Spielercharakter: Anna",
+ body: `> **Nur für die Spielleitung.**
+
+## Auf einen Blick
+- **Spielerin:** Anna
+- **Volk:** offen
+- **Klasse:** offen
+- **Beruf:** offen
+- **Name des Charakters:** offen
+
+## Stand
+Noch nichts festgelegt. Das ist der dringendste Punkt vor Session 1 – ein Sechstel der Gruppe fehlt.
+
+## Was bei der Wahl zu bedenken ist
+**Priesterin oder Paladin berührt Tharoks Geheimnis.** Beide Klassen bringen Mittel mit, die Untote erkennen oder vertreiben. Damit könnte Anna auf Stufe 1 oder 2 aufdecken, was Tharok selbst noch nicht weiß.
+
+Das ist kein Ausschlussgrund, aber eine Entscheidung:
+- **Als Aufhänger:** Ihr Charakter spürt etwas an ihm und kann es nicht einordnen. Sehr starke Spannung über zwei Stufen – setzt aber voraus, dass Anna eingeweiht ist.
+- **Vermeiden:** Eine andere Klasse wählen oder Tharoks Enthüllung vorziehen.
+
+Beiläufig sollte es nicht passieren.
+
+## Was der Gruppe noch fehlt
+Aktuell: zwei Schurken, ein Hexenmeister, ein Mönch, ein Paladin. Keine ausgesprochene Heilerin, keine Vollzauberin mit Flächenwirkung. Falls Anna danach fragt, sind beides sinnvolle Lücken – mit dem Vorbehalt oben bei der Priesterin.
+
+## Offene Punkte
+- Alles`,
+ dm_note: "Vor Session 1 klären. Wenn sie Priesterin spielen will, vorher mit ihr und Niko reden – nicht erst am Tisch merken.\n\nWenn sie gar keine Vorstellung hat: Eine Figur, die selbst neu in Orgrimmar ist, braucht am wenigsten Vorgeschichte und passt zum Außenseiter-Thema der Gruppe.",
+ note: "Neu: DM-Dossier für Annas Charakter. NICHT freigeben. Enthält den Hinweis zur Klassenwahl und Tharoks Geheimnis.",
+ sources: []
+},
+
 ];
