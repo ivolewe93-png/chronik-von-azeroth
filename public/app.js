@@ -64,7 +64,7 @@ function setNav(){
   const items = [];
   if(S.me?.user?.status==="active" || S.me?.isDM){
     // Spielende navigieren über das Logo (→ Mein Abenteuer) und die Kacheln dort; die Spielleitung behält das Wiki-Menü
-    if(S.me?.isDM) items.push(["wiki"]);
+    if(S.me?.isDM) items.push(["wiki"],["#/karte","Karte"]);
   }
   if(S.me?.isDM && S.live) items.push([`#/dm/session/${S.live.id}/live`, `● Live${S.live.active?": "+esc(S.live.active.length>18?S.live.active.slice(0,17)+"…":S.live.active):""}`, "live"]);
   if(S.me?.isDM){ items.push(["sep"],["#/dm/sessions","Sessions","dm"],["#/dm/tisch","Spieltisch"],["#/dm/eintraege","Einträge"],["#/dm/kapitel","Kapitel"],["#/dm/spieler","Spielende"],["#/dm/posteingang","Posteingang"+(S.inboxNew?` (${S.inboxNew})`:"")],["#/dm/texte","Texte"],["#/dm/design","Design"]); }
@@ -1241,6 +1241,7 @@ async function route(){
     // Spielleitung: Einträge öffnen sich direkt bearbeitbar; die reine Ansicht gibt es unter #/ansicht/…
     if(p[0]==="eintrag" && p[1]) return S.me.isDM && !asE ? await viewDmEditor(p[1]) : await viewEntry(p[1], asE);
     if(p[0]==="ansicht" && p[1] && S.me.isDM) return await viewEntry(p[1]);
+    if(p[0]==="karte") return await viewMap(p[1]?decodeURIComponent(p[1]):null);
     if(!S.me.isDM){
       if(p[0]==="charakter"){ if(!FEATURES.charCreator){ location.hash = PLAYER_START(); return; } return p[1]==="bogen" ? await viewPrintSheet() : await viewCharSheet(); }
       if(p[0]==="inventar") return await viewInventory();

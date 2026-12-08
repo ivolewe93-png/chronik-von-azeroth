@@ -2,7 +2,7 @@
 // darum erkennt jedes installierte Gerät automatisch, dass es eine neue Version gibt.
 export const SHELL = ["/", "/style.css", "/manifest.webmanifest", "/theme.js", "/i18n.js", "/i18n-en.js", "/pwa.js",
   "/data/levels.js", "/data/rules.js", "/data/names.js", "/data/story.js", "/char.js", "/texts.js", "/player.js",
-  "/music.js", "/table.js", "/session.js", "/app.js", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
+  "/music.js", "/table.js", "/session.js", "/map.js", "/app.js", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
 
 export function swSource(version) {
   return `"use strict";

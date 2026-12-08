@@ -683,3 +683,43 @@ figure.img.cover img.full{object-fit:contain;max-height:600px;background:var(--p
 .lockswitch.open .ls-knob{transform:translateX(30px);color:#b88a00}
 .lockswitch.open .ls-shackle{transform:translateY(-2.5px) rotate(28deg)}
 @media (prefers-reduced-motion:reduce){.lockswitch,.lockswitch .ls-knob,.lockswitch .ls-shackle{transition:none}}
+
+/* Interaktive Karte */
+main:has(.wmap){max-width:1500px}
+main .wmap{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);gap:22px;align-items:start}
+.mapbar{margin-bottom:8px;gap:10px;flex-wrap:wrap}
+.mapcrumb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:1.05rem}
+.mapcrumb a{color:var(--accent)}
+.maptools{margin:0 0 8px;flex-wrap:wrap;gap:8px}
+.mapstage-wrap{overflow:hidden;border-radius:14px;border:2px solid #6b4a1e;box-shadow:0 4px 18px rgba(0,0,0,.25);background:#1b1408}
+.mapstage{position:relative;width:100%;transition:transform .42s cubic-bezier(.4,0,.2,1),opacity .42s ease;animation:mapin .35s ease}
+.mapstage.zoomin{opacity:.15}
+.mapstage.zoomout{transform:scale(.85);opacity:.2;transition-duration:.25s}
+@keyframes mapin{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.mapstage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none;-webkit-user-drag:none}
+.mapstage svg{position:absolute;inset:0;width:100%;height:100%}
+.spot{fill:rgba(255,215,80,0);stroke:rgba(255,230,140,0);stroke-width:2;cursor:pointer;transition:fill .15s,stroke .15s;outline:none}
+.spot:hover,.spot:focus-visible,.spot.sel{fill:rgba(255,215,80,.28);stroke:rgba(255,236,160,.95)}
+.spot.locked{fill:rgba(20,20,24,.62);stroke:rgba(0,0,0,.35);cursor:not-allowed}
+.editing .spot{stroke:rgba(255,236,160,.75);stroke-dasharray:6 4}
+main .wmap .spot.locked:hover{fill:rgba(20,20,24,.62)}
+main .wmap.dm .spot.locked{cursor:pointer;fill:rgba(20,20,24,.45)}
+main .wmap.dm .spot.locked:hover{fill:rgba(255,215,80,.2);stroke:rgba(255,236,160,.8)}
+main .wmap.dm .pin.locked{cursor:pointer}
+.pin{cursor:pointer;outline:none}
+.pin circle{fill:#ffd21f;stroke:#3a2400;stroke-width:3}
+.pin text{font:700 20px Georgia,serif;fill:#fff5d6;stroke:#2b1a00;stroke-width:4px;paint-order:stroke;pointer-events:none}
+.pin:hover circle,.pin:focus-visible circle,.pin.sel circle{fill:#fff;r:11}
+.pin.locked circle{fill:#777;stroke:#333}
+.pin.locked{cursor:not-allowed}
+.draft{fill:rgba(255,215,80,.2);stroke:#ffe27a;stroke-width:3;stroke-dasharray:8 5}
+.draftpt{fill:#ffe27a;stroke:#3a2400;stroke-width:2}
+.draftpt.first{fill:#fff;r:8}
+.maptip{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:4px 14px;border-radius:8px;background:rgba(20,14,4,.82);color:#ffd970;
+  font:700 18px Georgia,serif;letter-spacing:.03em;pointer-events:none;white-space:nowrap;text-shadow:0 1px 2px #000}
+.mapside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.mapside h2{margin-top:0}
+.mapside figure.img.cover.small img{max-height:200px}
+.maplinks{display:flex;flex-wrap:wrap;gap:6px}
+#sp-t{width:100%;margin:6px 0}
+@media (max-width:900px){main .wmap{grid-template-columns:1fr}.mapside{position:static;max-height:none}}

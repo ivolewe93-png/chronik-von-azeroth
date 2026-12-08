@@ -195,3 +195,9 @@ Neue Oberflächentexte: deutschen Text und englische Übersetzung im Wörterbuch
 ## Einträge bearbeiten (Spielleitung)
 - Für die Spielleitung öffnet jeder Eintrag (`#/eintrag/…`) direkt den Editor. Änderungen werden nach kurzer Pause automatisch gespeichert (Anzeige oben rechts); beim Verlassen der Seite wird Ausstehendes sofort gespeichert. Die reine Ansicht mit Musik-Knöpfen liegt unter `#/ansicht/…`.
 - „Text & Bilder“ sind beim Öffnen mit einem Schloss gesperrt (🔒) und werden per Klick entsperrt (🔓), damit nichts aus Versehen verändert wird. Neue Einträge starten entsperrt.
+
+## Interaktive Karte (`#/karte`, `public/map.js`)
+- Wie die Weltkarte im Spiel: Gebiete anklicken zoomt in die nächste Ebene, Rechtsklick oder „Hinauszoomen“ geht zurück; rechts steht immer der Wiki-Eintrag mit „Siehe auch“.
+- Eine Karte ist ein Eintrag mit einem Bild „Als Karte“. Die Startkarte ist der Eintrag „Azeroth“ (oder per „Als Startkarte festlegen“).
+- Spielleitung: „Karte bearbeiten“ → „Gebiet zeichnen“ (Punkte um das Gebiet klicken) oder „Ort setzen“, dann den passenden Eintrag wählen. Tabelle `map_spots` (Koordinaten als Anteile 0..1), Endpunkte `/api/map/:id` und `/api/dm/map/…`.
+- Spielende sehen Gebiete, deren Eintrag nicht freigegeben ist, grau, ohne Namen und nicht anklickbar.

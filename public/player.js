@@ -22,10 +22,11 @@ const ICON = {
   people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.3c3 .3 5.5 2.6 5.5 5.7"/>',
   wiki: '<path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="M15.5 4.8l3.8-1 3.2 15.5-3.8 1z"/>',
   notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 11h6M9 15h4"/><path d="M16.5 13.5l2 2-4 4h-2v-2z"/>',
+  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9z"/>'
 };
 const icon = (k, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
-const HUB_ALL = [["#/charakter","char","Charakter"],["#/inventar","inv","Inventar"],["#/berufe","prof","Berufe"],["#/tagebuch","book","Reisetagebuch"],["#/notizen","notes","Notizen"],["#/verbindungen","people","Verbindungen"],["#/wiki","wiki","Wiki"],["#/azeroth","globe","Azeroth"]];
+const HUB_ALL = [["#/charakter","char","Charakter"],["#/inventar","inv","Inventar"],["#/berufe","prof","Berufe"],["#/tagebuch","book","Reisetagebuch"],["#/notizen","notes","Notizen"],["#/verbindungen","people","Verbindungen"],["#/wiki","wiki","Wiki"],["#/karte","map","Karte"],["#/azeroth","globe","Azeroth"]];
 // Ohne Charaktererstellung (FEATURES in app.js) fehlt die Kachel „Charakter“
 const hubItems = () => HUB_ALL.filter(x => x[0] !== "#/charakter" || FEATURES.charCreator);
 function hubBar(active){
@@ -83,7 +84,7 @@ async function viewHub(){
   const cnt = { "#/charakter": d.race||d.cls ? charLine(d) : "noch leer", "#/inventar": my.item.length+" Gegenstände", "#/berufe": my.prof.length ? my.prof.map(p=>p.name).join(", ") : "noch kein Beruf",
     "#/tagebuch": entries.filter(e=>e.cat==="ort").length+" Orte · "+my.journal.length+" Notizen", "#/verbindungen": my.contact.length+" Personen",
     "#/notizen": nt.notes.length ? nt.notes.length+(nt.notes.length===1?" Notiz":" Notizen")+(nt.notes.some(n=>n.img)?" · mit Bildern":"") : "Text oder Bild hochladen",
-    "#/wiki": entries.length+" Einträge", "#/azeroth": "Die Welt und ihre Fraktionen" };
+    "#/wiki": entries.length+" Einträge", "#/azeroth": "Die Welt und ihre Fraktionen", "#/karte": "Die Welt erkunden" };
   const f = S.me.user?.faction;
   main.innerHTML = `<section class="hero"><canvas id="stars" aria-hidden="true"></canvas><div class="hero-in"><p class="kicker">${f==="horde"?LAND.horde.kicker:f==="alli"?LAND.alli.kicker:"Chronik von Azeroth"}</p>
      <h1>Willkommen, ${esc(S.me.user?.name||"")}</h1><p>${esc(charLine(d)) || "Dein Abenteuer beginnt."}</p></div></section>

@@ -30,6 +30,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pdata (
      id TEXT PRIMARY KEY, email TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS pdata_owner ON pdata (email, kind)`,
+  `CREATE TABLE IF NOT EXISTS map_spots (
+     id TEXT PRIMARY KEY, map_id TEXT NOT NULL, target TEXT NOT NULL, kind TEXT NOT NULL, pts TEXT NOT NULL, sort INTEGER DEFAULT 0, created INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS map_spots_map ON map_spots (map_id)`,
+  `CREATE INDEX IF NOT EXISTS map_spots_target ON map_spots (target)`,
   `CREATE TABLE IF NOT EXISTS pnotes (
      id TEXT PRIMARY KEY, email TEXT NOT NULL, entry_id TEXT, text TEXT DEFAULT '', mime TEXT, img TEXT, w INTEGER, h INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS pnotes_owner ON pnotes (email)`,
@@ -161,6 +165,52 @@ function cleanMarks(m) {
   const t = v => typeof v === "string" ? v.replace(/[<>]/g, "").trim().slice(0, 500) : "";
   return { q: !!m.q, qt: m.q ? t(m.qt) : "", a: !!m.a, at: m.a ? t(m.at) : "" };
 }
+// ---------- Interaktive Karte ----------
+// Jede Karte gehört zu einem Eintrag (dessen Bild mit „Als Karte“). Auf einer Karte liegen Gebiete (Vielecke) und Orte (Punkte),
+// die auf andere Einträge zeigen. Koordinaten sind Anteile 0..1 der Bildbreite/-höhe.
+function cleanPts(kind, pts) {
+  if (!Array.isArray(pts)) return null;
+  const p = pts.slice(0, 200).map(q => Array.isArray(q) ? [Number(q[0]), Number(q[1])] : null)
+    .filter(q => q && Number.isFinite(q[0]) && Number.isFinite(q[1])).map(([x, y]) => [Math.round(Math.min(1, Math.max(0, x)) * 10000) / 10000, Math.round(Math.min(1, Math.max(0, y)) * 10000) / 10000]);
+  if (kind === "pin") return p.length >= 1 ? [p[0]] : null;
+  if (kind === "poly") return p.length >= 3 ? p : null;
+  return null;
+}
+async function mapData(db, id, isDM, email) {
+  const all = isDM ? (await dmStates(db)) : null;
+  const list = isDM ? all.list : await visibleEntries(db, email);
+  const byId = new Map(list.map(e => [e.id, e]));
+  const { results: spots } = await db.prepare("SELECT * FROM map_spots ORDER BY sort, created").all();
+  const { results: maps } = await db.prepare("SELECT id, entry_id, w, h FROM images WHERE is_map = 1 ORDER BY created").all();
+  const mapOf = new Map(); for (const m of maps) if (!mapOf.has(m.entry_id)) mapOf.set(m.entry_id, m);
+  const set = await db.prepare("SELECT value FROM settings WHERE key='map'").first();
+  let root = null; try { root = JSON.parse(set?.value || "{}").root || null; } catch (e) {}
+  if (!root || !mapOf.has(root)) { const az = list.find(e => /^azeroth$/i.test(e.title) && mapOf.has(e.id)); root = az ? az.id : (maps[0] ? maps[0].entry_id : null); }
+  id = id || root;
+  if (!id || !byId.has(id)) return null;
+  let mapId = id, focus = null;
+  if (!mapOf.has(id)) { const sp = spots.find(s => s.target === id && byId.has(s.map_id) && mapOf.has(s.map_id)); mapId = sp ? sp.map_id : null; focus = sp ? sp.id : null; }
+  const path = []; const seen = new Set();
+  for (let cur = mapId; cur && !seen.has(cur) && path.length < 12;) {
+    seen.add(cur); const e = byId.get(cur); if (!e) break; path.unshift({ id: e.id, title: e.title });
+    const up = spots.find(s => s.target === cur && !seen.has(s.map_id) && byId.has(s.map_id)); cur = up ? up.map_id : null;
+  }
+  const state = e => isDM ? all.state(e) : "";
+  const im = mapId ? mapOf.get(mapId) : null;
+  const mapped = new Set([...spots.filter(s => byId.has(s.target) && byId.has(s.map_id)).map(s => s.target), ...[...mapOf.keys()].filter(k => byId.has(k))]);
+  return {
+    id, root, isRoot: mapId === root, focus,
+    map: im ? { entry: mapId, title: byId.get(mapId).title, image: im.id, w: im.w || 1000, h: im.h || 700 } : null,
+    path,
+    spots: im ? spots.filter(s => s.map_id === mapId).map(s => {
+      const t = byId.get(s.target);
+      const locked = !t ? true : isDM ? !!state(t) : false;
+      return { id: s.id, kind: s.kind, pts: JSON.parse(s.pts), target: t || isDM ? s.target : null, title: t ? t.title : null, cat: t ? t.cat : null, locked, hint: isDM && t ? state(t) : "", hasMap: !!(t && mapOf.has(s.target)) };
+    }).filter(s => isDM || true) : [],
+    mapped: [...mapped]
+  };
+}
+
 // Bildausschnitt des Titelbilds: Fokuspunkt in Prozent und ob das ganze Bild gezeigt wird
 function cleanCoverPos(p) {
   p = p && typeof p === "object" ? p : {};
@@ -490,6 +540,12 @@ export async function handle(request, env, opts = {}) {
     return new Response(b64ToBytes(img.data), { headers: {
       "content-type": img.mime, "cache-control": "private, max-age=86400",
       "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" } });
+  }
+
+  if (seg[0] === "map" && method === "GET") {
+    const d = await mapData(db, seg[1] || null, isDM, email);
+    if (!d) return err(404, seg[1] ? "Nicht gefunden." : "Noch keine Karte angelegt.");
+    return json(d);
   }
 
   if (path === "entries" && method === "GET") {
@@ -853,13 +909,46 @@ export async function handle(request, env, opts = {}) {
         db.prepare("DELETE FROM entries WHERE id = ?1").bind(r[1]),
         db.prepare("DELETE FROM entry_players WHERE entry_id = ?1").bind(r[1]),
         db.prepare("DELETE FROM images WHERE entry_id = ?1").bind(r[1]),
-        db.prepare("UPDATE pnotes SET entry_id = NULL WHERE entry_id = ?1").bind(r[1]) // Notizen der Spielenden bleiben als allgemeine Notizen
+        db.prepare("UPDATE pnotes SET entry_id = NULL WHERE entry_id = ?1").bind(r[1]), // Notizen der Spielenden bleiben als allgemeine Notizen
+        db.prepare("DELETE FROM map_spots WHERE map_id = ?1 OR target = ?1").bind(r[1])
       ]);
       return json({ ok: true });
     }
   }
 
   // Posteingang: von Claude vorbereitete Einträge
+  if (r[0] === "map") {
+    if (r[1] === "root" && method === "PUT") {
+      const id = str(body.id, 64); if (!(await db.prepare("SELECT 1 FROM images WHERE entry_id=?1 AND is_map=1").bind(id).first())) return err(400, "Dieser Eintrag hat noch kein Kartenbild.");
+      await db.prepare(`INSERT INTO settings (key,value,updated) VALUES ('map',?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated`).bind(JSON.stringify({ root: id }), now()).run();
+      return json({ ok: true });
+    }
+    if (r[1] === "spots") {
+      const sid = r[2];
+      if (!sid && method === "POST") {
+        const kind = body.kind === "pin" ? "pin" : "poly", pts = cleanPts(kind, body.pts);
+        if (!pts) return err(400, kind === "pin" ? "Bitte einen Punkt setzen." : "Ein Gebiet braucht mindestens drei Punkte.");
+        const mapId = str(body.map_id, 64), target = str(body.target, 64);
+        if (!(await db.prepare("SELECT 1 FROM entries WHERE id=?1").bind(mapId).first()) || !(await db.prepare("SELECT 1 FROM entries WHERE id=?1").bind(target).first())) return err(400, "Eintrag nicht gefunden.");
+        if (mapId === target) return err(400, "Ein Gebiet kann nicht auf seine eigene Karte zeigen.");
+        const n = await db.prepare("SELECT count(*) AS n FROM map_spots").first(); if (n.n >= 3000) return err(400, "Zu viele Gebiete.");
+        const nid = "s" + newId();
+        await db.prepare("INSERT INTO map_spots (id,map_id,target,kind,pts,sort,created) VALUES (?1,?2,?3,?4,?5,?6,?7)").bind(nid, mapId, target, kind, JSON.stringify(pts), kind === "pin" ? 1 : 0, now()).run();
+        return json({ ok: true, id: nid });
+      }
+      if (!sid) return err(405, "Nicht erlaubt.");
+      const sp = await db.prepare("SELECT * FROM map_spots WHERE id=?1").bind(sid).first(); if (!sp) return err(404, "Nicht gefunden.");
+      if (method === "PUT") {
+        const target = body.target ? str(body.target, 64) : sp.target, pts = body.pts ? cleanPts(sp.kind, body.pts) : JSON.parse(sp.pts);
+        if (!pts) return err(400, "Ungültige Form.");
+        if (!(await db.prepare("SELECT 1 FROM entries WHERE id=?1").bind(target).first())) return err(400, "Eintrag nicht gefunden.");
+        await db.prepare("UPDATE map_spots SET target=?1, pts=?2 WHERE id=?3").bind(target, JSON.stringify(pts), sid).run();
+        return json({ ok: true });
+      }
+      if (method === "DELETE") { await db.prepare("DELETE FROM map_spots WHERE id=?1").bind(sid).run(); return json({ ok: true }); }
+    }
+    return err(405, "Nicht erlaubt.");
+  }
   if (r[0] === "inbox") {
     const valid = inbox.filter(x => x && /^[A-Za-z0-9_-]{1,64}$/.test(String(x.id || "")));
     const { results: done } = await db.prepare("SELECT id, version, action, at FROM imports").all();
@@ -1041,7 +1130,7 @@ export async function handle(request, env, opts = {}) {
 
   // Sicherung: alles als JSON
   if (r[0] === "export" && method === "GET") {
-    const tables = ["users", "chapters", "entries", "entry_players", "chars", "dmnotes", "pdata"];
+    const tables = ["users", "chapters", "entries", "entry_players", "chars", "dmnotes", "pdata", "map_spots"];
     const res = await db.batch([...tables.map(t => db.prepare(t === "users" ? "SELECT email,name,faction,status,created,last_seen FROM users" : `SELECT * FROM ${t}`)),
       db.prepare(url.searchParams.get("images") === "1" ? "SELECT * FROM images" : "SELECT id,entry_id,mime,name,w,h,size,created FROM images"),
       db.prepare(url.searchParams.get("images") === "1" ? "SELECT * FROM pnotes" : "SELECT id,email,entry_id,text,mime,w,h,created,updated FROM pnotes")]);
