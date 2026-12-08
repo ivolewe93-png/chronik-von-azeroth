@@ -1165,8 +1165,11 @@ async function viewDmPlayer(email){
      <h2>Verbindungen</h2><div class="card">${r.my?.contact?.length?`<ul>${r.my.contact.map(x=>`<li><b>${esc(x.name)}</b> <span class="sub">${label(RELS,x.rel)}${x.place?" · "+esc(x.place):""}</span>${x.note?`<div class="sub">${esc(x.note)}</div>`:""}</li>`).join("")}</ul>`:'<p class="sub">Keine.</p>'}</div>
      <h2>Reisetagebuch</h2><div class="card">${r.my?.journal?.length?r.my.journal.slice().sort((a,b)=>b.updated-a.updated).map(x=>`<details class="drop"><summary><span class="dt">${esc(x.title)}</span><span class="sub">${[x.day,x.place].filter(Boolean).map(esc).join(" · ")}</span></summary><div class="drop-in prose">${md(x.text||"")}</div></details>`).join(""):'<p class="sub">Keine Einträge.</p>'}</div></section>
     <section id="dm-pn"></section>
-    <section><h2>Deine Notizen zu ${esc(u.name)}</h2><div class="card"><textarea id="dmn" rows="10" aria-label="DM-Notizen">${esc(r.dmnote.text||"")}</textarea>
-      <div class="spread" style="margin-top:8px"><span class="sub">Sieht nur die Spielleitung.${r.dmnote.updated?" Gespeichert "+when(r.dmnote.updated):""}</span><button class="btn small" id="dmn-save">Speichern</button></div></div>
+    <section><h2>Hintergrund &amp; Motivation</h2><div class="card">
+      <div id="dmn-view" class="prose">${r.dmnote.text?md(r.dmnote.text):'<p class="sub">Noch nichts eingetragen.</p>'}</div>
+      <textarea id="dmn" rows="20" aria-label="Hintergrund, Motivation und Notizen" hidden>${esc(r.dmnote.text||"")}</textarea>
+      <div class="spread" style="margin-top:8px"><span class="sub" id="dmn-sub">Sieht nur die Spielleitung. Steht auch im Spieltisch unter „Charaktere“ bereit.${r.dmnote.updated?" Gespeichert "+when(r.dmnote.updated):""}</span>
+        <span class="row"><button class="btn ghost small" id="dmn-edit">Bearbeiten</button><button class="btn small" id="dmn-save" hidden>Speichern</button></span></div></div>
      <h2>Nur für ${esc(u.name)} freigegeben</h2><div class="card">${r.grants.length?`<ul>${r.grants.map(g=>`<li><a href="#/dm/eintrag/${g.id}">${esc(g.title)}</a> <span class="sub">${catName(g.cat)}</span></li>`).join("")}</ul>`:'<p class="sub">Noch nichts.</p>'}
       ${free.length?`<label for="gr">Eintrag zusätzlich für ${esc(u.name)} freigeben</label><div class="row"><select id="gr" style="flex:1">${free.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join("")}</select><button class="btn small" id="gr-add">Freigeben</button></div>`:""}
       <p class="sub">Freigaben für einzelne Personen verwaltest du auch direkt im Eintrag.</p></div></section>
@@ -1189,7 +1192,12 @@ async function viewDmPlayer(email){
     const draw=()=>{ box.innerHTML=`<h2>Notizen &amp; Bilder von ${esc(u.name)}</h2>${list.length?`<div class="pnote-list">${list.map(n=>noteHTML(n,{showEntry:true})).join("")}</div>`:`<div class="card"><p class="sub">Noch keine hochgeladenen Notizen.</p></div>`}`;
       box.querySelectorAll("[data-ndel]").forEach(b=>b.onclick=()=>{ const id=b.closest(".pnote").dataset.nid; confirmInline(b.closest(".row"),"Notiz löschen?",async()=>{ await api("notes/"+id,"DELETE"); list=list.filter(n=>n.id!==id); toast("Gelöscht."); draw(); }); }); };
     draw(); }).catch(()=>{});
-  $("#dmn-save").onclick=async()=>{ await api("dm/users/"+encodeURIComponent(email)+"/note","PUT",{text:$("#dmn").value}); toast("Notiz gespeichert."); };
+  { const ta=$("#dmn"), vw=$("#dmn-view"), eb=$("#dmn-edit"), sb=$("#dmn-save");
+    const edit=on=>{ ta.hidden=!on; vw.hidden=on; sb.hidden=!on; eb.textContent=on?"Abbrechen":"Bearbeiten"; if(on) ta.focus(); };
+    eb.onclick=()=>{ const on=ta.hidden; if(!on) ta.value=vw.dataset.raw??ta.value; edit(on); };
+    vw.dataset.raw=ta.value;
+    sb.onclick=async()=>{ const t=ta.value; await api("dm/users/"+encodeURIComponent(email)+"/note","PUT",{text:t});
+      vw.dataset.raw=t; vw.innerHTML=t?md(t):'<p class="sub">Noch nichts eingetragen.</p>'; S.ov=null; edit(false); toast("Gespeichert."); }; }
   const ga=$("#gr-add"); if(ga) ga.onclick=async()=>{ const id=$("#gr").value; const x=await api("dm/entries/"+id);
     await api("dm/entries/"+id,"PUT",{...x.entry, players:[...x.players, email]}); S.ov=null; toast("Freigegeben."); viewDmPlayer(email); };
 }

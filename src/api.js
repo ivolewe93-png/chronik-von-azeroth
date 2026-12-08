@@ -836,7 +836,7 @@ export async function handle(request, env, opts = {}) {
   // Übersicht
   if (r[0] === "overview" && method === "GET") {
     const [users, chapters, entries, grants] = await db.batch([
-      db.prepare("SELECT u.email,u.name,u.faction,u.status,u.created,u.last_seen, c.data AS char FROM users u LEFT JOIN chars c ON c.email=u.email ORDER BY u.created"),
+      db.prepare("SELECT u.email,u.name,u.faction,u.status,u.created,u.last_seen, c.data AS char, n.text AS dmnote FROM users u LEFT JOIN chars c ON c.email=u.email LEFT JOIN dmnotes n ON n.email=u.email ORDER BY u.created"),
       db.prepare("SELECT * FROM chapters ORDER BY sort, title"),
       db.prepare(`SELECT id,cat,title,vis,chapter_id,sort,updated,cover,cover_pos, length(body) AS len, (dm_note <> '') AS has_note, music, sources, links, marks,
         (SELECT count(*) FROM images i WHERE i.entry_id = entries.id) AS imgs, (SELECT count(*) FROM images i WHERE i.entry_id = entries.id AND i.is_map = 1) AS maps,

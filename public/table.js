@@ -44,6 +44,7 @@ function drawChars(){
         ${s ? `<p>${esc(s.line)}</p><div class="pcstats"><div><span>TP</span><b>${s.hp ?? "–"}</b></div><div><span>Initiative</span><b>${sgn(s.init)}</b></div><div><span>Pass. Wahrn.</span><b>${s.pp}</b></div><div><span>Übung</span><b>+${s.x.prof}</b></div></div>
           <div class="pcabil">${MON_ABS.map(([k,l])=>`<span>${l} <b>${s.x.tot[k]}</b> (${sgn(amod(s.x.tot[k]))})</span>`).join("")}</div>`
           : '<p class="sub">Noch kein Charakter eingetragen.</p>'}
+        ${(u.dmnote || d.pers || d.story) ? `<details class="drop pcdoss"><summary><span class="dt">Hintergrund &amp; Motivation</span></summary><div class="drop-in prose">${d.pers?`<h4>Persönlichkeit</h4>${md(d.pers)}`:""}${d.story?`<h4>Hintergrundgeschichte</h4>${md(d.story)}`:""}${u.dmnote?`${(d.pers||d.story)?`<h4>Deine Notizen</h4>`:""}${md(u.dmnote)}`:""}</div></details>` : ""}
         <div class="row noprint"><a class="btn ghost small" href="#/dm/spieler/${encodeURIComponent(u.email)}/bogen">Charakterbogen</a><a class="btn ghost small" href="#/dm/spieler/${encodeURIComponent(u.email)}">Profil</a>
           <button class="btn ghost small" data-addpc="${esc(u.email)}">Zur Initiative</button></div></div>`; }).join("")}</div>`
       : '<p class="sub">Noch keine freigeschalteten Spielenden.</p>'}`;
