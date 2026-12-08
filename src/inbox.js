@@ -1504,4 +1504,96 @@ Alles, was die Geißel im Süden tut, beginnt hier. Jeder Lich, jede Nekropole, 
 ## Was die Gruppe über das Gebiet weiß
 - `, "Zeitstand: Classic – Nordend ist bewusst unerschlossen. Keine Hafenstädte, keine Feldzüge, keine Karte. Das hält es als Drohung am Horizont nützlich, ohne dass du den Kontinent ausarbeiten musst.\n\nFür Tharok: Wenn er je herausfindet, wo er gestorben ist, führt die Spur hierher. Das ist ein Kampagnenziel für viel später, kein frühes Reiseziel.\n\nNoGo: Azjol-Nerub und alles Nerubische kommt bei uns nicht vor – deshalb steht im Text nur 'Ruinen von Völkern, deren Namen niemand mehr kennt'. Falls die Gruppe je dort gräbt, sind es titanische Anlagen oder Vrykul-Ruinen."),
 
+
+// ---------- Glaube der Tauren und die Sonnenläufer (08.12.2026) ----------
+
+item8("claude-lore-erdenmutter", "lore", "Die Erdenmutter", "Erdenmutter", `## Auf einen Blick
+- **Wer:** Schöpferin des Landes und der Tauren
+- **Ihre Augen:** **An'she**, die Sonne, und **Mu'sha**, der Mond
+- **Verehrt von:** Tauren, auch von Pandaren und Wildhammerzwergen
+- **Was sie ist:** keine Gestalt, die man anruft, sondern das Land selbst
+
+## Die Nebel der Dämmerung
+Vor dem Zeitalter der Erinnerung hauchte die Erdenmutter den goldenen Nebeln des Morgens Leben ein. Wo die Schleier sich senkten, wuchsen endlose Felder. Ihr rechtes Auge, An'she, gab dem Land Licht und Wärme. Ihr linkes Auge, Mu'sha, schenkte den ruhelosen Geschöpfen der Dämmerung Frieden und Schlaf.
+
+## Die Trauer der Erdenmutter
+Dann lauschten die Kinder der Erde dem dunklen Flüstern aus der Tiefe und wandten sich ab. Die Erdenmutter konnte es nicht ertragen, das anzusehen. In ihrem Kummer riss sie sich die Augen aus und warf sie in den Himmel, wo sie bis heute stehen.
+
+Dieser Mythos ist der Kern des Taurenglaubens: Was über den Tauren wacht, hat sich selbst dafür verletzt.
+
+## Was daraus folgt
+- **Die Erdenmutter schützt**, aber nur, wer ihr den angemessenen Respekt erweist.
+- **Junge Tauren bestehen die Riten der Erdenmutter**, bevor sie als erwachsen gelten.
+- **Die Ahnen sind gegenwärtig.** Die übliche Begrüßung – *Ish-ne-alo por-ah* – heißt: Mögen die kommenden Tage von den Ahnen geleitet werden.
+- **Die Toten kehren heim.** Eine Seele, die den Weg zur Erdenmutter findet, ist angekommen. Eine, die ihn nicht findet, ist das Schlimmste, was einem Tauren zustoßen kann.
+
+## Die beiden Augen
+Lange galt den Tauren vor allem Mu'sha etwas – der Mond, den die Nachtelfen Elune nennen, und über den der Weg der Druiden führt. An'she, die Sonne, wurde darüber vernachlässigt. Wer heute den Weg der Sonne geht, holt die zweite Hälfte eines Gleichgewichts zurück, das nie vollständig war.
+
+## Was die Gruppe darüber weiß
+- `, "Zentraler Eintrag für Tharok. Alles an seiner Figur hängt hier dran: Er hat Seelen zur Erdenmutter geleitet, und seine eigene ist nicht angekommen. Der letzte Punkt unter 'Was daraus folgt' ist seine Tragödie in einem Satz.\n\nDie Begrüßungsformel 'Ish-ne-alo por-ah' lohnt sich am Tisch: Wenn ein Tauren-NPC sie Tharok sagt, ist das entweder ein Trost oder ein Hohn, je nachdem, wer es sagt.\n\nFreigabe: unbedenklich, gern früh. Gehört zum Grundwissen jedes Tauren und erklärt den Spielenden, warum ein untoter Tauren etwas anderes ist als ein Verlassener."),
+
+item8("claude-lore-anshe", "lore", "An'she", "An'she", `## Auf einen Blick
+- **Was:** die Sonne, das rechte Auge der Erdenmutter
+- **Verwandtschaft:** Zwillingsbruder von Mu'sha, dem Mond
+- **Verehrt von:** den Sonnenläufern und den Sehern der Tauren
+- **Aussprache:** AN-sche
+
+## Der Mythos
+Nachdem die Erdenmutter die Welt und die Elemente geschaffen hatte, gebar sie das erste Licht des Tages: einen strahlenden Sohn, An'she. Ihm folgte eine leuchtende Tochter, Mu'sha. Um ihre Kinder nah und sicher zu halten, während sie schlief, drückte sie beide in ihre Augen.
+
+In den Erzählungen der Tauren ist An'she kein unversehrter Gott. Er wurde verwundet, und es war das Licht seiner Schwester, das ihn am Leben hielt. Die Erdenmutter trug den Geschwistern auf, einander nie aus den Augen zu verlieren, damit Mu'sha seine Wunden versorgen kann. Darum stehen Sonne und Mond am selben Himmel.
+
+## Was das für die bedeutet, die ihm folgen
+An'she ist das Licht, das selbst verletzt ist und trotzdem wärmt. Wer seinen Weg geht, ruft keine makellose Macht an, sondern eine, die ihren Preis kennt.
+
+Lange war dieser Weg vergessen. Die Tauren wandten sich Mu'sha zu, dem Mond, über den auch die Druiden gehen. Erst in jüngster Zeit haben einzelne wieder nach dem anderen Auge gefragt.
+
+## Was die Gruppe darüber weiß
+- `, "Der Mythos vom verwundeten Licht ist für Tharok maßgeschneidert: eine Macht, die ihren Preis kennt, und ein Licht, das trotz eigener Verletzung noch wärmt. Wenn das Licht ihm auf Stufen 1–2 als Untotem überhaupt noch antwortet, ist An'she die Erklärung, die am wenigsten erklärt werden muss.\n\nFreigabe: unbedenklich.\n\nWenn du Tharoks Stufe-3-Moment aufladen willst: Dort erlischt genau dieses Licht. Eine kurze Szene, in der die Sonne für ihn nicht mehr wärmt, reicht völlig."),
+
+item8("claude-fraktion-sonnenlaeufer", "fraktion", "Sonnenläufer", "Sonnenläufer", `## Auf einen Blick
+- **Was:** ein junger Orden von Tauren-Paladinen
+- **Ihre Macht:** das Licht An'shes, der Sonne
+- **Begründerin:** Aponi Lichtmähne, gemeinsam mit dem Seher Tahu Weisenwind
+- **Sitz:** Donnerfels
+- **Auch genannt:** Sonnenwandler, Lichtrufer
+- **Größe:** sehr klein. Es gibt sie noch nicht lange.
+
+## Wie der Orden entstand
+Aponi Lichtmähne war Kriegerin. Im Kampf gegen die Geißel wurde sie schwer verwundet und nach Donnerfels zurückgeschickt, wo sie zusehen musste, statt zu helfen.
+
+In dieser Zeit sprach sie mit Tahu Weisenwind über eine Frage, die niemandem vorher wichtig genug gewesen war: Die Nachtelfen verehren den Mond, den die Tauren Mu'sha nennen. Die Tauren folgen ihm über den Weg der Druiden. Aber die Erdenmutter hat **zwei** Augen. Was ist mit dem anderen?
+
+Tahu legte den Weg des Druiden nieder und wurde der erste Seher. Aponi legte den Weg der Kriegerin nieder und wurde die erste Tauren-Paladin. Was daraus wurde, heißt heute die Sonnenläufer.
+
+## Was sie tun
+Sie kämpfen mit dem Licht An'shes – heilend, schützend, im Zweifel auch zerschmetternd. In Donnerfels stehen sie Wache und begleiten den Oberhäuptling. Ihre Zahl ist klein genug, dass man die meisten von ihnen beim Namen kennt.
+
+## Wie man sie sieht
+Mit Neugier und einigem Misstrauen. Für viele ältere Tauren ist das Licht etwas, das Menschen und Zwerge anrufen, nicht etwas, das in die Ebenen gehört. Die Sonnenläufer halten dagegen, dass sie nichts Fremdes anrufen, sondern das Auge ihrer eigenen Göttin.
+
+## Was die Gruppe über sie weiß
+- `, "⚠ ZEITLINIE: In der Lore entstehen die Sonnenläufer erst nach dem Krieg gegen den Lichkönig. Bei uns herrscht der Lichkönig noch. Der Eintrag ist deshalb bewusst so geschrieben, dass der Orden GERADE ERST entsteht – Aponis Verwundung stammt aus Kämpfen gegen die Geißel in den Pestländern, nicht aus einem Nordend-Feldzug. Winzig, jung, umstritten. Das passt besser zu uns als ein etablierter Orden.\n\n⚠ FÜR THAROK: Wenn der Orden gerade erst entsteht, kann Tharok ihm vor seinem Tod nicht angehört haben – er ist seit Jahren untot. Saubere Lösung: Er ging den Weg An'shes, BEVOR jemand einen Orden daraus machte, als einzelner Hüter im Dienst des Zirkels des Cenarius. Dann ist er kein Mitglied, sondern ein Vorläufer, von dem niemand weiß.\n\nDas ergibt eine starke Szene: Der junge Orden begegnet jemandem, der ihren Weg schon gegangen ist – und als Untoter zurückkam. Für Aponi wäre er Bestätigung und Albtraum zugleich.\n\nIn der Lore sind die Sonnenläufer Leibgarde von Baine Bluthuf. Bei uns lebt Cairne, deshalb steht im Text nur 'der Oberhäuptling'."),
+
+item8("claude-npc-aponi-lichtmaehne", "npc", "Aponi Lichtmähne", "Aponi_Lichtm%C3%A4hne", `## Auf einen Blick
+- **Rolle:** Begründerin und Anführerin der Sonnenläufer
+- **Volk:** Tauren
+- **Früher:** Kriegerin
+- **Anzutreffen:** Donnerfels, auf der Anhöhe der Ältesten
+- **Verbündete:** Tahu Weisenwind, der erste Seher
+
+## Geschichte
+Aponi Lichtmähne zog als Kriegerin gegen die Geißel. Sie wurde schwer verwundet und nach Donnerfels zurückgeschickt – und das traf sie härter als die Wunde selbst. Sie wollte kämpfen, und man hatte sie nach Hause geschickt.
+
+Während sie genas, kam sie mit Tahu Weisenwind ins Gespräch über das Gleichgewicht, das ihrem Volk fehlte: Der Mond hatte seine Gläubigen, die Sonne nicht. Aus dieser Unterhaltung wurde eine Überzeugung, und aus der Überzeugung ein Orden.
+
+Sie legte das Schwert der Kriegerin nieder und nahm das Licht An'shes an. Heute lehrt sie in Donnerfels die wenigen, die denselben Weg gehen wollen.
+
+## Wie sie ist
+Direkt, ungeduldig mit Umwegen, und sie hat keine Zeit für Leute, die ihr erklären wollen, dass es das Licht in den Ebenen nicht gibt. Wer zu ihr kommt, wird nicht gefragt, woran er glaubt, sondern was er zu tun bereit ist.
+
+## Was die Gruppe über sie weiß
+- `, "Die naheliegendste Tauren-Ansprechpartnerin für Tharok – und die interessanteste. Sie war Kriegerin gegen die Geißel, bevor sie Paladin wurde; sie weiß also genau, was die Geißel mit Gefallenen macht.\n\nZwei Haltungen stehen ihr offen, such dir eine aus oder lass sie schwanken:\n- Sie sieht in ihm den Beweis, dass An'shes Weg trägt – sogar über den Tod hinaus.\n- Sie sieht in ihm, was passiert, wenn das Licht nicht reicht. Dann ist er ihre größte Angst in Gestalt.\n\nIhr Charakterzug 'nicht woran du glaubst, sondern was du zu tun bereit bist' ist bewusst gesetzt: So kann sie Tharok aufnehmen, ohne dass die Frage nach seiner Natur vorher geklärt sein muss.\n\nIn der Lore führt sie den Orden gemeinsam mit Tahu Weisenwind. Tahu hat noch keinen Eintrag – lohnt sich, wenn du die Seher ins Spiel bringst."),
+
 ];
