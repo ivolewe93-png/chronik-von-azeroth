@@ -24,6 +24,7 @@ const NOTE_NEW = "Neuer Eintrag aus der Thrall-Reihe, in eigenen Worten zusammen
 const SRC_CHROMIE = (title, page) => src(title, page).map(x => ({ ...x, note: "Zusammenfassung in eigenen Worten, Stand WoW Classic (Chromies Zeitlinie)" }));
 const item = (id, cat, title, page, body, dm_note) => ({ id, version: 1, prepared: "2026-12-01", cat, title, body, dm_note, note: NOTE_NEW, sources: src(title, page) });
 const item8 = (id, cat, title, page, body, dm_note) => ({ ...item(id, cat, title, page, body, dm_note), prepared: "2026-12-08", note: "Neuer Eintrag (08.12.2026), in eigenen Worten zusammengefasst. Quelle ist hinterlegt. Wird beim Übernehmen erst nur für dich sichtbar." });
+const item14 = (id, cat, title, page, body, dm_note) => ({ ...item(id, cat, title, page, body, dm_note), prepared: "2026-12-14", note: "Neuer Eintrag (14.12.2026). Enthält nur, was die Gruppe ohnehin weiß – für die Freigabe an alle geeignet. Wird beim Übernehmen erst nur für dich sichtbar." });
 
 export const INBOX = [
 {
@@ -1484,16 +1485,21 @@ Die Argentumdämmerung hält die wenigen sicheren Punkte und nimmt jeden auf, de
 ## Was die Gruppe über das Gebiet weiß
 - `, "Zeitstand: Classic. Westliche und Östliche Pestländer zusammengefasst, weil die Unterscheidung am Tisch selten gebraucht wird.\n\nDie Kapelle des Hoffnungsvollen Lichts ist der wichtigste Ort in diesem Eintrag: ein geweihter Fleck, der der Geißel standhält, voller Gräber gefallener Helden. Das ist der naheliegendste Ort dafür, wo Tharok dem Bann des Lichkönigs entrissen wurde – ein Ort, an dem das Licht stark genug dafür ist, und an dem auch andere Todesritter frei geworden sein können.\n\nAußerdem der natürliche Fundort für Lisas Grabung: eine abgestürzte Nekropole am Rand des verseuchten Gebiets, um die herum die Archäologische Akademie gräbt.\n\nNoGo: In Düsterwald und einigen Pestland-Ruinen gibt es im Spiel Spinnen. Bei uns nicht – ersetze sie durch Ghule, Kriechpflanzen oder Seuchenhunde."),
 
-item8("claude-ort-nordend", "ort", "Nordend", "Nordend", `## Auf einen Blick
+{ ...item("claude-ort-nordend", "ort", "Nordend", "Nordend", `## Auf einen Blick
 - **Was:** der eisige Kontinent im hohen Norden
 - **Bekannt für:** den Frostthron des Lichkönigs in der Eiskrone
-- **Erreichbar:** kaum – wenige Schiffe fahren so weit, und noch weniger kommen wieder
+- **Erreichbar:** kaum. Wenige Schiffe fahren so weit, und noch weniger kommen wieder
 - **Was man weiß:** sehr wenig, und das meiste davon aus zweiter Hand
 
 ## Das Land hinter dem Eis
 Nordend ist für die allermeisten Bewohner Azeroths ein Gerücht. Man weiß, dass es dort oben Gletscher gibt, Fjorde, Wälder unter Schnee und Ruinen von Völkern, deren Namen niemand mehr kennt. Man weiß auch, dass Prinz Arthas dorthin segelte und als etwas anderes zurückkam.
 
 Seitdem gilt der Kontinent als das Ende der Welt. Walfänger und Händler halten sich an die südlichen Küsten. Wer weiter nach Norden will, braucht einen sehr guten Grund.
+
+## Wer trotzdem hinfährt
+Es gibt solche Gründe. Ein Kontinent, den niemand erreicht, ist auch ein Kontinent, den niemand ausgeplündert hat – und genau deshalb schickt die Archäologische Akademie gelegentlich kleine Expeditionen in den Norden. Sie landen an den Küsten, graben, so lange sie können, und brechen ab, sobald die Geißel sie bemerkt.
+
+Die meisten dieser Fahrten kehren ohne Fund zurück. Manche kehren gar nicht zurück. Wer dabei war und wieder in Orgrimmar steht, hat etwas gesehen, das fast niemand gesehen hat.
 
 ## Die Eiskrone
 Im Zentrum des Nordens liegt die Eiskrone, eine Hochebene aus schwarzem Fels und ewigem Eis. Dort steht der Frostthron, und dort sitzt der Lichkönig. Die Geißel hat hier ihren Ursprung und ihre größte Macht – nur geschieht gerade nichts. Er wartet.
@@ -1502,8 +1508,9 @@ Im Zentrum des Nordens liegt die Eiskrone, eine Hochebene aus schwarzem Fels und
 Alles, was die Geißel im Süden tut, beginnt hier. Jeder Lich, jede Nekropole, jeder Kultist ist ein Ausläufer von etwas, das viel weiter nördlich sitzt und sich nicht bewegt. Für die Völker Azeroths ist das beruhigend. Für die wenigen, die genauer hinsehen, ist es das Gegenteil.
 
 ## Was die Gruppe über das Gebiet weiß
-- `, "Zeitstand: Classic – Nordend ist bewusst unerschlossen. Keine Hafenstädte, keine Feldzüge, keine Karte. Das hält es als Drohung am Horizont nützlich, ohne dass du den Kontinent ausarbeiten musst.\n\nFür Tharok: Wenn er je herausfindet, wo er gestorben ist, führt die Spur hierher. Das ist ein Kampagnenziel für viel später, kein frühes Reiseziel.\n\nNoGo: Azjol-Nerub und alles Nerubische kommt bei uns nicht vor – deshalb steht im Text nur 'Ruinen von Völkern, deren Namen niemand mehr kennt'. Falls die Gruppe je dort gräbt, sind es titanische Anlagen oder Vrykul-Ruinen."),
-
+- `, "Zeitstand: Classic \u2013 Nordend bleibt unerschlossen. Keine Hafenst\u00e4dte, keine Feldz\u00fcge, keine Karte.\n\nNEU in Version 2: der Abschnitt 'Wer trotzdem hinf\u00e4hrt'. Er macht Nebetahs Expedition erkl\u00e4rbar, ohne den Kontinent zu \u00f6ffnen \u2013 sie ist die Ausnahme, nicht der Normalfall. Nebenbei gibt er ihr Rang: Sie war dort und ist zur\u00fcckgekommen.\n\nF\u00fcr Tharok: Die Spur seiner Vergangenheit f\u00fchrt hierher zur\u00fcck \u2013 er lag in der gefallenen Nekropole in der Boreanischen Tundra. Eine zweite Fahrt dorthin ist ein Kampagnenziel f\u00fcr sp\u00e4ter.\n\nNoGo: Azjol-Nerub und alles Nerubische kommt bei uns nicht vor \u2013 deshalb steht im Text nur 'Ruinen von V\u00f6lkern, deren Namen niemand mehr kennt'."),
+  version: 2, prepared: "2026-12-14",
+  note: "\u00dcberarbeitet (Version 2): neuer Abschnitt 'Wer trotzdem hinf\u00e4hrt' \u2013 er erkl\u00e4rt, wie Nebetahs Expedition zustande kam, ohne Nordend zu \u00f6ffnen. Achtung: Beim \u00dcbernehmen wird der Text ersetzt, auch eigene Notizen unter 'Was die Gruppe \u00fcber das Gebiet wei\u00df'. Sichtbarkeit und Bilder bleiben." },
 
 // ---------- Glaube der Tauren und die Sonnenläufer (08.12.2026) ----------
 
@@ -1595,5 +1602,51 @@ Direkt, ungeduldig mit Umwegen, und sie hat keine Zeit für Leute, die ihr erkl�
 
 ## Was die Gruppe über sie weiß
 - `, "Die naheliegendste Tauren-Ansprechpartnerin für Tharok – und die interessanteste. Sie war Kriegerin gegen die Geißel, bevor sie Paladin wurde; sie weiß also genau, was die Geißel mit Gefallenen macht.\n\nZwei Haltungen stehen ihr offen, such dir eine aus oder lass sie schwanken:\n- Sie sieht in ihm den Beweis, dass An'shes Weg trägt – sogar über den Tod hinaus.\n- Sie sieht in ihm, was passiert, wenn das Licht nicht reicht. Dann ist er ihre größte Angst in Gestalt.\n\nIhr Charakterzug 'nicht woran du glaubst, sondern was du zu tun bereit bist' ist bewusst gesetzt: So kann sie Tharok aufnehmen, ohne dass die Frage nach seiner Natur vorher geklärt sein muss.\n\nIn der Lore führt sie den Orden gemeinsam mit Tahu Weisenwind. Tahu hat noch keinen Eintrag – lohnt sich, wenn du die Seher ins Spiel bringst."),
+
+
+// ---------- Nordend: Fundort (14.12.2026) ----------
+
+item14("claude-ort-boreanische-tundra", "ort", "Boreanische Tundra", "Boreanische_Tundra", `## Auf einen Blick
+- **Was:** eine Küstenregion im Westen Nordends
+- **Warum man davon weiß:** weil dort die wenigen Expeditionen anlanden, die überhaupt so weit fahren
+- **Wetter:** gefroren, offen, windig. Kein Schutz und kaum Deckung
+- **Wer dort ist:** die Geißel
+
+## Was Reisende berichten
+Eine weite, baumlose Ebene zwischen vereisten Flussläufen und einer Küste, an der ein Schiff mit Mühe festmachen kann. Der Boden ist hart gefroren, der Wind steht fast immer, und das Licht ist flach und grau. Weithin sieht man nichts – und wird weithin gesehen.
+
+Wer hier an Land geht, hat ein Zeitfenster, keinen Aufenthalt. Die Geißel bemerkt Besucher früher oder später, und dann wird aus dem Graben ein Rückzug.
+
+## Wie viel man wirklich weiß
+Wenig. Die Tundra ist das Einzige von Nordend, das überhaupt jemand aus eigener Anschauung beschreiben kann, und auch davon nur ein schmaler Streifen entlang der Küste. Was weiter im Landesinneren liegt, ist unbekannt.
+
+## Was die Gruppe über das Gebiet weiß
+- `, "Bewusst schmal gehalten: Die Spielenden sollen nicht mehr erfahren, als ihr erarbeitet habt. Keine Orte, keine Fraktionen, keine Völker Nordends – nur das, was eine Expedition von der Küste aus sehen würde.\\n\\nDer Absatz 'Wie viel man wirklich weiß' ist bewusst ein Eingeständnis. Er macht die Lücke zum Inhalt und lässt dir alles offen, was du später dort einbauen willst.\\n\\nNebetah war hier. Sie ist damit die Einzige in der Gruppe, die ein Gebiet Nordends aus eigener Anschauung kennt.\\n\\nNoGo: nichts Nerubisches, falls die Gruppe je weiter vordringt. Titanische Anlagen und vereiste Siedlungen tragen die Region auch ohne."),
+
+{ id: "claude-ort-gefallene-nekropole", version: 1, prepared: "2026-12-14", cat: "ort",
+  title: "Die gefallene Nekropole",
+  body: `## Auf einen Blick
+- **Was:** eine Festung der Geißel, die abgestürzt ist
+- **Wo:** Boreanische Tundra, Nordend
+- **Zustand:** aufgebrochen, halb im Eis, verlassen
+- **Wann das geschah:** unbekannt
+- **Warum das geschah:** unbekannt
+
+## Was dort liegt
+Ein Stück schwarzer Festungsbau, das nicht dorthin gehört, wo es liegt. Nekropolen der Geißel hängen in der Luft; diese nicht mehr. Der Aufprall hat sie aufgerissen, Eis und Schnee haben den Rest übernommen.
+
+Im Inneren liegt ihre Besatzung. Nicht gefallen im Kampf gegen Lebende, sondern **zerschlagen** – die Untoten der Nekropole sind selbst zu Knochen geworden. Was immer die Festung heruntergeholt hat, hat auch sie vernichtet.
+
+## Was dort nicht liegt
+Eine Expedition der Archäologischen Akademie suchte dort ein bestimmtes Artefakt und fand es nicht. Es war nicht zerstört und nicht verschüttet. Es war **weg**.
+
+## Warum niemand mehr dort war
+Die Geißel in der Umgebung bemerkte die Grabung und griff an. Die Expedition brach ab und kam nicht wieder zurück.
+
+## Was die Gruppe über den Ort weiß
+- `,
+  dm_note: "⚠ SPOILERSCHUTZ: Der Text sagt bewusst NICHT, dass Nebetah hier Tharok gefunden hat, und nichts vom Lichtstrahl oder der Pflanze. Das ist die Geschichte der beiden – sie sollen sie am Tisch selbst erzählen, nicht im Wiki nachlesen. Der Eintrag ist so für alle freigebbar.\n\nWAS WIRKLICH GESCHAH (nur du): Hier brach der Zugriff des Lichkönigs auf Tharok. Dasselbe Ereignis brachte die Festung zu Fall, vernichtete ihre Garnison, ließ Tharok ohne seine Macht zurück und ließ das Artefakt verschwinden – jemand war vor Nebetah dort.\n\nEin Ereignis, vier Antworten. Was es ausgelöst hat, ist die zentrale offene Frage der Kampagne. Niemand weiß es, Tharok am allerwenigsten.\n\nOFFEN FÜR DICH: Welches Artefakt? Naheliegend ist etwas, das erklärt, warum der Lichkönig ausgerechnet den Mann holte, der die Wege der Toten kennt – ein Behältnis, ein Siegel, ein Namensstein. Dann war Tharok nicht zufällig dort, sondern wegen des Artefakts. Und: Wer war vor Nebetah da, und hat derjenige auch die fehlenden Seiten aus Tharoks Buch gerissen?\n\nNoGo: beim Ausbauen keine nerubischen Teile und keine Spinnen. Ghule, Skelette, Abscheulichkeiten und eingefrorene Kultisten tragen den Ort.",
+  note: "Neuer Eintrag (14.12.2026). Eigene Erfindung für unsere Kampagne, deshalb ohne Quelle. Enthält nur, was die Gruppe ohnehin weiß – Tharoks Fund steht bewusst NICHT drin. Für die Freigabe an alle geeignet.",
+  sources: [] },
 
 ];
