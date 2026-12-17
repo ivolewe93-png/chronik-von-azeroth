@@ -1,5 +1,5 @@
 /* Chronik von Azeroth – Spieltisch der Spielleitung:
-   Charakterbögen der Gruppe, Initiative-Tracker und Monsterbögen. Alles nur für die Spielleitung. */
+   Charakterbögen der Gruppe, Initiative-Tracker, Monsterbögen und Fraktionsruf. Alles nur für die Spielleitung. */
 "use strict";
 
 const TBL = { tab: "init", tracker: null, monsters: null, ov: null, editId: null, saveT: null };
@@ -15,11 +15,11 @@ async function viewDmTable(tab){
   drawTable();
 }
 function drawTable(){
-  const tabs = [["init","Initiative"],["chars","Charaktere"],["mon","Monster"]];
+  const tabs = [["init","Initiative"],["chars","Charaktere"],["mon","Monster"],["ruf","Fraktionsruf"]];
   main.innerHTML = `<p class="crumb">Spielleitung</p><h1>Spieltisch</h1>
     <div class="tabs noprint" role="tablist">${tabs.map(([k,l])=>`<a role="tab" href="#/dm/tisch/${k}" aria-selected="${TBL.tab===k}" class="${TBL.tab===k?"on":""}">${l}</a>`).join("")}</div>
     <div id="tbl"></div>`;
-  ({ init: drawInit, chars: drawChars, mon: drawMonsters })[TBL.tab]();
+  ({ init: drawInit, chars: drawChars, mon: drawMonsters, ruf: drawRuf })[TBL.tab]();
 }
 
 /* ---------- Charaktere ---------- */
@@ -186,4 +186,88 @@ function bindMonsterForm(m){
     if (!o.hpAvg) o.hpAvg = parseInt(o.hp, 10) || 0;
     const i = TBL.monsters.findIndex(x => x.id === o.id); if (i >= 0) TBL.monsters[i] = o; else TBL.monsters.push(o);
     try { await saveMonsters(); toast("Gespeichert."); TBL.editId = null; TBL.showId = o.id; drawMonsters(); } catch (e) { $("#mf-err").textContent = e.message; } };
+}
+
+/* ---------- Fraktionsruf ---------- */
+const RUF_TIERS = [[50,"Ehrfürchtig"],[25,"Respektvoll"],[10,"Wohlwollend"],[3,"Freundlich"],[0,"Neutral"]];
+const RUF_FAC = { alli: "Allianz", horde: "Horde", neutral: "Neutral" };
+const RUF = { list: [] };
+
+async function rufApi(method, body){
+  const res = await fetch("/tisch/ruf", { method: method || "GET", credentials: "same-origin",
+    headers: method ? { "content-type": "application/json" } : {}, body: method ? JSON.stringify(body) : undefined });
+  let data = {}; try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || ("Fehler " + res.status));
+  return data;
+}
+async function rufSave(){
+  const d = await rufApi("PUT", { list: RUF.list });
+  if (Array.isArray(d.list)) RUF.list = d.list;
+}
+function rufTier(v){
+  v = Number(v) || 0;
+  if (v < 0) return { name: "Feindselig", next: [0, "Neutral"], pct: Math.max(0, 100 + v) };
+  for (let i = 0; i < RUF_TIERS.length; i++) {
+    const [t, name] = RUF_TIERS[i];
+    if (v >= t) {
+      const next = RUF_TIERS[i - 1] || null;
+      const pct = next ? Math.min(100, Math.round((v - t) / (next[0] - t) * 100)) : 100;
+      return { name, next, pct };
+    }
+  }
+  return { name: "Feindselig", next: [0, "Neutral"], pct: 0 };
+}
+async function drawRuf(){
+  $("#tbl").innerHTML = '<p class="sub">Fraktionsruf wird geladen …</p>';
+  try { const d = await rufApi(); RUF.list = Array.isArray(d.list) ? d.list : []; }
+  catch (e) { $("#tbl").innerHTML = `<div class="banner warn">${esc(e.message)}</div>`; return; }
+  rufDrawList();
+}
+function rufDrawList(){
+  const cards = RUF.list.map((f, i) => { const t = rufTier(f.value);
+    return `<div class="card"><div class="spread"><div><b>${esc(f.name)}</b>
+        ${f.faction && RUF_FAC[f.faction] ? ` <span class="pill ${esc(f.faction)}">${RUF_FAC[f.faction]}</span>` : ""}</div>
+        <span class="pill">${Number(f.value) || 0}</span></div>
+      <p class="sub" style="margin:6px 0 8px">${esc(t.name)}${t.next ? ` · noch ${t.next[0] - (Number(f.value) || 0)} bis ${esc(t.next[1])}` : ""}</p>
+      <div class="hpbar" style="display:block"><i style="width:${t.pct}%"></i></div>
+      ${f.note ? `<p class="sub" style="margin:8px 0 0">${esc(f.note)}</p>` : ""}
+      <div class="row noprint" style="margin-top:10px">
+        <button class="btn ghost small" data-ruf="d5" data-i="${i}">−5</button>
+        <button class="btn ghost small" data-ruf="d1" data-i="${i}">−1</button>
+        <button class="btn small" data-ruf="i1" data-i="${i}">+1</button>
+        <button class="btn small" data-ruf="i5" data-i="${i}">+5</button>
+        <button class="btn ghost small" data-ruf="note" data-i="${i}">Notiz</button>
+        <span class="confirm" id="rufdel-${i}"><button class="btn ghost small" data-ruf="del" data-i="${i}">Entfernen</button></span>
+      </div></div>`; }).join("");
+  $("#tbl").innerHTML = `<p class="lead">Wie die Gruppe bei den Fraktionen Azeroths dasteht. Die Stufen: Neutral ab 0, Freundlich ab 3, Wohlwollend ab 10, Respektvoll ab 25, Ehrfürchtig ab 50. Unter 0 wird es feindselig.</p>
+    <div class="row noprint" style="margin:12px 0"><button class="btn" id="rufnew">+ Fraktion / Einheit hinzufügen</button></div>
+    ${cards ? `<div class="pcgrid">${cards}</div>` : '<p class="sub">Noch keine Ruf-Einträge. Lege die erste Fraktion an, zum Beispiel „Abenteurergilde Sturmwind“.</p>'}`;
+  $("#rufnew").onclick = rufAdd;
+  main.querySelectorAll("[data-ruf]").forEach(b => b.onclick = () => rufAction(b.dataset.ruf, +b.dataset.i, b));
+}
+async function rufAction(a, i, btn){
+  const f = RUF.list[i]; if (!f) return;
+  if (["d5","d1","i1","i5"].includes(a)) {
+    const d = { d5: -5, d1: -1, i1: 1, i5: 5 }[a];
+    f.value = Math.max(-100, Math.min(100, (Number(f.value) || 0) + d));
+  } else if (a === "note") {
+    const n = prompt("Notiz für „" + f.name + "“:", f.note || "");
+    if (n === null) return;
+    f.note = n.slice(0, 200);
+  } else if (a === "del") {
+    confirmInline(btn.closest(".confirm"), "„" + f.name + "“ entfernen?", async () => {
+      RUF.list.splice(i, 1);
+      try { await rufSave(); toast("Entfernt."); rufDrawList(); } catch (e) { toast(e.message); }
+    });
+    return;
+  }
+  try { await rufSave(); rufDrawList(); } catch (e) { toast(e.message); }
+}
+async function rufAdd(){
+  const name = prompt("Name der Fraktion / Einheit:"); if (!name) return;
+  const fac = (prompt("Fraktion: alli (Allianz), horde (Horde) oder neutral:", "neutral") || "").trim();
+  const faction = ["alli","horde","neutral"].includes(fac) ? fac : "";
+  const val = Number(prompt("Startwert (z. B. 0):", "0")) || 0;
+  RUF.list.push({ name: name.slice(0, 60), faction, value: Math.max(-100, Math.min(100, Math.round(val))), note: "" });
+  try { await rufSave(); rufDrawList(); toast("Hinzugefügt."); } catch (e) { toast(e.message); }
 }
